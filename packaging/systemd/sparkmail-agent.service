@@ -1,0 +1,17 @@
+[Unit]
+Description=SparkMailServer Privileged Root System Agent (UNIX SO_PEERCRED)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/local/bin/sparkmail-agent -config /etc/sparkmail/sparkmail.yaml
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

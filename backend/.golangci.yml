@@ -1,0 +1,36 @@
+# SparkMailServer - golangci-lint v2 configuration
+version: "2"
+
+run:
+  timeout: 120s
+  modules-download-mode: readonly
+
+linters:
+  default: standard
+  enable:
+    - gosec
+    - bodyclose
+    - sqlclosecheck
+    - rowserrcheck
+    - misspell
+    - revive
+  settings:
+    revive:
+      rules:
+        - name: var-naming
+          disabled: true
+        - name: exported
+          disabled: true
+  exclusions:
+    generated: strict
+    paths:
+      - ^gen/
+    rules:
+      - path: _test\.go$
+        linters:
+          - gosec
+          - errcheck
+
+formatters:
+  enable:
+    - gofmt

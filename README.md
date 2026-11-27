@@ -1,45 +1,45 @@
 # SparkMailServer
 
-> **Enterprise Mail, Collaboration, Gateway & Security Suite** — **Go `1.26` Dual-Plane (`sparkmail-web` + `sparkmail-agent` `SO_PEERCRED`) + Hybrid Core (`Postfix 3.11.8` · `Dovecot 2.4.5` · `Rspamd 4.3.0` · `ClamAV 1.4.7 / 1.5.5`) + React `19` / Vite `8` / Tailwind `v4` (`SparkPanelHost` Bento UI + AdminLTE CRUD Ergonomics)**
+**Enterprise Unified Mail, Collaboration & Security Gateway Platform** (`GPL-3.0-or-later`)
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
-[![Status: Blueprint & Tasklist Ready](https://img.shields.io/badge/Status-Blueprint%20%26%20Tasklist%20Ready-f59e0b.svg?style=flat-square)](TASKLIST.md)
-[![Go: 1.26](https://img.shields.io/badge/Go-1.26-00ADD8.svg?style=flat-square&logo=go&logoColor=white)](docs/SparkMailServer_Master_Plan_v4.0.md)
-[![Frontend: React 19 + Tailwind v4](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Tailwind%20v4-38BDF8.svg?style=flat-square&logo=react&logoColor=white)](docs/SparkMailServer_Master_Plan_v4.0.md)
-[![i18n: EN / ID](https://img.shields.io/badge/i18n-EN%20%2F%20ID-10B981.svg?style=flat-square)](TASKLIST.md)
+SparkMailServer unifies **Postfix 3.11.8**, **Dovecot 2.4.5**, **Rspamd 4.3.0**, **ClamAV 1.5.5**, **PowerDNS >= 5.1.7**, **Nginx + Coraza >= v3.8.1**, **CrowdSec**, **Restic >= 0.20.0**, **JMAP (RFC 8620/8621)**, **CalDAV/CardDAV/WebDAV**, **Exchange ActiveSync (`16.1`)**, and a built-in **Shared Inbox Collaboration Engine** under a privilege-separated **Go 1.26 + React 19** control plane.
 
----
+## Supported Linux Distributions
 
-**SparkMailServer** is a ground-up enterprise Linux email and collaboration platform targeting **1:1 parity** with **Zimbra Collaboration `10.1`**, **iRedMail `1.8.x`**, **Proxmox Mail Gateway `9.x`**, and modern **Spark / Front Shared Inbox** workflows — engineered without Java/Jetty bloat, shell-pipe log RCEs (`swatchdog`), or insecure legacy PHP panels.
+- **Debian**: 12 (`Bookworm`), 13 (`Trixie`)
+- **Ubuntu**: 24.04 LTS (`Noble`), 26.04 LTS (`Resolute`)
+- **Enterprise Linux**: RHEL / AlmaLinux / Rocky Linux 9 & 10
 
-> [!NOTE]
-> **Repository Phase Status:** Initialized with the audited Master Release Blueprint and prioritized `99`-task roadmap (**Wave 0 – Wave 5**, zero application code implemented yet pending explicit project-owner authorization).
+## Workspace Verification & Build Commands
 
-## Core Architecture Highlights
+```bash
+# Multi-language Trunk check & linters (ESLint/SonarJS, Go, Python, Shell, YAML, OpenAPI, Markdown)
+trunk check --all --ci
+python3 scripts/check_i18n_parity.py
+npm run lint && npm run typecheck && npm run test && npm run build
 
-| Layer                                   | Planned Technology & Security Invariants                                                                                                                                                                                                                                                                                                                                                                                 |
-| :-------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Privilege Separation (`Dual-Plane`)** | Unprivileged `sparkmail-web` (zero Linux capabilities, `NoNewPrivileges=yes`, `ProtectSystem=strict`) communicates exclusively with privileged `sparkmail-agent` over Unix socket `SO_PEERCRED` (`CWE-269`).                                                                                                                                                                                                             |
-| **Zero-Shell OS Orchestration**         | Zero `/bin/sh -c` or `eval`; all daemon actions route through canonical allowlisted `execsafe.RunDirect` with `unix.Openat2` (`RESOLVE_BENEATH \| RESOLVE_NO_SYMLINKS`) path confinement.                                                                                                                                                                                                                                |
-| **Hybrid Mail & Filtering Core**        | **Postfix `3.11.8`** (SMTP smuggling-hardened) · **Dovecot `2.4.5`** (`IMAP4rev2`, `CONDSTORE`, `QRESYNC`, `IDLE`, `LMTP`, `ManageSieve :4190`) · **Rspamd `4.3.0`** (Dual `RSA-2048 + Ed25519` DKIM, `ARC`, `SPF`, `DMARC`, `MTA-STS`, Bayes) · **ClamAV `1.4.7 LTS / 1.5.5`** · **PowerDNS `>= 5.1.7`** · **Coraza WAF `>= v3.8.1`** · **Restic `>= 0.20.0`**.                                                         |
-| **Go Collaboration & Gateway Plane**    | Native **JMAP (`RFC 8620/8621`)** + **SSE / VAPID Web Push**, **CalDAV (`RFC 4791` + Room Resources)**, **CardDAV (`RFC 6352` + GAL)**, **Tasks `VTODO`**, **Briefcase WebDAV (`RFC 4918`)**, **PMG Object Rule Engine (`Who`/`What`/`When`/`Action`)**, **Unified Message Tracking Center**, and **Shared Inbox** (passwordless ACLs, assignments, leak-proof internal `@mentions`, live WebSocket collision presence). |
-| **Primary Storage & Search**            | **PostgreSQL `17/18`** (`pgx/v5`, declarative monthly partitioning, native `GIN tsvector` FTS) with optional **SQLite `WAL`** and deduplicated `zstd`/S3 **HSM Blob Store**.                                                                                                                                                                                                                                             |
-| **UI/UX & Dual-Language `i18n`**        | Zero-CDN React `19` + Vite `8` + Tailwind `v4` (`SparkPanelHost` **OLED Dark `#09090B`** & **WCAG AAA Light `#F8FAFC`** tokens, AdminLTE CRUD DataTables, `Cmd+K`, 18-viewport MIUI/HyperOS mobile stack) with 100%-parity **English (`en`)** and **Indonesian (`id`)** localization.                                                                                                                                    |
-| **Target Linux Distributions**          | Native `.deb` (**Debian `12`/`13`**, **Ubuntu `24.04`/`26.04 LTS`**) and `.rpm` (**RHEL / Rocky / AlmaLinux `9`/`10`** `GOAMD64=v3` under **SELinux `Enforcing`**).                                                                                                                                                                                                                                                      |
+# Cross-browser responsive Playwright matrix (Chromium, Firefox, WebKit: VGA, Xiaomi Redmi/POCO to 4K)
+PLAYWRIGHT_HEADLESS=1 PWTEST_WORKERS=1 npx playwright test --project=chromium --project=firefox --project=webkit
 
-## Repository Documents & Navigation
+# Backend race tests, static Linux cross-compile, and SAST/CVE gates
+cd backend && go vet ./... && go test -race -count=1 ./... && \
+  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build ./... && \
+  golangci-lint run ./... && staticcheck ./... && gosec -exclude-generated ./... && govulncheck ./...
 
-| Document                                                                             | Purpose                                                                                                                                          |
-| :----------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
-| [TASKLIST.md](TASKLIST.md)                                                           | Prioritized execution checklist (**99 Tasks** across `P0` CRITICAL, `P1` HIGH, `P2` MEDIUM, `P3` LOW & `Wave 0`–`Wave 5`).                       |
-| [docs/SparkMailServer_Master_Plan_v4.0.md](docs/SparkMailServer_Master_Plan_v4.0.md) | Full 14-section architectural blueprint, multi-repo technical audit (`file:line` evidence), CVE/CWE baseline, testing matrix, and rollback plan. |
-| [CHANGELOG.md](CHANGELOG.md)                                                         | Versioned project milestone log following Keep a Changelog format.                                                                               |
-| [CONTRIBUTING.md](CONTRIBUTING.md)                                                   | Engineering standards, 14-Skill & 30-Pillar governance, Conventional Commits, and pre-PR lint gates.                                             |
-| [SECURITY.md](SECURITY.md)                                                           | Vulnerability reporting policy, mandatory security invariants, and minimum upstream version floors.                                              |
-| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)                                             | Community participation guidelines (Contributor Covenant v2.1).                                                                                  |
-| [LICENSE](LICENSE)                                                                   | GNU General Public License v3.0 (`GPL-3.0-or-later`).                                                                                            |
+# Full security invariant verification & package builds
+./tests/security/audit_suite.sh
+./scripts/build_deb.sh && ./scripts/build_rpm.sh
+```
 
-## License
+## Documentation, Wiki & Bilingual Guides
 
-Copyright (C) 2025-2026 [Harry Dertin Sutisna Alsyundawy](https://github.com/alsyundawy) ([ALSYUNDAWY IT SOLUTION](https://alsyundawy.com)).
-Licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE) for full terms.
+- [Engineering Wiki Home](docs/wiki/Home.md) — Architecture, mobile UI testing, and deployment overview
+- [Bilingual Operator & User Guide (EN / ID)](docs/guides/USER_AND_ADMIN_GUIDE_EN_ID.md) — Complete Admin (`:2087`), Webmail (`:2083`), CLI & VM runbook
+- [Master Execution Tasklist](TASKLIST.md) — `99` tracked implementation & verification tasks
+- [Changelog](CHANGELOG.md) · [Engineering Notes (DOCNOTE)](DOCNOTE.md) · [Disaster Recovery Runbook](docs/runbooks/DISASTER_RECOVERY.md)
+
+## Architecture Highlights
+
+- **Strict Privilege Separation (`sparkmail-web` -> `sparkmail-agent`):** Unprivileged HTTP/JMAP/DAV runtime communicates solely via UNIX domain socket gRPC verified by kernel `SO_PEERCRED` / `LOCAL_PEERCRED`.
+- **Dual Database Backend:** First-class support for **PostgreSQL 17/18** (`pgx/v5`, `GIN` FTS, declarative monthly range partitioning) and **SQLite WAL** (`modernc.org/sqlite` + `FTS5`).
+- **Cross-Browser & Xiaomi Redmi/POCO Responsive UI:** Dual workspace switcher (**Admin Console `:2087`** & **Webmail & Groupware `:2083`**), Dark OLED & WCAG AAA Light themes, `env(safe-area-inset-*)` cutouts, landscape height rules (`800x360`, `851x393`), and verified EN/ID translations across `320px–3840px` viewports.

@@ -1,0 +1,563 @@
+/*
+ * mail.go
+ *
+ * This file is part of SparkMailServer.
+ * Copyright 2025-2026 Harry Dertin Sutisna Alsyundawy <alsyundawy@gmail.com>
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0-or-later).
+ */
+
+package drivers
+
+import (
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/pem"
+	"fmt"
+	"net"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/execsafe"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/netfetch"
+)
+
+const (
+	dkimRecordPrefix = "v=DKIM1"
+	doveadmBinPath   = "/usr/bin/doveadm"
+	postmapBinPath   = "/usr/sbin/postmap"
+)
+
+var dkimSelectorRegex = regexp.MustCompile(`^[a-zA-Z0-9._-]{1,63}$`)
+
+// MailMapPaths isolates host mail map locations for both production and deterministic temp-dir tests.
+type MailMapPaths struct {
+	DovecotUsersFile   string
+	PostfixVirtualFile string
+	PostfixDomainsFile string
+	PostfixMailboxMap  string
+	VmailBaseDir       string
+	DKIMKeyDir         string
+	MTASTSDir          string
+	SkipExternalReload bool
+}
+
+// DefaultMailMapPaths returns canonical production paths.
+func DefaultMailMapPaths() MailMapPaths {
+	return MailMapPaths{
+		DovecotUsersFile:   "/etc/dovecot/users",
+		PostfixVirtualFile: "/etc/postfix/virtual",
+		PostfixDomainsFile: "/etc/postfix/virtual_mailbox_domains",
+		PostfixMailboxMap:  "/etc/postfix/virtual_mailbox_maps",
+		VmailBaseDir:       "/var/vmail",
+		DKIMKeyDir:         "/var/lib/rspamd/dkim",
+		MTASTSDir:          "/var/sparkmail/mta-sts",
+	}
+}
+
+type RBLListing struct {
+	Provider string
+	Listed   bool
+	Detail   string
+}
+
+type ProvisionMailDomainResult struct {
+	DKIMRSADNS     string
+	DKIMEd25519DNS string
+}
+
+type MailboxSyncConfig struct {
+	DomainName        string
+	LocalPart         string
+	PasswordHash      string
+	QuotaMB           uint64
+	Active            bool
+	OutboundLimitHour uint32
+	RatelimitBurst    uint32
+}
+
+var activeRBLProviders = []string{
+	"zen.spamhaus.org",
+	"bl.spamcop.net",
+	"b.barracudacentral.org",
+	"psbl.surriel.com",
+}
+
+func generateRspamadmDKIMPair(ctx context.Context, domainName, dkimSelector, rsaKeyFile, edKeyFile string) (rsaRecord, edRecord string, err error) {
+	if _, statErr := os.Stat("/usr/bin/rspamadm"); statErr != nil {
+		return "", "", nil
+	}
+	rsaOut, err := execsafe.RunDirect(ctx, 30*time.Second, "/usr/bin/rspamadm",
+		"dkim_keygen", "-b", "2048", "-s", dkimSelector, "-d", domainName, "-k", rsaKeyFile,
+	)
+	if err != nil {
+		return "", "", fmt.Errorf("RSA DKIM key generation failed: %w", err)
+	}
+	rsaRecord = extractDKIMRecord(rsaOut)
+	if !strings.Contains(rsaRecord, dkimRecordPrefix) {
+		return "", "", fmt.Errorf("rspamadm did not return a valid RSA DKIM DNS TXT record")
+	}
+
+	edOut, err := execsafe.RunDirect(ctx, 30*time.Second, "/usr/bin/rspamadm",
+		"dkim_keygen", "-t", "ed25519", "-s", dkimSelector, "-d", domainName, "-k", edKeyFile,
+	)
+	if err != nil {
+		return "", "", fmt.Errorf("Ed25519 DKIM key generation failed: %w", err)
+	}
+	edRecord = extractDKIMRecord(edOut)
+	if !strings.Contains(edRecord, dkimRecordPrefix) {
+		return "", "", fmt.Errorf("rspamadm did not return a valid Ed25519 DKIM DNS TXT record")
+	}
+	return rsaRecord, edRecord, nil
+}
+
+// ProvisionMailDomain generates RSA-2048 + Ed25519 DKIM keys, registers virtual_mailbox_domains, and writes MTA-STS policy.
+func ProvisionMailDomain(ctx context.Context, paths MailMapPaths, domainName, dkimSelector, mtaSTSMode string) (*ProvisionMailDomainResult, error) {
+	if err := ValidateDomain(domainName); err != nil {
+		return nil, err
+	}
+	if dkimSelector == "" {
+		dkimSelector = "default"
+	}
+	if !dkimSelectorRegex.MatchString(dkimSelector) {
+		return nil, fmt.Errorf("invalid dkim selector %q", dkimSelector)
+	}
+	if err := os.MkdirAll(paths.DKIMKeyDir, 0750); err != nil {
+		return nil, fmt.Errorf("failed to create DKIM key directory: %w", err)
+	}
+
+	rsaKeyFile := filepath.Join(paths.DKIMKeyDir, fmt.Sprintf("%s.%s.rsa.key", domainName, dkimSelector))
+	edKeyFile := filepath.Join(paths.DKIMKeyDir, fmt.Sprintf("%s.%s.ed25519.key", domainName, dkimSelector))
+
+	var rsaRecord, edRecord string
+	if !paths.SkipExternalReload {
+		var rErr error
+		rsaRecord, edRecord, rErr = generateRspamadmDKIMPair(ctx, domainName, dkimSelector, rsaKeyFile, edKeyFile)
+		if rErr != nil {
+			return nil, rErr
+		}
+	}
+	if rsaRecord == "" || edRecord == "" {
+		var genErr error
+		rsaRecord, edRecord, genErr = generateNativeDKIMKeypairs(rsaKeyFile, edKeyFile)
+		if genErr != nil {
+			return nil, genErr
+		}
+	}
+
+	if err := os.Chmod(rsaKeyFile, 0640); err != nil { // #nosec G302 -- _rspamd group read required
+		return nil, fmt.Errorf("failed to chmod RSA key: %w", err)
+	}
+	if err := os.Chmod(edKeyFile, 0640); err != nil { // #nosec G302 -- _rspamd group read required
+		return nil, fmt.Errorf("failed to chmod Ed25519 key: %w", err)
+	}
+
+	if err := ensureDomainRegisteredInDomainsFile(paths.PostfixDomainsFile, domainName); err != nil {
+		return nil, err
+	}
+
+	if mtaSTSMode == "" {
+		mtaSTSMode = "testing"
+	}
+	stsDir := filepath.Join(paths.MTASTSDir, domainName, ".well-known")
+	if err := os.MkdirAll(stsDir, 0750); err != nil {
+		return nil, err
+	}
+	stsBody := fmt.Sprintf("version: STSv1\nmode: %s\nmx: mail.%s\nmax_age: 86400\n", mtaSTSMode, domainName)
+	if err := WriteAtomic(filepath.Join(stsDir, "mta-sts.txt"), stsBody, 0644); err != nil {
+		return nil, err
+	}
+
+	return &ProvisionMailDomainResult{DKIMRSADNS: rsaRecord, DKIMEd25519DNS: edRecord}, nil
+}
+
+func generateNativeDKIMKeypairs(rsaKeyFile, edKeyFile string) (rsaTXT string, edTXT string, err error) {
+	rsaPriv, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		return "", "", fmt.Errorf("failed generating RSA-2048 DKIM key: %w", err)
+	}
+	rsaPKCS8, err := x509.MarshalPKCS8PrivateKey(rsaPriv)
+	if err != nil {
+		return "", "", err
+	}
+	rsaPEM := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: rsaPKCS8})
+	if err := WriteAtomic(rsaKeyFile, string(rsaPEM), 0640); err != nil {
+		return "", "", err
+	}
+	rsaPubDER, err := x509.MarshalPKIXPublicKey(&rsaPriv.PublicKey)
+	if err != nil {
+		return "", "", err
+	}
+	rsaTXT = "v=DKIM1; k=rsa; p=" + base64.StdEncoding.EncodeToString(rsaPubDER)
+
+	edPub, edPriv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		return "", "", fmt.Errorf("failed generating Ed25519 DKIM key: %w", err)
+	}
+	edPKCS8, err := x509.MarshalPKCS8PrivateKey(edPriv)
+	if err != nil {
+		return "", "", err
+	}
+	edPEM := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: edPKCS8})
+	if err := WriteAtomic(edKeyFile, string(edPEM), 0640); err != nil {
+		return "", "", err
+	}
+	edTXT = "v=DKIM1; k=ed25519; p=" + base64.StdEncoding.EncodeToString(edPub)
+	return rsaTXT, edTXT, nil
+}
+
+// ensureDomainRegisteredInDomainsFile registers domainName cleanly.
+func ensureDomainRegisteredInDomainsFile(domainsFile, domainName string) error {
+	dom := strings.ToLower(strings.TrimSpace(domainName))
+	return withMapFileLock(domainsFile, func() error {
+		existing, err := readExistingMapFailClosed(domainsFile)
+		if err != nil {
+			return err
+		}
+		var kept []string
+		found := false
+		for _, raw := range strings.Split(existing, "\n") {
+			trimmed := strings.TrimSpace(raw)
+			if trimmed == "" {
+				continue
+			}
+			fields := strings.Fields(trimmed)
+			if len(fields) > 0 && strings.ToLower(fields[0]) == dom {
+				kept = append(kept, dom+" OK")
+				found = true
+				continue
+			}
+			kept = append(kept, raw)
+		}
+		if !found {
+			kept = append(kept, dom+" OK")
+		}
+		return WriteAtomic(domainsFile, strings.Join(kept, "\n")+"\n", 0644)
+	})
+}
+
+func reconcilePasswdFileLines(existing, email, passwordHash string, maildir string, quotaMB uint64, active bool) string {
+	var newLines []string
+	found := false
+	keyPrefix := email + ":"
+
+	formattedHash := passwordHash
+	extraFields := fmt.Sprintf("userdb_quota_storage_size=%dM", quotaMB)
+	if !active {
+		// SMS-AUD-01: suspend mailbox via {LOCKED}/nologin instead of deleting entry
+		formattedHash = "{LOCKED}"
+		extraFields += " nologin"
+	} else if !strings.HasPrefix(formattedHash, "{") {
+		formattedHash = "{ARGON2ID}" + formattedHash
+	}
+	entry := fmt.Sprintf("%s:%s:%d:%d::%s::%s", email, formattedHash, VmailUID, VmailGID, maildir, extraFields)
+
+	for _, raw := range strings.Split(existing, "\n") {
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" {
+			continue
+		}
+		if strings.HasPrefix(strings.ToLower(trimmed), strings.ToLower(keyPrefix)) {
+			newLines = append(newLines, entry)
+			found = true
+			continue
+		}
+		newLines = append(newLines, raw)
+	}
+	if !found {
+		newLines = append(newLines, entry)
+	}
+	return strings.Join(newLines, "\n") + "\n"
+}
+
+func reconcileVirtualMailboxMapLines(existing, email, domainName, localPart string, _ bool) string {
+	var newLines []string
+	found := false
+	maildirRel := fmt.Sprintf("%s/%s/", domainName, localPart)
+	entry := fmt.Sprintf("%s\t%s", email, maildirRel)
+
+	for _, raw := range strings.Split(existing, "\n") {
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" {
+			continue
+		}
+		fields := strings.Fields(trimmed)
+		if len(fields) > 0 && strings.EqualFold(fields[0], email) {
+			newLines = append(newLines, entry)
+			found = true
+			continue
+		}
+		newLines = append(newLines, raw)
+	}
+	if !found {
+		newLines = append(newLines, entry)
+	}
+	return strings.Join(newLines, "\n") + "\n"
+}
+
+// SyncMailboxWithPaths atomically syncs Dovecot users + Postfix virtual_mailbox_maps using fail-closed reads & flock (SMS-AUD-01).
+func SyncMailboxWithPaths(ctx context.Context, paths MailMapPaths, cfg MailboxSyncConfig) error {
+	if err := ValidateDomain(cfg.DomainName); err != nil {
+		return err
+	}
+	if err := ValidateLocalPart(cfg.LocalPart); err != nil {
+		return err
+	}
+	if strings.ContainsAny(cfg.PasswordHash, ":\r\n\x00") || (cfg.Active && strings.TrimSpace(cfg.PasswordHash) == "") {
+		return fmt.Errorf("invalid or empty password hash")
+	}
+
+	dom := strings.ToLower(strings.TrimSpace(cfg.DomainName))
+	lp := strings.ToLower(strings.TrimSpace(cfg.LocalPart))
+	email := fmt.Sprintf("%s@%s", lp, dom)
+	maildir := filepath.Join(paths.VmailBaseDir, dom, lp)
+
+	if err := withMapFileLock(paths.DovecotUsersFile, func() error {
+		existing, err := readExistingMapFailClosed(paths.DovecotUsersFile)
+		if err != nil {
+			return err
+		}
+		rendered := reconcilePasswdFileLines(existing, email, cfg.PasswordHash, maildir, cfg.QuotaMB, cfg.Active)
+		return WriteAtomic(paths.DovecotUsersFile, rendered, 0640)
+	}); err != nil {
+		return err
+	}
+
+	if err := withMapFileLock(paths.PostfixMailboxMap, func() error {
+		existing, err := readExistingMapFailClosed(paths.PostfixMailboxMap)
+		if err != nil {
+			return err
+		}
+		rendered := reconcileVirtualMailboxMapLines(existing, email, dom, lp, cfg.Active)
+		if err := WriteAtomic(paths.PostfixMailboxMap, rendered, 0644); err != nil {
+			return err
+		}
+		if !paths.SkipExternalReload {
+			if _, statErr := os.Stat(postmapBinPath); statErr == nil {
+				if _, pErr := execsafe.RunDirect(ctx, 10*time.Second, postmapBinPath, paths.PostfixMailboxMap); pErr != nil {
+					return pErr
+				}
+			}
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+
+	if cfg.Active {
+		for _, sub := range []string{"cur", "new", "tmp"} {
+			if err := os.MkdirAll(filepath.Join(maildir, sub), 0700); err != nil {
+				return err
+			}
+		}
+		if os.Geteuid() == 0 && !paths.SkipExternalReload {
+			if _, err := execsafe.RunDirect(ctx, 10*time.Second, "/usr/bin/chown", "-R", "5000:5000", maildir); err != nil {
+				return err
+			}
+		}
+	}
+
+	if !paths.SkipExternalReload {
+		if _, statErr := os.Stat(doveadmBinPath); statErr == nil {
+			_, _ = execsafe.RunDirect(ctx, 10*time.Second, doveadmBinPath, actionReload)
+		}
+	}
+	return nil
+}
+
+// SyncMailAliasWithPaths atomically updates Postfix virtual aliases with fail-closed reads & flock (SMS-AUD-01).
+func SyncMailAliasWithPaths(ctx context.Context, paths MailMapPaths, domainName, sourceLocalPart string, destinationEmails []string, active bool) error {
+	if err := ValidateDomain(domainName); err != nil {
+		return err
+	}
+	if err := ValidateLocalPart(sourceLocalPart); err != nil {
+		return err
+	}
+	for _, dest := range destinationEmails {
+		if dest == "" || strings.ContainsAny(dest, " \t,\r\n\x00") || !strings.Contains(dest, "@") {
+			return fmt.Errorf("invalid destination email %q", dest)
+		}
+	}
+
+	dom := strings.ToLower(strings.TrimSpace(domainName))
+	sourceEmail := fmt.Sprintf("%s@%s", strings.ToLower(strings.TrimSpace(sourceLocalPart)), dom)
+	destinations := strings.Join(destinationEmails, ",")
+	entry := fmt.Sprintf("%s\t%s", sourceEmail, destinations)
+
+	return withMapFileLock(paths.PostfixVirtualFile, func() error {
+		existing, err := readExistingMapFailClosed(paths.PostfixVirtualFile)
+		if err != nil {
+			return err
+		}
+		var newLines []string
+		found := false
+		includeEntry := active && destinations != ""
+		for _, raw := range strings.Split(existing, "\n") {
+			trimmed := strings.TrimSpace(raw)
+			if trimmed == "" {
+				continue
+			}
+			fields := strings.Fields(trimmed)
+			if len(fields) > 0 && strings.EqualFold(fields[0], sourceEmail) {
+				if includeEntry {
+					newLines = append(newLines, entry)
+				}
+				found = true
+				continue
+			}
+			newLines = append(newLines, raw)
+		}
+		if includeEntry && !found {
+			newLines = append(newLines, entry)
+		}
+		out := ""
+		if len(newLines) > 0 {
+			out = strings.Join(newLines, "\n") + "\n"
+		}
+		if err := WriteAtomic(paths.PostfixVirtualFile, out, 0644); err != nil {
+			return err
+		}
+		if !paths.SkipExternalReload {
+			if _, statErr := os.Stat(postmapBinPath); statErr == nil {
+				_, err = execsafe.RunDirect(ctx, 15*time.Second, postmapBinPath, paths.PostfixVirtualFile)
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// DeleteMailDomainResourcesWithPaths removes ONLY exact domain entries without sibling-domain clobber (SMS-AUD-02).
+func DeleteMailDomainResourcesWithPaths(ctx context.Context, paths MailMapPaths, domainName string) error {
+	if err := ValidateDomain(domainName); err != nil {
+		return err
+	}
+	dom := strings.ToLower(strings.TrimSpace(domainName))
+
+	if err := withMapFileLock(paths.DovecotUsersFile, func() error {
+		raw, err := readExistingMapFailClosed(paths.DovecotUsersFile)
+		if err != nil {
+			return err
+		}
+		if raw == "" {
+			return nil
+		}
+		return WriteAtomic(paths.DovecotUsersFile, removeDomainEntriesFromPasswd(raw, dom), 0640)
+	}); err != nil {
+		return err
+	}
+
+	if err := withMapFileLock(paths.PostfixVirtualFile, func() error {
+		raw, err := readExistingMapFailClosed(paths.PostfixVirtualFile)
+		if err != nil {
+			return err
+		}
+		if raw == "" {
+			return nil
+		}
+		return WriteAtomic(paths.PostfixVirtualFile, removeDomainEntriesFromVirtualMap(raw, dom), 0644)
+	}); err != nil {
+		return err
+	}
+
+	if err := withMapFileLock(paths.PostfixDomainsFile, func() error {
+		raw, err := readExistingMapFailClosed(paths.PostfixDomainsFile)
+		if err != nil {
+			return err
+		}
+		if raw == "" {
+			return nil
+		}
+		return WriteAtomic(paths.PostfixDomainsFile, removeDomainEntriesFromDomainsFile(raw, dom), 0644)
+	}); err != nil {
+		return err
+	}
+
+	if err := withMapFileLock(paths.PostfixMailboxMap, func() error {
+		raw, err := readExistingMapFailClosed(paths.PostfixMailboxMap)
+		if err != nil {
+			return err
+		}
+		if raw == "" {
+			return nil
+		}
+		return WriteAtomic(paths.PostfixMailboxMap, removeDomainEntriesFromVirtualMap(raw, dom), 0644)
+	}); err != nil {
+		return err
+	}
+
+	if !paths.SkipExternalReload {
+		if _, statErr := os.Stat(postmapBinPath); statErr == nil {
+			_, _ = execsafe.RunDirect(ctx, 10*time.Second, postmapBinPath, paths.PostfixVirtualFile)
+			_, _ = execsafe.RunDirect(ctx, 10*time.Second, postmapBinPath, paths.PostfixMailboxMap)
+		}
+		if _, statErr := os.Stat(doveadmBinPath); statErr == nil {
+			_, _ = execsafe.RunDirect(ctx, 10*time.Second, doveadmBinPath, actionReload)
+		}
+	}
+
+	removeDirWithin(paths.VmailBaseDir, dom)
+	removeDirWithin(paths.MTASTSDir, dom)
+	if dkimMatches, err := filepath.Glob(filepath.Join(paths.DKIMKeyDir, dom+".*.key")); err == nil {
+		for _, m := range dkimMatches {
+			_ = os.Remove(m)
+		}
+	}
+	return nil
+}
+
+func removeDirWithin(baseDir, targetName string) {
+	if strings.TrimSpace(baseDir) == "" || strings.TrimSpace(targetName) == "" {
+		return
+	}
+	dirPath := filepath.Clean(filepath.Join(baseDir, targetName))
+	if filepath.Dir(dirPath) == filepath.Clean(baseDir) && filepath.Base(dirPath) == targetName {
+		_ = os.RemoveAll(dirPath)
+	}
+}
+
+func extractDKIMRecord(output string) string {
+	for _, line := range strings.Split(output, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if strings.Contains(trimmed, dkimRecordPrefix) {
+			return strings.Trim(trimmed, `";`)
+		}
+	}
+	return strings.TrimSpace(output)
+}
+
+// CheckRBLStatus queries active DNSBL providers for a validated public IPv4 address.
+func CheckRBLStatus(ctx context.Context, serverIP string) (bool, []RBLListing, error) {
+	ip := net.ParseIP(strings.TrimSpace(serverIP))
+	if ip == nil || ip.To4() == nil {
+		return false, nil, fmt.Errorf("invalid IPv4 address: %q", serverIP)
+	}
+	if !netfetch.IsPublicIP(ip) {
+		return false, nil, fmt.Errorf("refusing RBL check on non-public IPv4 address: %q", serverIP)
+	}
+	parts := strings.Split(ip.To4().String(), ".")
+	revIP := fmt.Sprintf("%s.%s.%s.%s", parts[3], parts[2], parts[1], parts[0])
+	results := make([]RBLListing, 0, len(activeRBLProviders))
+	clean := true
+	resolver := &net.Resolver{}
+
+	for _, provider := range activeRBLProviders {
+		lookupHost := fmt.Sprintf("%s.%s", revIP, provider)
+		lookupCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		ips, err := resolver.LookupIP(lookupCtx, "ip4", lookupHost)
+		cancel()
+		if err == nil && len(ips) > 0 {
+			clean = false
+			results = append(results, RBLListing{Provider: provider, Listed: true, Detail: fmt.Sprintf("Listed (%s)", ips[0].String())})
+		} else {
+			results = append(results, RBLListing{Provider: provider, Listed: false, Detail: "Clean"})
+		}
+	}
+	return clean, results, nil
+}

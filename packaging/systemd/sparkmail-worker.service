@@ -1,0 +1,19 @@
+[Unit]
+Description=SparkMailServer Mail Filter Milter & Background Worker Daemon
+After=network-online.target sparkmail-web.service
+
+[Service]
+Type=simple
+User=sparkmail
+Group=sparkmail
+ExecStart=/usr/local/bin/sparkmail-worker -config /etc/sparkmail/sparkmail.yaml -milter-addr 127.0.0.1:10026
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/sparkmail /var/sparkmail/blobs /var/sparkmail/tmp
+
+[Install]
+WantedBy=multi-user.target

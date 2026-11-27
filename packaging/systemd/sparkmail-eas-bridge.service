@@ -1,0 +1,19 @@
+[Unit]
+Description=SparkMailServer Exchange ActiveSync (EAS 16.1) Long-Poll Bridge
+After=network-online.target sparkmail-web.service
+
+[Service]
+Type=simple
+User=sparkmail
+Group=sparkmail
+ExecStart=/usr/local/bin/sparkmail-eas-bridge -config /etc/sparkmail/sparkmail.yaml -listen 127.0.0.1:2084
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/sparkmail /var/sparkmail/tmp
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,24 @@
+{
+  "name": "sparkmailserver",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "preview": "npm --prefix frontend run preview",
+    "build": "npm --prefix frontend run build",
+    "test": "npm --prefix frontend test -- --run",
+    "typecheck": "npm --prefix frontend run typecheck",
+    "lint": "eslint frontend/src tests/ playwright.config.ts",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
+    "eslint": "^10.15.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "globals": "^17.14.0",
+    "typescript-eslint": "^8.74.0"
+  }
+}

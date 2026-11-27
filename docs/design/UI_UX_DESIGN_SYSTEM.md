@@ -1,0 +1,72 @@
+# SparkMailServer — UI/UX Design System & Dual-Language (`en`/`id`) Glossary
+
+> **Task ID:** `SMS-006`
+> **Token Alignment:** Verified 1:1 against `frontend/src/styles/tokens.css` (`--border-subtle: #cbd5e1` in Light Mode; `#27272a` in OLED Dark Mode — resolving `AUD-SPH-11`).
+
+## 1. Visual Foundations (`SparkPanelHost` Bento + AdminLTE CRUD Ergonomics)
+
+### 1.1 Color Tokens (`tokens.css` Source of Truth)
+
+| CSS Token          | OLED Dark Mode (`.dark`, Default) | WCAG AAA Light Mode (`:root`) | Semantic Usage                          |
+| :----------------- | :-------------------------------- | :---------------------------- | :-------------------------------------- |
+| `--bg-canvas`      | `#09090b`                         | `#f8fafc`                     | Root viewport canvas                    |
+| `--bg-card`        | `#121215`                         | `#ffffff`                     | `PanelCard`, `InfoBox`, modal body      |
+| `--bg-surface`     | `#141418`                         | `#ffffff`                     | Elevated drawer / dropdown surface      |
+| `--bg-elevated`    | `#18181b`                         | `#f1f5f9`                     | Table header, hover row, input well     |
+| `--border-subtle`  | `#27272a`                         | `#cbd5e1`                     | 1px card/table/divider borders          |
+| `--text-primary`   | `#fafafa`                         | `#0f172a`                     | Primary headings & copy                 |
+| `--text-secondary` | `#a1a1aa`                         | `#334155`                     | Supporting labels & metadata            |
+| `--text-muted`     | `#9ca3af`                         | `#475569`                     | Timestamps, secondary captions          |
+| `--accent-primary` | `#2563eb`                         | `#1d4ed8`                     | Primary CTA buttons & active rail       |
+| `--accent-hover`   | `#1d4ed8`                         | `#1e40af`                     | Primary button hover                    |
+| `--accent-text`    | `#60a5fa`                         | `#1d4ed8`                     | Interactive text links & active icon    |
+| `--status-info`    | `#38bdf8`                         | `#0369a1`                     | Informational badge / SSE indicator     |
+| `--status-success` | `#22c55e`                         | `#15803d`                     | Active daemon / DKIM pass               |
+| `--status-warning` | `#f59e0b`                         | `#b45309`                     | Private Internal Note border / Greylist |
+| `--status-danger`  | `#ef4444`                         | `#b91c1c`                     | Quarantine / Reject / Tamper alert      |
+| `--focus-ring`     | `#60a5fa`                         | `#1d4ed8`                     | Keyboard `:focus-visible` 2px outline   |
+
+### 1.2 Typography & Numerics
+
+- **UI Sans:** `Plus Jakarta Sans`, `system-ui`, `-apple-system`, `BlinkMacSystemFont`, `"Segoe UI"`, `Roboto`, sans-serif (bundled locally, zero CDN).
+- **Monospace / Telemetry:** `JetBrains Mono`, `ui-monospace`, `"SFMono-Regular"`, `Menlo`, `Consolas`, monospace with `.tabular-nums` (`font-variant-numeric: tabular-nums`) on all quotas, queue counts, latencies, scores, and timestamps.
+
+### 1.3 Core Component Contracts
+
+1. **`InfoBox`:** Compact KPI tile (`icon` + `label` + `tabular-nums` value + optional `delta` badge).
+2. **`PanelCard`:** Bento container (`border: 1px solid var(--border-subtle)`, header slot, actions slot, zero excessive shadows).
+3. **`DataTable`:** AdminLTE-grade server-side paginated/searchable/sortable table with bulk selection, confirmation modal guard (`Modal.tsx`), and horizontal-scroll wrapper on narrow viewports.
+4. **`AccountXRayDrawer`:** Slide-over inspector showing mailbox quota, last logins, active sessions, MFA status, outbound limits, and `Login as User` impersonation trigger.
+5. **`CommandPalette` (`Cmd+K` / `Ctrl+K`):** Instant cross-navigation and localized (`en`/`id`) quick actions across Admin and Webmail routes.
+6. **`SharedInboxPanel`:** Visually separated amber-accented (`--status-warning`) Private Internal Comments drawer so employees can never confuse team notes with external SMTP replies.
+
+## 2. Mobile-First & MIUI / HyperOS Viewport Contract
+
+- **18 Verified Viewports:** `320x568`, `360x800`, `375x667`, `390x844`, `393x852`, `412x915`, `430x932`, `640x960`, `768x1024`, `820x1180`, `1024x768`, `1280x800`, `1366x768`, `1440x900`, `1600x900`, `1920x1080`, `2560x1440`, `3840x2160`.
+- **Viewport Rules:**
+  - `min-height: 100dvh` (`100svh` fallback) so mobile address bars never clip bottom composers or action bars.
+  - `overflow-x: clip` and `overscroll-behavior-x: none` on `html, body` (`scrollWidth <= clientWidth` enforced across all 18 viewports).
+  - `env(safe-area-inset-top|right|bottom|left)` padding for notch/punch-hole and Xiaomi HyperOS/MIUI gesture bars.
+  - Minimum `48px x 48px` touch targets on mobile controls, `inert` + scroll-lock on open mobile drawers, and browser History API pane navigation (`Folder -> Thread List -> Reading Pane`) below `768px`.
+
+## 3. Canonical Dual-Language (`en` / `id`) Glossary
+
+Every string in `frontend/src/i18n/locales/en.json` and `id.json` MUST maintain 100% key parity (`scripts/check_i18n_parity.py`) using consistent domain terminology:
+
+| Key Concept             | English (`en`)                     | Bahasa Indonesia (`id`)                | Notes                                |
+| :---------------------- | :--------------------------------- | :------------------------------------- | :----------------------------------- |
+| Quarantine              | Quarantine                         | Karantina                              | Mail held by Rspamd/ClamAV/PMG       |
+| Release from Quarantine | Release Message                    | Lepaskan Pesan                         | POST-confirmed non-milter delivery   |
+| Train Spam / Ham        | Mark as Spam / Not Spam            | Tandai Spam / Bukan Spam               | `vmail` IMAPSieve Bayes action       |
+| Shared Inbox            | Shared Inbox                       | Kotak Masuk Bersama                    | Passwordless team inbox              |
+| Internal Note           | Private Internal Note              | Catatan Internal Privat                | Amber-accented; never sent via SMTP  |
+| Assignment State        | Open / Waiting / Resolved / Closed | Terbuka / Menunggu / Selesai / Ditutup | State machine labels                 |
+| Distribution List       | Distribution List                  | Daftar Distribusi                      | Static & Dynamic DLs                 |
+| Class of Service        | Class of Service (COS)             | Kelas Layanan (COS)                    | Inherited quota & feature profile    |
+| Litigation Hold         | Litigation Hold                    | Penahanan Litigasi (Hold)              | Blocks hard purge & retention expiry |
+| Message Tracking        | Message Tracking Center            | Pusat Pelacakan Pesan                  | Correlated Queue-ID timeline         |
+| Mail Queue              | Postfix Mail Queue                 | Antrean Email Postfix                  | Active/Deferred/Hold queues          |
+| Impersonation           | Login as User                      | Masuk sebagai Pengguna                 | Audited `audit_logs` impersonation   |
+| App Password            | App Password                       | Kata Sandi Aplikasi                    | Scoped token for IMAP/SMTP/DAV       |
+| Autoresponder           | Vacation Autoresponder             | Balasan Otomatis Liburan               | RFC 5228 dot-stuffed Sieve           |
+| Security Posture        | 30-Pillar Security Posture         | Postur Keamanan 30 Pilar               | Live host & engine floor check       |

@@ -24,7 +24,7 @@ jobs:
           node-version: "22"
 
       - name: Run markdownlint-cli2
-        run: npx --yes markdownlint-cli2@0.24.2 "**/*.md" "#node_modules/**"
+        run: npx --yes markdownlint-cli2@0.24.2 "**/*.md" "#.trunk/**" "#node_modules/**" "#frontend/node_modules/**" "#dist/**" "#test-results/**" "#playwright-report/**"
 
       - name: Check Markdown formatting with Prettier
         run: npx --yes prettier@3 --check "**/*.md"

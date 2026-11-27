@@ -1,0 +1,168 @@
+/*
+ * runner.go
+ *
+ * This file is part of SparkMailServer.
+ * Copyright 2025-2026 Harry Dertin Sutisna Alsyundawy <alsyundawy@gmail.com>
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0-or-later).
+ */
+
+package execsafe
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"os/exec"
+	"strings"
+	"syscall"
+	"time"
+)
+
+// #nosec G101 -- canonical allowlist of system binaries, not credentials
+var allowedBinaries = map[string]string{
+	"/usr/sbin/nginx":       "/usr/sbin/nginx",
+	"/usr/local/bin/nginx":  "/usr/local/bin/nginx",
+	"/usr/bin/systemctl":    "/usr/bin/systemctl",
+	"/bin/systemctl":        "/bin/systemctl",
+	"/usr/bin/systemd-run":  "/usr/bin/systemd-run",
+	"/usr/bin/journalctl":   "/usr/bin/journalctl",
+	"/bin/journalctl":       "/bin/journalctl",
+	"/usr/bin/chown":        "/usr/bin/chown",
+	"/usr/bin/chmod":        "/usr/bin/chmod",
+	"/usr/bin/rspamadm":     "/usr/bin/rspamadm",
+	"/usr/bin/rspamc":       "/usr/bin/rspamc",
+	"/usr/bin/doveadm":      "/usr/bin/doveadm",
+	"/usr/bin/doveconf":     "/usr/bin/doveconf",
+	"/usr/bin/sievec":       "/usr/bin/sievec",
+	"/usr/bin/clamdscan":    "/usr/bin/clamdscan",
+	"/usr/sbin/postfix":     "/usr/sbin/postfix",
+	"/usr/sbin/postconf":    "/usr/sbin/postconf",
+	"/usr/sbin/postmap":     "/usr/sbin/postmap",
+	"/usr/sbin/postqueue":   "/usr/sbin/postqueue",
+	"/usr/sbin/postsuper":   "/usr/sbin/postsuper",
+	"/usr/sbin/sendmail":    "/usr/sbin/sendmail",
+	"/usr/bin/pdnsutil":     "/usr/bin/pdnsutil",
+	"/usr/sbin/pdns_server": "/usr/sbin/pdns_server",
+	"/usr/bin/mariadb":      "/usr/bin/mariadb",
+	"/usr/sbin/mariadbd":    "/usr/sbin/mariadbd",
+	"/usr/bin/psql":         "/usr/bin/psql",
+	"/usr/bin/pg_dump":      "/usr/bin/pg_dump",
+	"/usr/bin/certbot":      "/usr/bin/certbot",
+	"/usr/bin/restic":       "/usr/bin/restic",
+	"/usr/bin/rclone":       "/usr/bin/rclone",
+	"/usr/sbin/nft":         "/usr/sbin/nft",
+	"/usr/bin/firewall-cmd": "/usr/bin/firewall-cmd",
+	"/usr/bin/cscli":        "/usr/bin/cscli",
+	"/usr/bin/ausearch":     "/usr/bin/ausearch",
+	"/usr/sbin/semodule":    "/usr/sbin/semodule",
+}
+
+var cleanEnv = []string{
+	"PATH=/usr/sbin:/usr/bin:/sbin:/bin",
+	"LC_ALL=C.UTF-8",
+	"LANG=C.UTF-8",
+}
+
+// prohibitedEnvKeys prevents dynamic-linker and shell-startup injection (CWE-426).
+var prohibitedEnvKeys = map[string]bool{
+	"PATH":            true,
+	"LD_PRELOAD":      true,
+	"LD_LIBRARY_PATH": true,
+	"LD_AUDIT":        true,
+	"BASH_ENV":        true,
+	"ENV":             true,
+	"IFS":             true,
+	"GCONV_PATH":      true,
+}
+
+// IsBinaryAllowlisted reports whether binary is in the canonical zero-shell allowlist.
+func IsBinaryAllowlisted(binary string) bool {
+	_, ok := allowedBinaries[binary]
+	return ok
+}
+
+// RunDirect executes an allowlisted binary with a deterministic clean environment.
+func RunDirect(ctx context.Context, timeout time.Duration, binary string, args ...string) (string, error) {
+	return runCommand(ctx, timeout, nil, nil, nil, binary, args...)
+}
+
+// RunDirectWithInput executes an allowlisted binary passing stdin safely without shell/cmdline secret leakage (CWE-214).
+func RunDirectWithInput(ctx context.Context, timeout time.Duration, stdin []byte, binary string, args ...string) (string, error) {
+	return runCommand(ctx, timeout, nil, nil, stdin, binary, args...)
+}
+
+// RunWithEnv executes an allowlisted binary with clean defaults plus sanitized caller env vars.
+func RunWithEnv(ctx context.Context, timeout time.Duration, extraEnv []string, binary string, args ...string) (string, error) {
+	return runCommand(ctx, timeout, nil, extraEnv, nil, binary, args...)
+}
+
+// RunAsUser executes an allowlisted binary dropped to a non-root UID/GID (>= 2000, or vmail 5000).
+func RunAsUser(ctx context.Context, timeout time.Duration, uid, gid uint32, extraEnv []string, binary string, args ...string) (string, error) {
+	if uid < 2000 || gid < 2000 {
+		return "", fmt.Errorf("security violation: non-root execution requires UID/GID >= 2000 (got %d:%d)", uid, gid)
+	}
+	cred := &syscall.Credential{Uid: uid, Gid: gid}
+	return runCommand(ctx, timeout, cred, extraEnv, nil, binary, args...)
+}
+
+func sanitizeExtraEnv(extraEnv []string) ([]string, error) {
+	merged := make([]string, 0, len(cleanEnv)+len(extraEnv))
+	merged = append(merged, cleanEnv...)
+
+	for _, kv := range extraEnv {
+		if strings.ContainsAny(kv, "\x00\r\n") {
+			return nil, fmt.Errorf("security violation: environment entry contains control characters")
+		}
+		eq := strings.IndexByte(kv, '=')
+		if eq <= 0 {
+			return nil, fmt.Errorf("security violation: invalid environment entry %q", kv)
+		}
+		key := strings.ToUpper(strings.TrimSpace(kv[:eq]))
+		if prohibitedEnvKeys[key] || strings.HasPrefix(key, "LD_") {
+			return nil, fmt.Errorf("security violation: forbidden environment override %q", key)
+		}
+		merged = append(merged, kv)
+	}
+	return merged, nil
+}
+
+func runCommand(ctx context.Context, timeout time.Duration, cred *syscall.Credential, extraEnv []string, stdin []byte, binary string, args ...string) (string, error) {
+	canonicalBin, ok := allowedBinaries[binary]
+	if !ok {
+		return "", fmt.Errorf("security violation: binary %q is not in allowlist", binary)
+	}
+
+	cleanArgs := make([]string, len(args))
+	for i, arg := range args {
+		if strings.ContainsAny(arg, "\x00\r\n") {
+			return "", fmt.Errorf("security violation: argument contains control characters")
+		}
+		cleanArgs[i] = arg
+	}
+
+	env, err := sanitizeExtraEnv(extraEnv)
+	if err != nil {
+		return "", err
+	}
+
+	execCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	cmd := exec.CommandContext(execCtx, canonicalBin, cleanArgs...) // #nosec G204 -- strictly resolved against allowedBinaries map
+	cmd.Env = env
+	if len(stdin) > 0 {
+		cmd.Stdin = bytes.NewReader(stdin)
+	}
+	if cred != nil {
+		cmd.SysProcAttr = &syscall.SysProcAttr{Credential: cred}
+	}
+
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+
+	if err := cmd.Run(); err != nil {
+		return "", fmt.Errorf("execution %s failed (%w): %s", canonicalBin, err, strings.TrimSpace(stderr.String()))
+	}
+	return stdout.String(), nil
+}

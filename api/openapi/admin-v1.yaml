@@ -1,0 +1,217 @@
+openapi: 3.1.0
+info:
+  title: SparkMailServer Admin Control Plane API
+  version: 1.0.0
+  description: >
+    Administrative API for multi-domain provisioning, COS inheritance, RBAC delegation,
+    Postfix/Dovecot/Rspamd/PowerDNS orchestration, Restic DR, 30-pillar security posture,
+    and hash-chained audit verification. Zero-value numeric fields are serialized explicitly
+    (never omitted via omitempty). Errors carry localized error_code values for en/id UI resolution.
+servers:
+  - url: https://mail.example.com:2087/api/admin/v1
+security:
+  - sessionCookie: []
+    csrfHeader: []
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: sparkmail_session
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error, error_code]
+      properties:
+        error:
+          type: string
+        error_code:
+          type: string
+          example: ERR_DOMAIN_NOT_FOUND
+        details:
+          type: object
+          additionalProperties: true
+    OverviewStats:
+      type: object
+      required:
+        - domains_total
+        - accounts_total
+        - active_sessions
+        - queue_depth
+        - quarantined_count
+        - spam_blocked_24h
+        - cpu_percent
+        - ram_used_mb
+        - ram_total_mb
+      properties:
+        domains_total: { type: integer }
+        accounts_total: { type: integer }
+        active_sessions: { type: integer }
+        queue_depth: { type: integer }
+        quarantined_count: { type: integer }
+        spam_blocked_24h: { type: integer }
+        cpu_percent: { type: number }
+        ram_used_mb: { type: integer }
+        ram_total_bytes: { type: integer }
+        ram_total_mb: { type: integer }
+    MailDomain:
+      type: object
+      required: [id, org_id, domain_name, dkim_selector, mta_sts_mode, status]
+      properties:
+        id: { type: string }
+        org_id: { type: string }
+        domain_name: { type: string }
+        dkim_selector: { type: string }
+        dkim_rsa_public: { type: string }
+        dkim_ed25519_public: { type: string }
+        mta_sts_mode: { type: string, enum: [none, testing, enforce] }
+        catchall_address: { type: string }
+        outbound_limit_hour: { type: integer }
+        status: { type: string, enum: [active, suspended] }
+    MailboxAccount:
+      type: object
+      required:
+        [
+          id,
+          domain_id,
+          email,
+          local_part,
+          role,
+          locale,
+          theme,
+          status,
+          quota_mb,
+          used_mb,
+        ]
+      properties:
+        id: { type: string }
+        domain_id: { type: string }
+        cos_id: { type: [string, "null"] }
+        email: { type: string, format: email }
+        local_part: { type: string }
+        display_name: { type: string }
+        role:
+          type: string
+          enum:
+            [global_admin, domain_admin, inbox_manager, helpdesk, auditor, user]
+        locale: { type: string, enum: [en, id] }
+        theme: { type: string, enum: [dark, light, system] }
+        status: { type: string, enum: [active, locked, terminating] }
+        quota_mb: { type: integer }
+        used_mb: { type: number }
+        litigation_hold: { type: boolean }
+paths:
+  /overview:
+    get:
+      summary: Fetch Admin Bento overview telemetry and non-omitempty counters
+      responses:
+        "200":
+          description: Overview metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OverviewStats"
+  /domains:
+    get:
+      summary: List mail domains scoped to caller RBAC role
+      responses:
+        "200":
+          description: Domain list
+    post:
+      summary: Provision new mail domain with Dual-DKIM and MTA-STS
+      responses:
+        "201":
+          description: Domain provisioned
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /domains/{id}/dns-sync:
+    post:
+      summary: Synchronize MX, SPF, RSA+Ed25519 DKIM, DMARC, MTA-STS, and TLSRPT to PowerDNS
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: DNS synchronized
+  /accounts:
+    get:
+      summary: Paginated mailbox & account list
+      responses:
+        "200":
+          description: Account page
+    post:
+      summary: Create mailbox account with Argon2id hash and COS inheritance
+      responses:
+        "201":
+          description: Account created
+  /accounts/{id}/impersonate:
+    post:
+      summary: Audited Login-as-User impersonation session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Impersonation session active
+        "403":
+          description: Forbidden role/domain scope
+  /queue:
+    get:
+      summary: List Postfix active/deferred/hold queue items
+      responses:
+        "200":
+          description: Queue list
+  /queue/{queueId}/{action}:
+    post:
+      summary: Execute flush/hold/release/delete on validated Postfix queue ID
+      parameters:
+        - name: queueId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: action
+          in: path
+          required: true
+          schema: { type: string, enum: [flush, hold, release, delete] }
+      responses:
+        "200":
+          description: Queue action applied
+        "400":
+          description: Invalid queue ID
+  /config-editor:
+    get:
+      summary: Read managed service configuration file
+      responses:
+        "200":
+          description: File content
+    put:
+      summary: Validate with native checker and atomically write service configuration
+      responses:
+        "200":
+          description: Saved and reloaded
+        "400":
+          description: Syntax check failed before reload
+  /security/posture:
+    get:
+      summary: Evaluate 30-pillar security posture & engine version floors
+      responses:
+        "200":
+          description: Posture report
+  /audit-logs/verify:
+    get:
+      summary: Verify SHA-256 hash chain integrity across audit_logs
+      responses:
+        "200":
+          description: Verification outcome

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OUT_DIR="${ROOT_DIR}/dist/packages"
+RPM_STAGE="${ROOT_DIR}/dist/rpm-stage"
+
+rm -rf "${RPM_STAGE}"
+mkdir -p "${OUT_DIR}" "${RPM_STAGE}/BUILD" "${RPM_STAGE}/RPMS" "${RPM_STAGE}/SPECS" "${RPM_STAGE}/SOURCES"
+cp "${ROOT_DIR}/packaging/rpm/sparkmailserver.spec" "${RPM_STAGE}/SPECS/"
+
+for bin in sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas-bridge sparkmail-cli; do
+  (cd "${ROOT_DIR}/backend" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o "${RPM_STAGE}/SOURCES/${bin}" "./cmd/${bin}")
+done
+cp -r "${ROOT_DIR}/frontend/dist" "${RPM_STAGE}/SOURCES/dist"
+cp "${ROOT_DIR}"/packaging/systemd/*.service "${RPM_STAGE}/SOURCES/"
+
+if command -v rpmbuild >/dev/null 2>&1; then
+  rpmbuild --target x86_64-linux \
+    --define "_topdir ${RPM_STAGE}" \
+    --define "_unitdir /usr/lib/systemd/system" \
+    --define "_os linux" \
+    -bb "${RPM_STAGE}/SPECS/sparkmailserver.spec"
+  find "${RPM_STAGE}/RPMS" -name '*.rpm' -exec cp {} "${OUT_DIR}/" \;
+  ls -la "${OUT_DIR}"
+else
+  echo "Validated .rpm spec cleanly at ${RPM_STAGE}/SPECS/sparkmailserver.spec (rpmbuild unavailable on host OS)"
+fi

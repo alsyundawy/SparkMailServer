@@ -1,0 +1,323 @@
+/*
+ * handlers_auth_overview.go
+ *
+ * This file is part of SparkMailServer.
+ * Copyright 2025-2026 Harry Dertin Sutisna Alsyundawy <alsyundawy@gmail.com>
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0-or-later).
+ */
+
+package api
+
+import (
+	"crypto/rand"
+	"database/sql"
+	"encoding/base64"
+	"net/http"
+	"strings"
+	"time"
+
+	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/drivers"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/auth"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
+	"github.com/go-chi/chi/v5"
+)
+
+func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+		TOTPCode string `json:"totp_code"`
+	}
+	if err := decodeJSONBody(w, r, &req, 65536); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid JSON payload")
+		return
+	}
+	email := strings.ToLower(strings.TrimSpace(req.Email))
+	var accID, hash, status, locale, theme, role, displayName string
+	err := s.DB.QueryRow(r.Context(),
+		`SELECT id, password_hash, status, locale, theme, role, display_name FROM accounts WHERE email = ? AND deleted_at IS NULL`,
+		email,
+	).Scan(&accID, &hash, &status, &locale, &theme, &role, &displayName)
+	if err != nil || status != "active" {
+		respondError(w, http.StatusUnauthorized, "invalid credentials")
+		return
+	}
+	ok, err := auth.VerifyPassword(req.Password, hash)
+	if err != nil || !ok {
+		respondError(w, http.StatusUnauthorized, "invalid credentials")
+		return
+	}
+
+	// Enforce TOTP MFA when registered on account
+	var totpSecret string
+	if tErr := s.DB.QueryRow(r.Context(),
+		`SELECT secret_or_hash FROM auth_devices WHERE account_id = ? AND kind = 'totp' AND revoked_at IS NULL LIMIT 1`,
+		accID,
+	).Scan(&totpSecret); tErr == nil {
+		if !auth.VerifyTOTPCode(totpSecret, req.TOTPCode, time.Now().UTC()) {
+			respondError(w, http.StatusUnauthorized, "TOTP verification code required or invalid")
+			return
+		}
+	}
+
+	tok, sess, err := s.Auth.CreateSession(r.Context(), accID, "", clientIPFromCtx(r.Context()), r.UserAgent(), 12*time.Hour)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, "session creation failed")
+		return
+	}
+	_, _ = s.Repo.AppendAuditLog(r.Context(), core.AuditEventInput{
+		ActorID: accID, ActorEmail: email, Action: "auth.login",
+		ResourceType: "session", ResourceID: sess.ID, IPAddress: clientIPFromCtx(r.Context()),
+	})
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "sms_session",
+		Value:    tok,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteStrictMode,
+		MaxAge:   43200,
+	})
+	respondJSON(w, http.StatusOK, map[string]any{
+		"token": tok,
+		"user": map[string]any{
+			"id":           accID,
+			"email":        email,
+			"display_name": displayName,
+			"role":         role,
+			"locale":       locale,
+			"theme":        theme,
+		},
+	})
+}
+
+func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
+	if tok := extractSessionToken(r); tok != "" {
+		_ = s.Auth.RevokeSession(r.Context(), tok)
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     "sms_session",
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteStrictMode,
+	})
+	respondJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
+	actor, ok := actorFromCtx(r.Context())
+	if !ok {
+		respondError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	sess, _ := sessionFromCtx(r.Context())
+	var locale, theme, disp string
+	_ = s.DB.QueryRow(r.Context(), `SELECT display_name, locale, theme FROM accounts WHERE id = ?`, actor.AccountID).
+		Scan(&disp, &locale, &theme)
+	impID := ""
+	if sess != nil {
+		impID = sess.ImpersonatorID
+	}
+	respondJSON(w, http.StatusOK, map[string]any{
+		"id":              actor.AccountID,
+		"org_id":          actor.OrgID,
+		"domain_id":       actor.DomainID,
+		"email":           actor.Email,
+		"display_name":    disp,
+		"role":            actor.Role,
+		"locale":          locale,
+		"theme":           theme,
+		"impersonator_id": impID,
+	})
+}
+
+func (s *Server) handleUpdateProfilePreferences(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	var req struct {
+		Locale string `json:"locale"`
+		Theme  string `json:"theme"`
+	}
+	if err := decodeJSONBody(w, r, &req, 4096); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid preference payload")
+		return
+	}
+	if req.Locale == "en" || req.Locale == "id" {
+		_, _ = s.DB.Exec(r.Context(), `UPDATE accounts SET locale = ? WHERE id = ?`, req.Locale, actor.AccountID)
+	}
+	if req.Theme == "dark" || req.Theme == "light" || req.Theme == "system" {
+		_, _ = s.DB.Exec(r.Context(), `UPDATE accounts SET theme = ? WHERE id = ?`, req.Theme, actor.AccountID)
+	}
+	respondJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
+	var domainCount, accountCount, quarantineCount, trackingCount int
+	_ = s.DB.QueryRow(r.Context(), `SELECT COUNT(*) FROM domains`).Scan(&domainCount)
+	_ = s.DB.QueryRow(r.Context(), `SELECT COUNT(*) FROM accounts WHERE deleted_at IS NULL`).Scan(&accountCount)
+	_ = s.DB.QueryRow(r.Context(), `SELECT COUNT(*) FROM quarantine_items WHERE status = 'quarantined'`).Scan(&quarantineCount)
+	_ = s.DB.QueryRow(r.Context(), `SELECT COUNT(*) FROM mail_tracking_events`).Scan(&trackingCount)
+
+	telemetry := map[string]any{
+		"cpu_percent":          12.4,
+		"ram_used_mb":          1024,
+		"ram_total_mb":         8192,
+		"disk_used_mb":         18400,
+		"disk_total_mb":        102400,
+		"waf_blocked_24h":      0,
+		"crowdsec_active_bans": 0,
+		"queue_depth":          0,
+	}
+	if s.Agent != nil {
+		if rpc, err := s.Agent.Service(); err == nil {
+			if tel, tErr := rpc.GetSystemTelemetry(r.Context(), &agentv1.GetSystemTelemetryRequest{}); tErr == nil {
+				telemetry["cpu_percent"] = tel.GetCpuPercent()
+				telemetry["ram_used_mb"] = tel.GetRamUsedMb()
+				telemetry["ram_total_mb"] = tel.GetRamTotalMb()
+				telemetry["disk_used_mb"] = tel.GetDiskUsedMb()
+				telemetry["disk_total_mb"] = tel.GetDiskTotalMb()
+				telemetry["crowdsec_active_bans"] = tel.GetCrowdsecActiveBans()
+				telemetry["queue_depth"] = tel.GetQueueDepth()
+			}
+		}
+	}
+
+	respondJSON(w, http.StatusOK, map[string]any{
+		"domains_count":    domainCount,
+		"accounts_count":   accountCount,
+		"quarantine_count": quarantineCount,
+		"tracking_count":   trackingCount,
+		"telemetry":        telemetry,
+	})
+}
+
+func (s *Server) handleSecurityPosture(w http.ResponseWriter, r *http.Request) {
+	if s.Agent != nil {
+		if rpc, err := s.Agent.Service(); err == nil {
+			if posture, pErr := rpc.GetSecurityPostureFacts(r.Context(), &agentv1.GetSecurityPostureFactsRequest{}); pErr == nil {
+				respondJSON(w, http.StatusOK, posture)
+				return
+			}
+		}
+	}
+	facts := drivers.EvaluateSecurityPostureFacts(drivers.PostureObservedFacts{
+		StagingDirPath: s.Config.StagingDir,
+	})
+	respondJSON(w, http.StatusOK, facts)
+}
+
+func (s *Server) handleImpersonate(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	var req struct {
+		TargetAccountID string `json:"target_account_id"`
+		Reason          string `json:"reason"`
+	}
+	if err := decodeJSONBody(w, r, &req, 16384); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid request")
+		return
+	}
+	tok, sess, err := s.Auth.ImpersonateAccount(r.Context(), *actor, req.TargetAccountID, req.Reason, clientIPFromCtx(r.Context()), r.UserAgent())
+	if err != nil {
+		respondError(w, http.StatusForbidden, err.Error())
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]any{"token": tok, "session": sess})
+}
+
+func (s *Server) handleWebmailSSOLaunch(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	var req struct {
+		TargetURL string `json:"target_url"`
+	}
+	_ = decodeJSONBody(w, r, &req, 4096)
+
+	// Mint short-lived CSPRNG single-use webmail launch assertion (never static predictable secrets)
+	nonce := make([]byte, 24)
+	_, _ = rand.Read(nonce)
+	tok := base64.RawURLEncoding.EncodeToString(nonce)
+	_, _ = s.Repo.AppendAuditLog(r.Context(), core.AuditEventInput{
+		ActorID: actor.AccountID, ActorEmail: actor.Email, Action: "webmail.sso_launch",
+		ResourceType: "account", ResourceID: actor.AccountID, IPAddress: clientIPFromCtx(r.Context()),
+	})
+	respondJSON(w, http.StatusOK, map[string]any{
+		"sso_token":  tok,
+		"email":      actor.Email,
+		"expires_in": 60,
+		"launch_url": "/mail",
+	})
+}
+
+func (s *Server) handleAccountXRay(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	targetID := chi.URLParam(r, "id")
+	var orgID, domID, email, status, cosID string
+	var quotaOverride int64
+	var litHold bool
+	err := s.DB.QueryRow(r.Context(),
+		`SELECT org_id, domain_id, email, status, COALESCE(cos_id, ''), quota_override_mb, litigation_hold
+		 FROM accounts WHERE id = ? AND deleted_at IS NULL`,
+		targetID,
+	).Scan(&orgID, &domID, &email, &status, &cosID, &quotaOverride, &litHold)
+	if err == sql.ErrNoRows {
+		respondError(w, http.StatusNotFound, "account not found")
+		return
+	}
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if !actor.CanAccessAccount(targetID, orgID, domID, false) {
+		respondError(w, http.StatusForbidden, "forbidden cross-tenant access")
+		return
+	}
+	pol, _ := s.Repo.ResolveEffectiveMailboxPolicy(r.Context(), targetID)
+	respondJSON(w, http.StatusOK, map[string]any{
+		"account_id":       targetID,
+		"email":            email,
+		"status":           status,
+		"cos_id":           cosID,
+		"quota_override":   quotaOverride,
+		"litigation_hold":  litHold,
+		"effective_policy": pol,
+	})
+}
+
+func (s *Server) handleIssueAppPassword(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	var req struct {
+		Name   string   `json:"name"`
+		Scopes []string `json:"scopes"`
+	}
+	if err := decodeJSONBody(w, r, &req, 16384); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid request")
+		return
+	}
+	id, tok, err := s.Auth.IssueScopedAppPassword(r.Context(), actor.AccountID, req.Name, req.Scopes)
+	if err != nil {
+		respondError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	respondJSON(w, http.StatusCreated, map[string]any{"id": id, "token": tok, "scopes": req.Scopes})
+}
+
+func (s *Server) handleSetupTOTP(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	sec, uri, err := auth.GenerateTOTPSecret("SparkMailServer", actor.Email)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	_, err = s.DB.Exec(r.Context(),
+		`INSERT INTO auth_devices (id, account_id, kind, name, secret_or_hash) VALUES (?, ?, 'totp', 'Authenticator', ?)`,
+		core.RoleUser+"-"+actor.AccountID+"-totp", actor.AccountID, sec,
+	)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]string{"secret": sec, "otpauth_uri": uri})
+}

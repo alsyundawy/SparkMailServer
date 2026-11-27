@@ -1,0 +1,138 @@
+/*
+ * routes.go
+ *
+ * This file is part of SparkMailServer.
+ * Copyright 2025-2026 Harry Dertin Sutisna Alsyundawy <alsyundawy@gmail.com>
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0-or-later).
+ */
+
+package api
+
+import (
+	"net/http"
+
+	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/cors"
+)
+
+func (s *Server) Handler() http.Handler {
+	r := chi.NewRouter()
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins:   []string{"https://*", "http://localhost:*", "http://127.0.0.1:*"},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Requested-With"},
+		AllowCredentials: true,
+		MaxAge:           300,
+	}))
+	r.Use(s.SecurityHeadersMiddleware)
+
+	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+		respondJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+	r.Get("/autodiscover/autodiscover.xml", s.handleAutodiscoverXML)
+	r.Post("/autodiscover/autodiscover.xml", s.handleAutodiscoverXML)
+
+	r.Post("/api/v1/auth/login", s.handleLogin)
+	r.Post("/api/v1/auth/logout", s.handleLogout)
+
+	// Authenticated Control Plane, Webmail, Collaboration, Groupware, JMAP & ActiveSync
+	r.Group(func(authed chi.Router) {
+		authed.Use(s.RequireAuth)
+
+		authed.Get("/api/v1/auth/me", s.handleMe)
+		authed.Patch("/api/user/v1/profile/preferences", s.handleUpdateProfilePreferences)
+		authed.Post("/api/v1/auth/app-passwords", s.handleIssueAppPassword)
+		authed.Post("/api/v1/auth/totp/setup", s.handleSetupTOTP)
+		authed.Post("/api/v1/webmail/sso", s.handleWebmailSSOLaunch)
+
+		// JMAP RFC 8620/8621 + SSE
+		authed.Get("/.well-known/jmap", func(w http.ResponseWriter, r *http.Request) {
+			a, _ := actorFromCtx(r.Context())
+			s.JMAP.HandleSession(a.AccountID, a.Email).ServeHTTP(w, r)
+		})
+		authed.Post("/jmap", func(w http.ResponseWriter, r *http.Request) {
+			a, _ := actorFromCtx(r.Context())
+			s.JMAP.HandleAPI(a.AccountID, a.Email).ServeHTTP(w, r)
+		})
+		authed.Get("/jmap/events", func(w http.ResponseWriter, r *http.Request) {
+			a, _ := actorFromCtx(r.Context())
+			s.JMAP.HandleEventSource(a.AccountID).ServeHTTP(w, r)
+		})
+
+		// Exchange ActiveSync bridge
+		authed.HandleFunc("/Microsoft-Server-ActiveSync", s.EAS.ServeActiveSync(func(r *http.Request) (string, bool) {
+			a, ok := actorFromCtx(r.Context())
+			if !ok {
+				return "", false
+			}
+			return a.AccountID, true
+		}))
+
+		// End-User Webmail, Collab & Groupware Routes
+		authed.Get("/api/v1/mail/folders", s.handleMailFolders)
+		authed.Get("/api/v1/mail/threads", s.handleMailThreads)
+		authed.Get("/api/v1/mail/search", s.handleMailSearch)
+		authed.Post("/api/v1/mail/send", s.handleMailSend)
+		authed.Put("/api/v1/mail/sieve", s.handleVisualSieve)
+		authed.Get("/api/v1/mail/mobileconfig", s.handleMobileConfigDownload)
+
+		authed.Get("/api/v1/collab/shared-inboxes", s.handleSharedInboxes)
+		authed.Post("/api/v1/collab/shared-inboxes", s.handleSharedInboxes)
+		authed.Get("/api/v1/collab/threads/{threadID}/comments", s.handleThreadComments)
+		authed.Post("/api/v1/collab/threads/{threadID}/comments", s.handleThreadComments)
+
+		authed.Get("/api/v1/dav/events", s.handleCalendarEvents)
+		authed.Post("/api/v1/dav/events", s.handleCalendarEvents)
+		authed.Post("/api/v1/dav/briefcase", s.handleBriefcaseUpload)
+
+		authed.Get("/ws/presence", s.handlePresenceWebSocket)
+
+		// Admin / Delegated / Auditor Control Plane Routes
+		authed.Group(func(admin chi.Router) {
+			admin.Use(RequireRoles(core.RoleGlobalAdmin, core.RoleDomainAdmin, core.RoleHelpdesk, core.RoleAuditor))
+
+			admin.Get("/api/v1/overview", s.handleOverview)
+			admin.Get("/api/v1/security/posture", s.handleSecurityPosture)
+			admin.Get("/api/v1/admin/mail-domains", s.handleListDomains)
+			admin.Get("/api/v1/admin/accounts", s.handleListAccounts)
+			admin.Get("/api/v1/admin/accounts/{id}/xray", s.handleAccountXRay)
+			admin.Get("/api/v1/admin/cos", s.handleCOSCRUD)
+			admin.Get("/api/v1/admin/distribution-lists", s.handleDistributionLists)
+			admin.Get("/api/v1/admin/gateway/rules", s.handleGatewayRules)
+			admin.Get("/api/v1/admin/quarantine", s.handleQuarantine)
+			admin.Get("/api/v1/admin/tracking", s.handleTrackingCenter)
+			admin.Get("/api/v1/admin/audit-logs", s.handleAuditLogs)
+			admin.Get("/api/v1/admin/audit-logs/verify", s.handleAuditLogs)
+			admin.Get("/api/v1/admin/ediscovery", s.handleEDiscovery)
+			admin.Get("/api/v1/admin/dmarc-reports", s.handleDMARCReports)
+		})
+
+		// Privileged Mutation Routes (Global/Domain Admins only)
+		authed.Group(func(mut chi.Router) {
+			mut.Use(RequireRoles(core.RoleGlobalAdmin, core.RoleDomainAdmin))
+
+			mut.Post("/api/v1/admin/mail-domains", s.handleCreateDomain)
+			mut.Delete("/api/v1/admin/mail-domains/{id}", s.handleDeleteDomain)
+			mut.Post("/api/v1/admin/mailboxes", s.handleCreateMailbox)
+			mut.Post("/api/v1/admin/cos", s.handleCOSCRUD)
+			mut.Post("/api/v1/admin/distribution-lists", s.handleDistributionLists)
+			mut.Post("/api/v1/admin/gateway/rules", s.handleGatewayRules)
+			mut.Post("/api/v1/admin/quarantine", s.handleQuarantine)
+			mut.Post("/api/v1/admin/impersonate", s.handleImpersonate)
+			mut.Post("/api/v1/admin/dmarc-reports", s.handleDMARCReports)
+		})
+
+		// Host Superadmin Config Editor
+		authed.Group(func(root chi.Router) {
+			root.Use(RequireRoles(core.RoleGlobalAdmin))
+			root.Get("/api/v1/admin/config", s.handleServiceConfigEditor)
+			root.Put("/api/v1/admin/config", s.handleServiceConfigEditor)
+		})
+	})
+
+	if s.StaticHandler != nil {
+		r.NotFound(s.StaticHandler.ServeHTTP)
+	}
+	return r
+}

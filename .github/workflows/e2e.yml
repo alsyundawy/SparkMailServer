@@ -1,0 +1,36 @@
+name: Cross-Browser & Responsive E2E (EN/ID)
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  playwright-responsive-e2e:
+    name: Playwright 20-Viewport E2E (Chromium, Firefox, WebKit)
+    runs-on: ubuntu-24.04
+    env:
+      PLAYWRIGHT_HEADLESS: "1"
+      PWTEST_WORKERS: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Dependencies & Browsers
+        run: |
+          npm install --no-audit --no-fund
+          npm --prefix frontend install --no-audit --no-fund
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Verify i18n Parity & Production Build
+        run: |
+          python3 scripts/check_i18n_parity.py
+          npm run build
+      - name: Run 20-Viewport Responsive & XSS E2E Tests
+        run: npx playwright test --project=chromium --project=firefox --project=webkit

@@ -1,0 +1,98 @@
+name: SparkMailServer CI Gate
+
+on:
+  push:
+    branches: [main, master, "release/*"]
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-contracts:
+    name: Lint, Proto, Shell, Workflows & i18n Parity
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true
+      - name: Lint Protobuf Contracts
+        working-directory: api/proto
+        run: buf lint
+      - name: Lint Workflows with actionlint
+        uses: rhysd/actionlint@v1.7.12
+      - name: Lint Shell Scripts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck shfmt
+          shopt -s nullglob
+          scripts=(installer/*.sh installer/mail/*.sh installer/dovecot/*.sh scripts/*.sh)
+          if [ ${#scripts[@]} -gt 0 ]; then
+            shellcheck -s bash "${scripts[@]}"
+            shfmt -d -i 2 -ci "${scripts[@]}"
+          fi
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Verify EN/ID i18n Key Parity & OpenAPI YAML
+        run: |
+          pip install pyyaml
+          python3 scripts/check_i18n_parity.py
+          python3 -c 'import yaml, glob; [yaml.safe_load(open(f)) for f in sorted(glob.glob("api/openapi/*.yaml"))]'
+
+  backend-test-and-lint:
+    name: Go 1.26 Build, Vet, Lint & Race Tests
+    runs-on: ubuntu-24.04
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+          cache-dependency-path: backend/go.sum
+      - name: Go Vet & Race Tests
+        working-directory: backend
+        run: |
+          go vet ./...
+          go test -race -coverprofile=coverage.out ./...
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: latest
+          working-directory: backend
+      - name: Cross-Compile Static Linux Binaries
+        working-directory: backend
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o ../dist/bin/sparkmail-agent ./cmd/sparkmail-agent
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o ../dist/bin/sparkmail-web ./cmd/sparkmail-web
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o ../dist/bin/sparkmail-cli ./cmd/sparkmail-cli
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o ../dist/bin/sparkmail-worker ./cmd/sparkmail-worker
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o ../dist/bin/sparkmail-eas-bridge ./cmd/sparkmail-eas-bridge
+
+  frontend-test-and-build:
+    name: React 19 Frontend Lint, Vitest & Build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Dependencies
+        run: |
+          npm install --no-audit --no-fund
+          npm --prefix frontend install --no-audit --no-fund
+      - name: Lint, Typecheck, Test & Build
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run test
+          npm run build

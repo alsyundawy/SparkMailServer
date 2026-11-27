@@ -1,0 +1,139 @@
+openapi: 3.1.0
+info:
+  title: SparkMailServer Webmail, Collaboration & Groupware API
+  version: 1.0.0
+  description: >
+    End-user REST, JMAP (RFC 8620/8621), VAPID Web Push, Shared Inbox collaboration,
+    Visual Sieve, CalDAV/CardDAV/Tasks/Briefcase, and User Self-Service endpoints.
+servers:
+  - url: https://mail.example.com:2083/api/user/v1
+security:
+  - sessionCookie: []
+    csrfHeader: []
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: sparkmail_session
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  schemas:
+    SharedInboxThreadState:
+      type: object
+      required: [shared_inbox_id, thread_id, state, unread_for_me]
+      properties:
+        shared_inbox_id: { type: string }
+        thread_id: { type: string }
+        assignee_id: { type: [string, "null"] }
+        state:
+          { type: string, enum: [unassigned, open, waiting, resolved, closed] }
+        due_at: { type: [string, "null"], format: date-time }
+        snoozed_until: { type: [string, "null"], format: date-time }
+        unread_for_me: { type: boolean }
+    InternalComment:
+      type: object
+      required: [id, shared_inbox_id, thread_id, author_id, body, created_at]
+      properties:
+        id: { type: string }
+        shared_inbox_id: { type: string }
+        thread_id: { type: string }
+        author_id: { type: string }
+        body: { type: string }
+        mentions:
+          type: array
+          maxItems: 500
+          items: { type: string }
+        created_at: { type: string, format: date-time }
+paths:
+  /jmap/session:
+    get:
+      summary: JMAP RFC 8620 Session resource (.well-known/jmap alias)
+      responses:
+        "200":
+          description: JMAP capability & account session object
+  /jmap:
+    post:
+      summary: Batch JMAP RFC 8620/8621 method invocation endpoint
+      responses:
+        "200":
+          description: JMAP methodResponses payload
+  /jmap/events:
+    get:
+      summary: JMAP SSE EventSource live state stream
+      responses:
+        "200":
+          description: text/event-stream state updates
+  /push/subscriptions:
+    post:
+      summary: Register RFC 8030 VAPID Web Push subscription
+      responses:
+        "201":
+          description: Subscription stored
+  /sieve/rules:
+    get:
+      summary: Read Visual Sieve rule AST and active compiled script
+      responses:
+        "200":
+          description: Sieve state
+    put:
+      summary: Compile AST to RFC 5228 Sieve, validate via sievec under vmail, and activate
+      responses:
+        "200":
+          description: Sieve rules activated
+        "400":
+          description: Sieve syntax/injection check rejected
+  /shared-inboxes/{inboxId}/threads/{threadId}/assign:
+    post:
+      summary: Transition assignment state and assignee with audit trail
+      parameters:
+        - name: inboxId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: threadId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Updated assignment state
+        "403":
+          description: Forbidden for non-member or viewer role
+  /shared-inboxes/{inboxId}/threads/{threadId}/comments:
+    get:
+      summary: List private internal team comments (strictly excluded from SMTP)
+      parameters:
+        - name: inboxId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: threadId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Comment list
+    post:
+      summary: Create private internal team comment with @mentions
+      parameters:
+        - name: inboxId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: threadId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: Comment created
+  /profile/preferences:
+    patch:
+      summary: Update user locale (en|id) and theme (dark|light|system) persisted to accounts
+      responses:
+        "200":
+          description: Preferences saved

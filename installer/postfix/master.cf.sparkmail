@@ -1,0 +1,28 @@
+# SparkMailServer Postfix 3.11.8 Hardened Main Configuration Fragment
+smtpd_banner = $myhostname ESMTP SparkMailServer
+biff = no
+append_dot_mydomain = no
+compatibility_level = 3.9
+
+virtual_mailbox_domains = hash:/etc/postfix/virtual_mailbox_domains
+virtual_mailbox_maps = hash:/etc/postfix/virtual_mailbox_maps
+virtual_alias_maps = hash:/etc/postfix/virtual
+transport_maps = hash:/etc/postfix/transport
+smtp_tls_policy_maps = hash:/etc/postfix/tls_policy
+sender_bcc_maps = hash:/etc/postfix/sender_bcc
+recipient_bcc_maps = hash:/etc/postfix/recipient_bcc
+virtual_transport = lmtp:unix:private/dovecot-lmtp
+
+smtpd_sasl_type = dovecot
+smtpd_sasl_path = private/auth
+smtpd_sasl_auth_enable = yes
+
+smtpd_tls_security_level = may
+smtpd_tls_protocols = >=TLSv1.2
+smtp_tls_security_level = dane
+smtp_dns_support_level = dnssec
+
+smtpd_milters = inet:127.0.0.1:11332, inet:127.0.0.1:10026
+non_smtpd_milters = inet:127.0.0.1:11332
+milter_default_action = tempfail
+milter_protocol = 6

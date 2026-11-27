@@ -1,0 +1,625 @@
+/*
+ * agent.proto
+ *
+ * This file is part of SparkMailServer.
+ *
+ * Copyright 2025-2026 Harry Dertin Sutisna Alsyundawy <alsyundawy@gmail.com>
+ * https://github.com/alsyundawy/SparkMailServer
+ * ALSYUNDAWY IT SOLUTION <https://alsyundawy.com>
+ *
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0-or-later).
+ */
+
+syntax = "proto3";
+
+package sparkmail.agent.v1;
+
+option go_package = "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1;agentv1";
+
+service SystemAgentService {
+  // Privileged Mail Core & Domain Orchestration (Postfix 3.11.8 + Dovecot 2.4.5 + Rspamd 4.3 + ClamAV)
+  rpc ProvisionMailDomain(ProvisionMailDomainRequest) returns (ProvisionMailDomainResponse);
+  rpc DeleteMailDomain(DeleteMailDomainRequest) returns (OperationResponse);
+  rpc SyncMailbox(SyncMailboxRequest) returns (OperationResponse);
+  rpc DeleteMailbox(DeleteMailboxRequest) returns (OperationResponse);
+  rpc SyncMailAlias(SyncMailAliasRequest) returns (OperationResponse);
+  rpc SyncMailDomainPolicy(SyncMailDomainPolicyRequest) returns (OperationResponse);
+  rpc SyncTransportMaps(SyncTransportMapsRequest) returns (OperationResponse);
+  rpc GetMailboxQuotaUsage(GetMailboxQuotaUsageRequest) returns (GetMailboxQuotaUsageResponse);
+  rpc ManageAutoresponder(ManageAutoresponderRequest) returns (OperationResponse);
+  rpc CompileAndInstallSieve(CompileAndInstallSieveRequest) returns (OperationResponse);
+
+  // Rspamd, Quarantine, Attachment Policy & Queue Management
+  rpc GetRspamdStats(GetRspamdStatsRequest) returns (GetRspamdStatsResponse);
+  rpc ManageRspamdList(ManageRspamdListRequest) returns (OperationResponse);
+  rpc ManageRspamdQuarantine(ManageRspamdQuarantineRequest) returns (ManageRspamdQuarantineResponse);
+  rpc ManagePostfixQueue(ManagePostfixQueueRequest) returns (ManagePostfixQueueResponse);
+  rpc CheckRBLStatus(CheckRBLStatusRequest) returns (CheckRBLStatusResponse);
+
+  // PowerDNS >= 5.1.7 REST API Bridge & DNSSEC
+  rpc SyncDNSZone(SyncDNSZoneRequest) returns (OperationResponse);
+  rpc RegisterDNSClusterNode(RegisterDNSClusterNodeRequest) returns (OperationResponse);
+  rpc SyncDNSZoneToCluster(SyncDNSZoneToClusterRequest) returns (OperationResponse);
+  rpc GetDNSClusterStatus(GetDNSClusterStatusRequest) returns (GetDNSClusterStatusResponse);
+
+  // Edge Proxy, ACME TLS, Database CLI (stdin-piped), Firewall (nftables/firewalld) & CrowdSec
+  rpc SyncVirtualHost(SyncVirtualHostRequest) returns (OperationResponse);
+  rpc IssueSSLCertificate(IssueSSLCertificateRequest) returns (OperationResponse);
+  rpc CreateDatabase(CreateDatabaseRequest) returns (OperationResponse);
+  rpc DeleteDatabase(DeleteDatabaseRequest) returns (OperationResponse);
+  rpc ApplyFirewallRule(ApplyFirewallRuleRequest) returns (OperationResponse);
+  rpc RehydrateFirewallBans(RehydrateFirewallBansRequest) returns (OperationResponse);
+  rpc ListCrowdSecDecisions(ListCrowdSecDecisionsRequest) returns (ListCrowdSecDecisionsResponse);
+  rpc DeleteCrowdSecDecision(DeleteCrowdSecDecisionRequest) returns (OperationResponse);
+  rpc SyncWAFRulesPolicy(SyncWAFRulesPolicyRequest) returns (OperationResponse);
+
+  // Restic >= 0.20.0 Backup & Disaster Recovery
+  rpc CreateBackup(CreateBackupRequest) returns (OperationResponse);
+  rpc RestoreBackup(RestoreBackupRequest) returns (OperationResponse);
+  rpc TestRestoreBackup(TestRestoreBackupRequest) returns (OperationResponse);
+  rpc ListResticSnapshots(ListResticSnapshotsRequest) returns (ListResticSnapshotsResponse);
+
+  // Telemetry, Systemd Services, Diagnostics & 30-Pillar Security Posture
+  rpc GetSystemTelemetry(GetSystemTelemetryRequest) returns (GetSystemTelemetryResponse);
+  rpc GetDetailedTelemetry(GetDetailedTelemetryRequest) returns (GetDetailedTelemetryResponse);
+  rpc ManageServiceUnit(ManageServiceUnitRequest) returns (ManageServiceUnitResponse);
+  rpc RunDiagnosticTool(RunDiagnosticToolRequest) returns (RunDiagnosticToolResponse);
+  rpc GetSecurityPostureFacts(GetSecurityPostureFactsRequest) returns (GetSecurityPostureFactsResponse);
+
+  // Superadmin Terminal & Validated Service Config Editor (with 1-click rollback)
+  rpc OpenTerminal(stream OpenTerminalRequest) returns (stream OpenTerminalResponse);
+  rpc ReadServiceConfig(ReadServiceConfigRequest) returns (ReadServiceConfigResponse);
+  rpc WriteServiceConfig(WriteServiceConfigRequest) returns (WriteServiceConfigResponse);
+  rpc RollbackServiceConfig(RollbackServiceConfigRequest) returns (OperationResponse);
+  rpc ListServiceConfigBackups(ListServiceConfigBackupsRequest) returns (ListServiceConfigBackupsResponse);
+}
+
+message OperationResponse {
+  bool success = 1;
+  string message = 2;
+  string error_code = 3;
+  string audit_id = 4;
+}
+
+message ProvisionMailDomainRequest {
+  string domain_name = 1;
+  string dkim_selector = 2;
+  string mta_sts_mode = 3; // "none", "testing", "enforce"
+}
+
+message ProvisionMailDomainResponse {
+  bool success = 1;
+  string message = 2;
+  string dkim_rsa_dns_record = 3;
+  string dkim_ed25519_dns_record = 4;
+}
+
+message DeleteMailDomainRequest {
+  string domain_name = 1;
+}
+
+message SyncMailboxRequest {
+  string domain_name = 1;
+  string local_part = 2;
+  string password_hash = 3;
+  uint64 quota_mb = 4;
+  bool active = 5;
+  uint32 outbound_limit_hour = 6;
+  uint32 ratelimit_burst = 7;
+}
+
+message DeleteMailboxRequest {
+  string domain_name = 1;
+  string local_part = 2;
+  bool purge_maildir = 3;
+}
+
+message SyncMailAliasRequest {
+  string domain_name = 1;
+  string source_local_part = 2;
+  repeated string destination_emails = 3;
+  bool active = 4;
+  bool keep_local_copy = 5;
+  string sender_bcc = 6;
+  string recipient_bcc = 7;
+}
+
+message SyncMailDomainPolicyRequest {
+  string domain_name = 1;
+  string mta_sts_mode = 2;
+  string catchall_address = 3;
+  uint32 outbound_limit_hour = 4;
+  bool antispam_enabled = 5;
+  bool greylisting_enabled = 6;
+  bool arc_enabled = 7;
+  double spam_greylist_score = 8;
+  double spam_header_score = 9;
+  double spam_quarantine_score = 10;
+  double spam_reject_score = 11;
+  string disclaimer_text = 12;
+  string disclaimer_html = 13;
+}
+
+message TransportMapEntry {
+  string domain_pattern = 1;
+  string nexthop = 2;
+  string tls_policy = 3; // "may", "encrypt", "verify", "dane"
+  bool backup_mx = 4;
+}
+
+message SyncTransportMapsRequest {
+  repeated TransportMapEntry entries = 1;
+  string default_smarthost = 2;
+}
+
+message GetMailboxQuotaUsageRequest {
+  string domain_name = 1;
+}
+
+message MailboxQuotaUsageItem {
+  string email = 1;
+  double used_mb = 2;
+  uint64 quota_mb = 3;
+  uint64 message_count = 4;
+}
+
+message GetMailboxQuotaUsageResponse {
+  bool success = 1;
+  string message = 2;
+  repeated MailboxQuotaUsageItem items = 3;
+}
+
+message ManageAutoresponderRequest {
+  string domain_name = 1;
+  string local_part = 2;
+  string subject = 3;
+  string body_text = 4;
+  bool enabled = 5;
+  uint32 days_interval = 6;
+}
+
+message CompileAndInstallSieveRequest {
+  string domain_name = 1;
+  string local_part = 2;
+  string script_name = 3;
+  string script_content = 4;
+  bool activate = 5;
+}
+
+message GetRspamdStatsRequest {
+  string domain_name = 1;
+}
+
+message RspamdActionCounter {
+  string action = 1;
+  uint64 count = 2;
+}
+
+message GetRspamdStatsResponse {
+  bool success = 1;
+  string message = 2;
+  uint64 scanned = 3;
+  uint64 spam_count = 4;
+  uint64 ham_count = 5;
+  uint64 learned = 6;
+  repeated RspamdActionCounter actions = 7;
+  uint64 queue_length = 8;
+}
+
+message ManageRspamdListRequest {
+  string domain_name = 1;
+  string list_type = 2;
+  repeated string entries = 3;
+}
+
+message ManageRspamdQuarantineRequest {
+  string action = 1; // "list", "preview", "release", "learn_spam", "learn_ham", "delete"
+  string domain_name = 2;
+  string qid = 3;
+}
+
+message RspamdQuarantineEntry {
+  string qid = 1;
+  string sender = 2;
+  string recipient = 3;
+  string subject = 4;
+  double score = 5;
+  repeated string symbols = 6;
+  int64 timestamp_unix = 7;
+  string preview_text = 8;
+}
+
+message ManageRspamdQuarantineResponse {
+  bool success = 1;
+  string message = 2;
+  repeated RspamdQuarantineEntry entries = 3;
+  string preview_text = 4;
+}
+
+message ManagePostfixQueueRequest {
+  string action = 1; // "list", "flush", "hold", "release", "delete"
+  string queue_id = 2;
+}
+
+message PostfixQueueItem {
+  string queue_id = 1;
+  string queue_name = 2;
+  int64 arrival_time = 3;
+  int64 message_size = 4;
+  string sender = 5;
+  string recipient = 6;
+  string delay_reason = 7;
+}
+
+message ManagePostfixQueueResponse {
+  bool success = 1;
+  string message = 2;
+  repeated PostfixQueueItem items = 3;
+}
+
+message CheckRBLStatusRequest {
+  string server_ip = 1;
+}
+
+message RBLListing {
+  string provider = 1;
+  bool listed = 2;
+  string detail = 3;
+}
+
+message CheckRBLStatusResponse {
+  string server_ip = 1;
+  bool clean = 2;
+  repeated RBLListing results = 3;
+}
+
+message DNSRecord {
+  string name = 1;
+  string type = 2;
+  string content = 3;
+  uint32 ttl = 4;
+  uint32 priority = 5;
+}
+
+message SyncDNSZoneRequest {
+  string zone_name = 1;
+  repeated DNSRecord records = 2;
+  bool enable_dnssec = 3;
+}
+
+message DNSClusterNodeTarget {
+  string hostname = 1;
+  string api_endpoint = 2;
+  string role = 3;
+  string api_token = 4;
+}
+
+message RegisterDNSClusterNodeRequest {
+  string cluster_name = 1;
+  string hostname = 2;
+  string api_endpoint = 3;
+  string role = 4;
+  string api_token = 5;
+}
+
+message SyncDNSZoneToClusterRequest {
+  string zone_name = 1;
+  string cluster_name = 2;
+  bool force = 3;
+  repeated DNSClusterNodeTarget nodes = 4;
+}
+
+message GetDNSClusterStatusRequest {
+  string cluster_name = 1;
+  repeated DNSClusterNodeTarget nodes = 2;
+}
+
+message DNSClusterNodeStatus {
+  string hostname = 1;
+  string role = 2;
+  string status = 3;
+  int64 last_seen_unix = 4;
+  uint32 zones_synced = 5;
+}
+
+message GetDNSClusterStatusResponse {
+  bool success = 1;
+  repeated DNSClusterNodeStatus nodes = 2;
+}
+
+message SyncVirtualHostRequest {
+  string domain_name = 1;
+  uint32 proxy_port = 2;
+  bool ssl_enabled = 3;
+  bool force_https = 4;
+  string waf_mode = 5;
+  bool enable_eas_proxy = 6;
+}
+
+message IssueSSLCertificateRequest {
+  string domain_name = 1;
+  string challenge_type = 2; // "http-01" or "dns-01"
+  bool wildcard = 3;
+}
+
+message CreateDatabaseRequest {
+  string engine = 1; // "mariadb" or "postgresql"
+  string db_name = 2;
+  string db_user = 3;
+  string db_password = 4;
+}
+
+message DeleteDatabaseRequest {
+  string engine = 1;
+  string db_name = 2;
+  string db_user = 3;
+}
+
+message ApplyFirewallRuleRequest {
+  string action = 1;   // "allow", "deny", "remove"
+  string cidr_or_ip = 2;
+  uint32 port = 3;
+  string protocol = 4; // "tcp", "udp", "any"
+  string comment = 5;
+}
+
+message RehydrateFirewallBansRequest {
+  repeated string blocked_cidrs = 1;
+}
+
+message ListCrowdSecDecisionsRequest {}
+
+message CrowdSecDecisionItem {
+  int64 id = 1;
+  string origin = 2;
+  string type = 3;
+  string value = 4;
+  string scenario = 5;
+  string duration = 6;
+  string scope = 7;
+}
+
+message ListCrowdSecDecisionsResponse {
+  bool success = 1;
+  string message = 2;
+  repeated CrowdSecDecisionItem decisions = 3;
+}
+
+message DeleteCrowdSecDecisionRequest {
+  string decision_id = 1;
+  string ip = 2;
+}
+
+message SyncWAFRulesPolicyRequest {
+  string waf_mode = 1;
+  repeated string active_profiles = 2;
+}
+
+message BackupDatabaseTarget {
+  string engine = 1;
+  string db_name = 2;
+}
+
+message CreateBackupRequest {
+  string destination_id = 1;
+  bool include_databases = 2;
+  bool include_mail = 3;
+  string repo_url = 4;
+  string repo_password = 5;
+  repeated BackupDatabaseTarget databases = 6;
+}
+
+message RestoreBackupRequest {
+  string snapshot_id = 1;
+  string destination_id = 2;
+  string repo_url = 3;
+  string repo_password = 4;
+}
+
+message TestRestoreBackupRequest {
+  string snapshot_id = 1;
+  string destination_id = 2;
+  string repo_url = 3;
+  string repo_password = 4;
+}
+
+message ListResticSnapshotsRequest {
+  string repo_url = 1;
+  string repo_password = 2;
+}
+
+message ResticSnapshotItem {
+  string id = 1;
+  string short_id = 2;
+  string time = 3;
+  string hostname = 4;
+  repeated string paths = 5;
+  repeated string tags = 6;
+  uint64 size_bytes = 7;
+}
+
+message ListResticSnapshotsResponse {
+  bool success = 1;
+  string message = 2;
+  repeated ResticSnapshotItem snapshots = 3;
+}
+
+message GetSystemTelemetryRequest {}
+
+message GetSystemTelemetryResponse {
+  double cpu_percent = 1;
+  uint64 ram_used_mb = 2;
+  uint64 ram_total_mb = 3;
+  uint64 disk_used_mb = 4;
+  uint64 disk_total_mb = 5;
+  uint64 waf_blocked_24h = 6;
+  uint64 crowdsec_active_bans = 7;
+  uint64 queue_depth = 8;
+}
+
+message CPUCoreUsage {
+  uint32 core_id = 1;
+  double total_pct = 2;
+  double user_pct = 3;
+  double system_pct = 4;
+  double iowait_pct = 5;
+}
+
+message MountUsageInfo {
+  string device = 1;
+  string mount_point = 2;
+  string fs_type = 3;
+  uint64 total_bytes = 4;
+  uint64 used_bytes = 5;
+  uint64 free_bytes = 6;
+  double used_pct = 7;
+}
+
+message NetInterfaceInfo {
+  string name = 1;
+  uint64 rx_bytes = 2;
+  uint64 tx_bytes = 3;
+  uint64 rx_bps = 4;
+  uint64 tx_bps = 5;
+}
+
+message ServiceUnitStatus {
+  string unit = 1;
+  string display_name = 2;
+  string active_state = 3;
+  string sub_state = 4;
+  uint32 main_pid = 5;
+  uint64 memory_bytes = 6;
+  string uptime = 7;
+  string version = 8;
+  string port = 9;
+}
+
+message GetDetailedTelemetryRequest {}
+
+message GetDetailedTelemetryResponse {
+  string hostname = 1;
+  string os_pretty_name = 2;
+  string os_version = 3;
+  string kernel = 4;
+  string architecture = 5;
+  uint64 uptime_seconds = 6;
+  double load_1m = 7;
+  double load_5m = 8;
+  double load_15m = 9;
+  double cpu_percent = 10;
+  repeated CPUCoreUsage cpu_per_core = 11;
+  uint64 ram_total_bytes = 12;
+  uint64 ram_used_bytes = 13;
+  repeated MountUsageInfo mounts = 14;
+  repeated NetInterfaceInfo interfaces = 15;
+  uint64 waf_blocked_24h = 16;
+  uint64 crowdsec_active_bans = 17;
+  uint64 spam_blocked_24h = 18;
+  repeated ServiceUnitStatus services = 19;
+}
+
+message ManageServiceUnitRequest {
+  string unit = 1;
+  string action = 2; // "status", "start", "stop", "restart", "reload", "logs"
+  uint32 log_lines = 3;
+}
+
+message ManageServiceUnitResponse {
+  bool success = 1;
+  string message = 2;
+  ServiceUnitStatus status = 3;
+  repeated string log_lines = 4;
+}
+
+message RunDiagnosticToolRequest {
+  string tool = 1;
+  string target = 2;
+  uint32 port = 3;
+  string record_type = 4;
+}
+
+message RunDiagnosticToolResponse {
+  bool success = 1;
+  string message = 2;
+  string json_result = 3;
+}
+
+message GetSecurityPostureFactsRequest {}
+
+message GetSecurityPostureFactsResponse {
+  bool success = 1;
+  bool crowdsec_active = 2;
+  bool bouncer_active = 3;
+  bool coraza_installed = 4;
+  string coraza_version = 5;
+  string powerdns_version = 6;
+  string dovecot_version = 7;
+  string postfix_version = 8;
+  string rspamd_version = 9;
+  string restic_version = 10;
+  bool rspamd_loopback_only = 11;
+  bool dovecot_version_headers_ok = 12;
+  bool postfix_no_milters_release_ok = 13;
+  bool tmp_staging_isolated = 14;
+  bool selinux_or_apparmor_enforcing = 15;
+  repeated string warnings = 16;
+}
+
+message OpenTerminalRequest {
+  bytes data = 1;
+  uint32 cols = 2;
+  uint32 rows = 3;
+  bool resize = 4;
+}
+
+message OpenTerminalResponse {
+  bytes data = 1;
+}
+
+message ReadServiceConfigRequest {
+  string service = 1;
+  string sub_path = 2;
+}
+
+message ReadServiceConfigResponse {
+  bool success = 1;
+  string message = 2;
+  string file_path = 3;
+  string content = 4;
+}
+
+message WriteServiceConfigRequest {
+  string service = 1;
+  string sub_path = 2;
+  string content = 3;
+}
+
+message WriteServiceConfigResponse {
+  bool success = 1;
+  string message = 2;
+  string backup_path = 3;
+}
+
+message RollbackServiceConfigRequest {
+  string service = 1;
+  string sub_path = 2;
+  string backup_timestamp = 3;
+}
+
+message ListServiceConfigBackupsRequest {
+  string service = 1;
+  string sub_path = 2;
+}
+
+message ConfigBackupEntry {
+  string backup_file = 1;
+  string timestamp = 2;
+  int64 size_bytes = 3;
+}
+
+message ListServiceConfigBackupsResponse {
+  bool success = 1;
+  string message = 2;
+  repeated ConfigBackupEntry backups = 3;
+}

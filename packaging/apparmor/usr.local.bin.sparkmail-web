@@ -1,0 +1,24 @@
+# AppArmor profile for unprivileged sparkmail-web daemon (Debian 12/13 & Ubuntu 24.04/26.04)
+#include <tunables/global>
+
+/usr/local/bin/sparkmail-web {
+  #include <abstractions/base>
+  #include <abstractions/nameservice>
+  #include <abstractions/ssl_certs>
+
+  /usr/local/bin/sparkmail-web mr,
+  /etc/sparkmail/** r,
+  /usr/share/sparkmail/frontend/dist/** r,
+  /var/lib/sparkmail/** rwk,
+  /var/sparkmail/blobs/** rwk,
+  /var/sparkmail/tmp/** rw,
+  /run/sparkmail/agent.sock rw,
+
+  network inet stream,
+  network inet6 stream,
+  network unix stream,
+
+  deny /etc/shadow r,
+  deny /root/** rwx,
+  deny /var/vmail/** rwx,
+}
