@@ -33,7 +33,7 @@ func (s *Server) handleListDomains(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	var allowed []core.Domain
+	allowed := make([]core.Domain, 0)
 	for _, d := range domains {
 		if actor.CanReadDomain(d.OrgID, d.ID) {
 			allowed = append(allowed, d)
@@ -178,7 +178,7 @@ func (s *Server) handleListAccounts(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { _ = rows.Close() }()
 
-	var out []map[string]any
+	out := make([]map[string]any, 0)
 	for rows.Next() {
 		var id, orgID, domID, email, disp, role, st string
 		var q int64
@@ -228,7 +228,7 @@ func (s *Server) handleCOSCRUD(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = rows.Close() }()
-	var out []core.COSProfile
+	out := make([]core.COSProfile, 0)
 	for rows.Next() {
 		var c core.COSProfile
 		if err := rows.Scan(&c.ID, &c.OrgID, &c.Name, &c.QuotaMB, &c.MaxSendHour, &c.MaxMsgBytes, &c.RetentionDays, &c.IsDefault); err != nil {
@@ -277,7 +277,7 @@ func (s *Server) handleDistributionLists(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	defer func() { _ = rows.Close() }()
-	var list []map[string]any
+	list := make([]map[string]any, 0)
 	for rows.Next() {
 		var id, domID, addr, disp, dlType string
 		var active bool
@@ -330,7 +330,7 @@ func (s *Server) handleGatewayRules(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = rows.Close() }()
-	var rules []map[string]any
+	rules := make([]map[string]any, 0)
 	for rows.Next() {
 		var id, dir, name, act string
 		var prio int
@@ -370,6 +370,9 @@ func (s *Server) handleQuarantine(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	if items == nil {
+		items = make([]gateway.QuarantineRecord, 0)
+	}
 	respondJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
@@ -378,6 +381,9 @@ func (s *Server) handleTrackingCenter(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		respondError(w, http.StatusInternalServerError, err.Error())
 		return
+	}
+	if items == nil {
+		items = make([]gateway.TrackingEvent, 0)
 	}
 	respondJSON(w, http.StatusOK, map[string]any{"events": items})
 }
@@ -401,7 +407,7 @@ func (s *Server) handleAuditLogs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = rows.Close() }()
-	var logs []map[string]any
+	logs := make([]map[string]any, 0)
 	for rows.Next() {
 		var id, email, action, rt, rid, ip, hash, createdAt string
 		var seq int64

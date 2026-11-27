@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Activity } from "lucide-react";
 import type { TrackingEventRecord } from "../../types";
+import { apiFetch } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
@@ -54,10 +55,36 @@ const COLS: ReadonlyArray<DataColumn<TrackingEventRecord>> = [
   },
 ];
 
-export const TrackingCenterPage: React.FC = () => {
+interface TrackingCenterPageProps {
+  readonly apiEnabled?: boolean;
+}
+
+export const TrackingCenterPage: React.FC<TrackingCenterPageProps> = ({
+  apiEnabled = false,
+}) => {
   const { t } = useTranslation();
+  const [events, setEvents] =
+    useState<ReadonlyArray<TrackingEventRecord>>(EVENTS);
   const [filter, setFilter] = useState("");
-  const filtered = EVENTS.filter(
+
+  useEffect(() => {
+    if (!apiEnabled) return undefined;
+    let active = true;
+    void apiFetch<{ events?: TrackingEventRecord[] }>(
+      `/api/v1/admin/tracking?q=${encodeURIComponent(filter)}`,
+    )
+      .then((res) => {
+        if (active && Array.isArray(res.events)) {
+          setEvents(res.events);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [apiEnabled, filter]);
+
+  const filtered = events.filter(
     (e) =>
       !filter ||
       e.queue_id.includes(filter.toUpperCase()) ||
@@ -79,6 +106,7 @@ export const TrackingCenterPage: React.FC = () => {
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Filter Queue ID / Email..."
+            aria-label="Filter tracking events by Queue ID or email"
             className="w-full sm:w-52 max-w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs outline-none focus:border-accent-primary"
           />
         }

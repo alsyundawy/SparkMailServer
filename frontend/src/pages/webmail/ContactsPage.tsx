@@ -79,6 +79,7 @@ export const ContactsPage: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("common.search")}
+            aria-label={t("common.search")}
             className="w-full sm:w-52 max-w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs outline-none focus:border-accent-primary"
           />
         }

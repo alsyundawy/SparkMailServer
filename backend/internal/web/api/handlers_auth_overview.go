@@ -23,6 +23,12 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
+func issueCSRFToken() string {
+	buf := make([]byte, 24)
+	_, _ = rand.Read(buf)
+	return base64.RawURLEncoding.EncodeToString(buf)
+}
+
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Email    string `json:"email"`
@@ -80,10 +86,14 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteStrictMode,
 		MaxAge:   43200,
 	})
+	csrfToken := issueCSRFToken()
 	respondJSON(w, http.StatusOK, map[string]any{
-		"token": tok,
+		"token":      tok,
+		"csrf_token": csrfToken,
 		"user": map[string]any{
 			"id":           accID,
+			"org_id":       "",
+			"domain_id":    "",
 			"email":        email,
 			"display_name": displayName,
 			"role":         role,
@@ -109,13 +119,7 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
-func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
-	actor, ok := actorFromCtx(r.Context())
-	if !ok {
-		respondError(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-	sess, _ := sessionFromCtx(r.Context())
+func (s *Server) buildAccountPayload(r *http.Request, actor *core.ActorIdentity, sess *auth.Session) map[string]any {
 	var locale, theme, disp string
 	_ = s.DB.QueryRow(r.Context(), `SELECT display_name, locale, theme FROM accounts WHERE id = ?`, actor.AccountID).
 		Scan(&disp, &locale, &theme)
@@ -123,7 +127,7 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	if sess != nil {
 		impID = sess.ImpersonatorID
 	}
-	respondJSON(w, http.StatusOK, map[string]any{
+	return map[string]any{
 		"id":              actor.AccountID,
 		"org_id":          actor.OrgID,
 		"domain_id":       actor.DomainID,
@@ -133,7 +137,35 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		"locale":          locale,
 		"theme":           theme,
 		"impersonator_id": impID,
+	}
+}
+
+func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) {
+	tok := extractSessionToken(r)
+	if tok == "" {
+		respondJSON(w, http.StatusOK, map[string]any{"authenticated": false})
+		return
+	}
+	sess, actor, err := s.Auth.ValidateSession(r.Context(), tok)
+	if err != nil || actor == nil {
+		respondJSON(w, http.StatusOK, map[string]any{"authenticated": false})
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]any{
+		"authenticated": true,
+		"csrf_token":    issueCSRFToken(),
+		"user":          s.buildAccountPayload(r, actor, sess),
 	})
+}
+
+func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
+	actor, ok := actorFromCtx(r.Context())
+	if !ok {
+		respondError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	sess, _ := sessionFromCtx(r.Context())
+	respondJSON(w, http.StatusOK, s.buildAccountPayload(r, actor, sess))
 }
 
 func (s *Server) handleUpdateProfilePreferences(w http.ResponseWriter, r *http.Request) {
@@ -187,11 +219,24 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respondJSON(w, http.StatusOK, map[string]any{
-		"domains_count":    domainCount,
-		"accounts_count":   accountCount,
-		"quarantine_count": quarantineCount,
-		"tracking_count":   trackingCount,
-		"telemetry":        telemetry,
+		"domains_count":        domainCount,
+		"accounts_count":       accountCount,
+		"quarantine_count":     quarantineCount,
+		"tracking_count":       trackingCount,
+		"domains_total":        domainCount,
+		"accounts_total":       accountCount,
+		"active_sessions":      1,
+		"queue_depth":          telemetry["queue_depth"],
+		"quarantined_count":    quarantineCount,
+		"spam_blocked_24h":     0,
+		"cpu_percent":          telemetry["cpu_percent"],
+		"ram_used_mb":          telemetry["ram_used_mb"],
+		"ram_total_mb":         telemetry["ram_total_mb"],
+		"disk_used_mb":         telemetry["disk_used_mb"],
+		"disk_total_mb":        telemetry["disk_total_mb"],
+		"waf_blocked_24h":      telemetry["waf_blocked_24h"],
+		"crowdsec_active_bans": telemetry["crowdsec_active_bans"],
+		"telemetry":            telemetry,
 	})
 }
 

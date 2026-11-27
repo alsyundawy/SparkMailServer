@@ -35,6 +35,7 @@ func (s *Server) Handler() http.Handler {
 
 	r.Post("/api/v1/auth/login", s.handleLogin)
 	r.Post("/api/v1/auth/logout", s.handleLogout)
+	r.Get("/api/v1/auth/session", s.handleSession)
 
 	// Authenticated Control Plane, Webmail, Collaboration, Groupware, JMAP & ActiveSync
 	r.Group(func(authed chi.Router) {
@@ -84,7 +85,8 @@ func (s *Server) Handler() http.Handler {
 
 		authed.Get("/api/v1/dav/events", s.handleCalendarEvents)
 		authed.Post("/api/v1/dav/events", s.handleCalendarEvents)
-		authed.Post("/api/v1/dav/briefcase", s.handleBriefcaseUpload)
+		authed.Get("/api/v1/dav/briefcase", s.handleBriefcase)
+		authed.Post("/api/v1/dav/briefcase", s.handleBriefcase)
 
 		authed.Get("/ws/presence", s.handlePresenceWebSocket)
 

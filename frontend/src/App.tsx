@@ -1,19 +1,38 @@
-import React, { Suspense, lazy, useMemo, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { MailboxAccount } from "./types";
+import type {
+  MailboxAccount,
+  NotificationItem,
+  OverviewMetrics,
+} from "./types";
 import { useDarkMode } from "./hooks/useDarkMode";
 import { useHotkeys } from "./hooks/useHotkeys";
-import { purgeOfflineClientCaches } from "./lib/api";
+import {
+  apiFetch,
+  clearAuthSession,
+  hasAuthSession,
+  isLiveBackendExpected,
+  probeLiveBackend,
+  purgeOfflineClientCaches,
+  setCsrfToken,
+} from "./lib/api";
 import { Navbar } from "./components/Navbar";
 import { Sidebar } from "./components/Sidebar";
 import { CommandPalette } from "./components/CommandPalette";
 import { ImpersonationBanner } from "./components/ImpersonationBanner";
+import { LoginScreen } from "./components/LoginScreen";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { PanelCard } from "./components/ui/PanelCard";
 
+export interface WorkspaceRouteProps {
+  readonly apiEnabled?: boolean;
+  readonly metrics?: OverviewMetrics | null;
+  readonly onImpersonateAccount?: (acc: MailboxAccount) => void;
+}
+
 const ROUTE_COMPONENTS: Record<
   string,
-  React.LazyExoticComponent<React.ComponentType>
+  React.LazyExoticComponent<React.ComponentType<WorkspaceRouteProps>>
 > = {
   overview: lazy(() => import("./pages/admin/AdminOverviewPage")),
   domains: lazy(() => import("./pages/admin/DomainsPage")),
@@ -73,7 +92,14 @@ const DEFAULT_ACCOUNT: MailboxAccount = {
 export function App(): React.ReactElement {
   const { t } = useTranslation();
   const { isDark, toggleDarkMode } = useDarkMode(true);
-  const [account] = useState<MailboxAccount>(DEFAULT_ACCOUNT);
+  const [apiEnabled, setApiEnabled] = useState(false);
+  const [authStatus, setAuthStatus] = useState<
+    "preview" | "checking" | "unauthenticated" | "authenticated"
+  >(() => (isLiveBackendExpected() ? "checking" : "preview"));
+  const [account, setAccount] = useState<MailboxAccount>(DEFAULT_ACCOUNT);
+  const [liveOverview, setLiveOverview] = useState<OverviewMetrics | null>(
+    null,
+  );
   const [workspaceMode, setWorkspaceMode] = useState<"admin" | "webmail">(
     "admin",
   );
@@ -84,6 +110,99 @@ export function App(): React.ReactElement {
   const [impersonatedEmail, setImpersonatedEmail] = useState<string | null>(
     null,
   );
+
+  useEffect(() => {
+    if (!isLiveBackendExpected()) {
+      return undefined;
+    }
+    let active = true;
+    void probeLiveBackend().then(async (live) => {
+      if (!active) return;
+      if (!live) {
+        setApiEnabled(false);
+        setAuthStatus("preview");
+        return;
+      }
+      try {
+        const sess = await apiFetch<{
+          authenticated: boolean;
+          csrf_token?: string;
+          user?: {
+            id: string;
+            org_id: string;
+            domain_id: string;
+            email: string;
+            display_name: string;
+            role: MailboxAccount["role"];
+            locale: MailboxAccount["locale"];
+            theme: MailboxAccount["theme"];
+            impersonator_id?: string;
+          };
+        }>("/api/v1/auth/session");
+        if (!active) return;
+        setApiEnabled(true);
+        if (!sess.authenticated || !sess.user) {
+          setAuthStatus("unauthenticated");
+          return;
+        }
+        const me = sess.user;
+        if (sess.csrf_token && !hasAuthSession()) {
+          setCsrfToken(sess.csrf_token);
+        }
+        setAccount((prev) => ({
+          ...prev,
+          id: me.id,
+          org_id: me.org_id || prev.org_id,
+          domain_id: me.domain_id || prev.domain_id,
+          email: me.email,
+          local_part: me.email.split("@")[0] ?? prev.local_part,
+          display_name: me.display_name || me.email,
+          role: me.role,
+          locale: me.locale === "id" ? "id" : "en",
+          theme: me.theme,
+        }));
+        setAuthStatus("authenticated");
+      } catch {
+        if (active) {
+          setApiEnabled(false);
+          setAuthStatus("preview");
+        }
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!apiEnabled || authStatus !== "authenticated") {
+      return undefined;
+    }
+    let active = true;
+    void apiFetch<OverviewMetrics>("/api/v1/overview")
+      .then((res) => {
+        if (active) setLiveOverview(res);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [apiEnabled, authStatus]);
+
+  const notifications = useMemo<NotificationItem[]>(() => {
+    const items: NotificationItem[] = [];
+    if ((liveOverview?.quarantined_count ?? 0) > 0) {
+      items.push({
+        id: "notif-q",
+        title: t("admin.kpi_quarantine"),
+        description: `${liveOverview?.quarantined_count ?? 0} message(s) awaiting operator review.`,
+        timestamp: new Date().toISOString(),
+        read: false,
+        type: "security",
+      });
+    }
+    return items;
+  }, [liveOverview, t]);
 
   const hotkeyBindings = useMemo(
     () => [
@@ -97,7 +216,31 @@ export function App(): React.ReactElement {
   );
   useHotkeys(hotkeyBindings);
 
+  if (authStatus === "checking") {
+    return (
+      <div className="min-h-dvh bg-bg-canvas text-text-primary flex items-center justify-center p-6">
+        <main className="w-full max-w-md">
+          <PanelCard title={t("app.brand")} subtitle={t("app.tagline")}>
+            <p className="text-sm text-text-secondary">{t("common.loading")}</p>
+          </PanelCard>
+        </main>
+      </div>
+    );
+  }
+
+  if (apiEnabled && authStatus === "unauthenticated") {
+    return (
+      <LoginScreen
+        onAuthenticated={(acc) => {
+          setAccount(acc);
+          setAuthStatus("authenticated");
+        }}
+      />
+    );
+  }
+
   const ActivePage = ROUTE_COMPONENTS[currentTab] ?? ROUTE_COMPONENTS.overview;
+  const canAccessAdmin = account.role !== "user";
 
   return (
     <div className="min-h-dvh bg-bg-canvas text-text-primary flex flex-col">
@@ -113,6 +256,13 @@ export function App(): React.ReactElement {
           setCurrentTab(mode === "admin" ? "overview" : "webmail");
         }}
         onLogout={() => {
+          if (apiEnabled) {
+            void apiFetch("/api/v1/auth/logout", { method: "POST" }).catch(
+              () => undefined,
+            );
+            clearAuthSession();
+            setAuthStatus("unauthenticated");
+          }
           void purgeOfflineClientCaches();
         }}
         onOpenCommandPalette={() => setPaletteOpen(true)}
@@ -126,6 +276,10 @@ export function App(): React.ReactElement {
             setSidebarCollapsed((prev) => !prev);
           }
         }}
+        notifications={notifications}
+        telemetry={liveOverview}
+        canAccessAdmin={canAccessAdmin}
+        apiEnabled={apiEnabled}
       />
       <div className="flex flex-1 min-w-0">
         <Sidebar
@@ -150,7 +304,22 @@ export function App(): React.ReactElement {
                 </PanelCard>
               }
             >
-              <ActivePage />
+              <ActivePage
+                apiEnabled={apiEnabled}
+                metrics={liveOverview}
+                onImpersonateAccount={(targetAcc) => {
+                  setImpersonatedEmail(targetAcc.email);
+                  if (apiEnabled) {
+                    void apiFetch("/api/v1/admin/impersonate", {
+                      method: "POST",
+                      body: JSON.stringify({
+                        target_account_id: targetAcc.id,
+                        reason: "Operator X-Ray inspection",
+                      }),
+                    }).catch(() => undefined);
+                  }
+                }}
+              />
             </Suspense>
           </ErrorBoundary>
         </main>

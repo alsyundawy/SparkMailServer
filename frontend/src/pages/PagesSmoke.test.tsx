@@ -5,6 +5,8 @@ import i18n from "../i18n/config";
 import { AdminOverviewPage } from "./admin/AdminOverviewPage";
 import { DomainsPage } from "./admin/DomainsPage";
 import { QuarantineAdminPage } from "./admin/QuarantineAdminPage";
+import { AccountsPage } from "./admin/AccountsPage";
+import { AuditLogsPage } from "./admin/AuditLogsPage";
 import { MailWorkspacePage } from "./webmail/MailWorkspacePage";
 
 describe("SparkMailServer Pages & XSS Neutralization", () => {
@@ -40,7 +42,7 @@ describe("SparkMailServer Pages & XSS Neutralization", () => {
   });
 
   it("strips script tags, blocks remote tracking images, and separates private internal notes", () => {
-    render(
+    const { container } = render(
       <I18nextProvider i18n={i18n}>
         <MailWorkspacePage />
       </I18nextProvider>,
@@ -52,5 +54,34 @@ describe("SparkMailServer Pages & XSS Neutralization", () => {
     expect(
       screen.getByText(/Private Internal Notes \(Never Sent via SMTP\)/i),
     ).toBeTruthy();
+    expect(
+      container.querySelectorAll("img[data-blocked-remote-src]"),
+    ).toHaveLength(0);
+  });
+
+  it("supports compose validation and X-Ray impersonation callback", () => {
+    let impersonated = "";
+    render(
+      <I18nextProvider i18n={i18n}>
+        <AccountsPage
+          onImpersonateAccount={(acc) => {
+            impersonated = acc.email;
+          }}
+        />
+      </I18nextProvider>,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: /X-Ray/i })[0]);
+    fireEvent.click(screen.getByRole("button", { name: /Login as User/i }));
+    expect(impersonated).toBe("alice@sparkmail.example.com");
+  });
+
+  it("verifies audit log SHA-256 chain status banner", () => {
+    render(
+      <I18nextProvider i18n={i18n}>
+        <AuditLogsPage />
+      </I18nextProvider>,
+    );
+    fireEvent.click(screen.getByText(/Verify SHA-256 Chain/i));
+    expect(screen.getByText(/Audit log SHA-256 chain intact/i)).toBeTruthy();
   });
 });

@@ -23,6 +23,8 @@ const INITIAL_TASKS: TaskTodoItem[] = [
   },
 ];
 
+const NEW_TASK_LABEL = "groupware.new_task";
+
 export const TasksPage: React.FC = () => {
   const { t } = useTranslation();
   const [tasks, setTasks] = useState(INITIAL_TASKS);
@@ -50,13 +52,14 @@ export const TasksPage: React.FC = () => {
         title={t("nav.tasks")}
         subtitle="CalDAV VTODO Tasks synced cleanly across Web, iOS Reminders & Thunderbird"
       />
-      <PanelCard title={t("groupware.new_task")}>
+      <PanelCard title={t(NEW_TASK_LABEL)}>
         <form onSubmit={addTask} className="flex flex-col gap-2 sm:flex-row">
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="New task summary..."
+            aria-label={t(NEW_TASK_LABEL)}
             className="flex-1 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 text-xs text-text-primary"
           />
           <button
@@ -64,7 +67,7 @@ export const TasksPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-4 py-2 text-xs font-medium text-white"
           >
             <Plus className="h-3.5 w-3.5" />
-            {t("groupware.new_task")}
+            {t(NEW_TASK_LABEL)}
           </button>
         </form>
       </PanelCard>

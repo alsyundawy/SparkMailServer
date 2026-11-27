@@ -1,5 +1,6 @@
 import React from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
+import i18n from "../../i18n/config";
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -47,7 +48,7 @@ export class ErrorBoundary extends React.Component<
               <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             </div>
             <h2 className="text-sm font-bold text-text-primary">
-              Application Error
+              {i18n.t("common.error_boundary_title")}
             </h2>
             <p className="text-xs text-text-secondary break-words">
               {this.state.message}
@@ -58,7 +59,7 @@ export class ErrorBoundary extends React.Component<
               className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary hover:bg-accent-hover px-3.5 py-2 text-xs font-semibold text-white transition-colors"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Retry
+              {i18n.t("common.retry")}
             </button>
           </div>
         )

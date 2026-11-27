@@ -32,7 +32,7 @@ func (s *Server) handleMailFolders(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = rows.Close() }()
-	var folders []map[string]any
+	folders := make([]map[string]any, 0)
 	for rows.Next() {
 		var id, name, role string
 		var nextUID int64
@@ -56,7 +56,7 @@ func (s *Server) handleMailThreads(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = rows.Close() }()
-	var threads []map[string]any
+	threads := make([]map[string]any, 0)
 	for rows.Next() {
 		var id, subj string
 		var lastAt time.Time
@@ -75,6 +75,10 @@ func (s *Server) handleMailSearch(w http.ResponseWriter, r *http.Request) {
 	hits, err := s.Search.SearchMessages(r.Context(), actor.AccountID, q, 50)
 	if err != nil {
 		respondError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if hits == nil {
+		respondJSON(w, http.StatusOK, map[string]any{"hits": []any{}})
 		return
 	}
 	respondJSON(w, http.StatusOK, map[string]any{"hits": hits})
@@ -181,7 +185,7 @@ func (s *Server) handleSharedInboxes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = rows.Close() }()
-	var list []collab.SharedInbox
+	list := make([]collab.SharedInbox, 0)
 	for rows.Next() {
 		var si collab.SharedInbox
 		if err := rows.Scan(&si.ID, &si.DomainID, &si.Address, &si.DisplayName, &si.SLAFirstResponseMin, &si.SLAResolutionMin); err == nil {
@@ -219,6 +223,9 @@ func (s *Server) handleThreadComments(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		respondError(w, http.StatusInternalServerError, err.Error())
 		return
+	}
+	if comments == nil {
+		comments = make([]collab.InternalComment, 0)
 	}
 	respondJSON(w, http.StatusOK, map[string]any{"comments": comments})
 }
@@ -268,7 +275,7 @@ func (s *Server) handleCalendarEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = rows.Close() }()
-	var events []dav.CalendarEvent
+	events := make([]dav.CalendarEvent, 0)
 	for rows.Next() {
 		var ev dav.CalendarEvent
 		if err := rows.Scan(&ev.ID, &ev.CalendarID, &ev.UID, &ev.Summary, &ev.Location, &ev.DTStart, &ev.DTEnd, &ev.RRule, &ev.ETag, &ev.Status); err == nil {
@@ -279,8 +286,35 @@ func (s *Server) handleCalendarEvents(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, http.StatusOK, map[string]any{"events": events})
 }
 
-func (s *Server) handleBriefcaseUpload(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleBriefcase(w http.ResponseWriter, r *http.Request) {
 	actor, _ := actorFromCtx(r.Context())
+	if r.Method == http.MethodGet {
+		rows, err := s.DB.Query(r.Context(),
+			`SELECT id, path, filename, content_type, size_bytes, current_version, updated_at
+			 FROM briefcase_files WHERE account_id = ? ORDER BY updated_at DESC LIMIT 200`,
+			actor.AccountID,
+		)
+		if err != nil {
+			respondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		defer func() { _ = rows.Close() }()
+		files := make([]map[string]any, 0)
+		for rows.Next() {
+			var id, p, fn, ct, ua string
+			var sz int64
+			var ver int
+			if err := rows.Scan(&id, &p, &fn, &ct, &sz, &ver, &ua); err == nil {
+				files = append(files, map[string]any{
+					"id": id, "path": p, "filename": fn, "content_type": ct,
+					"size_bytes": sz, "version_num": ver, "updated_at": ua,
+				})
+			}
+		}
+		_ = rows.Err()
+		respondJSON(w, http.StatusOK, map[string]any{"files": files})
+		return
+	}
 	if s.CAS == nil {
 		respondError(w, http.StatusServiceUnavailable, "CAS blob storage unavailable")
 		return
@@ -347,6 +381,9 @@ func (s *Server) handleEDiscovery(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write(zipBytes) // #nosec G705 -- binary application/zip download stream
 		return
 	}
+	if hits == nil {
+		hits = make([]mail.EDiscoveryMatch, 0)
+	}
 	respondJSON(w, http.StatusOK, map[string]any{"hits": hits})
 }
 
@@ -386,7 +423,7 @@ func (s *Server) handleDMARCReports(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = rows.Close() }()
-	var reports []map[string]any
+	reports := make([]map[string]any, 0)
 	for rows.Next() {
 		var id, dom, org, rid, ca string
 		var tot, spf, dkim int

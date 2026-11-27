@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Calendar, Plus } from "lucide-react";
 import type { CalendarEventItem } from "../../types";
+import { apiFetch } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
@@ -20,10 +21,35 @@ const INITIAL_EVENTS: CalendarEventItem[] = [
   },
 ];
 
-export const CalendarPage: React.FC = () => {
+interface CalendarPageProps {
+  readonly apiEnabled?: boolean;
+}
+
+const NEW_EVENT_LABEL = "groupware.new_event";
+
+export const CalendarPage: React.FC<CalendarPageProps> = ({
+  apiEnabled = false,
+}) => {
   const { t } = useTranslation();
   const [events, setEvents] = useState(INITIAL_EVENTS);
   const [summary, setSummary] = useState("");
+
+  useEffect(() => {
+    if (!apiEnabled) {
+      return undefined;
+    }
+    let active = true;
+    void apiFetch<{ events?: CalendarEventItem[] }>("/api/v1/dav/events")
+      .then((res) => {
+        if (active && Array.isArray(res.events) && res.events.length > 0) {
+          setEvents(res.events);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [apiEnabled]);
 
   const addEvent = (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,13 +75,14 @@ export const CalendarPage: React.FC = () => {
         title={t("nav.calendar")}
         subtitle="CalDAV RFC 4791 Agenda, RRULE Recurrence, iTIP Invites & Conflict-Checked Room Reservations"
       />
-      <PanelCard title={t("groupware.new_event")}>
+      <PanelCard title={t(NEW_EVENT_LABEL)}>
         <form onSubmit={addEvent} className="flex flex-col gap-2 sm:flex-row">
           <input
             type="text"
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             placeholder="Event title..."
+            aria-label={t(NEW_EVENT_LABEL)}
             className="flex-1 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 text-xs text-text-primary outline-none focus:border-accent-primary"
           />
           <button
@@ -63,7 +90,7 @@ export const CalendarPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-4 py-2 text-xs font-medium text-white"
           >
             <Plus className="h-3.5 w-3.5" />
-            {t("groupware.new_event")}
+            {t(NEW_EVENT_LABEL)}
           </button>
         </form>
       </PanelCard>

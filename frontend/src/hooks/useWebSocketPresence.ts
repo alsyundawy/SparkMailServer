@@ -5,12 +5,14 @@ export function useWebSocketPresence(
   sharedInboxId: string | undefined,
   threadId: string | undefined,
   currentActivity: "viewing" | "typing" = "viewing",
+  enabled = true,
 ): { peers: PresencePeer[]; connected: boolean } {
   const [peers, setPeers] = useState<PresencePeer[]>([]);
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
     if (
+      !enabled ||
       !sharedInboxId ||
       !threadId ||
       typeof window === "undefined" ||
@@ -20,7 +22,7 @@ export function useWebSocketPresence(
     }
 
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const url = `${proto}//${window.location.host}/ws/v1/stream?inbox=${encodeURIComponent(sharedInboxId)}&thread=${encodeURIComponent(threadId)}`;
+    const url = `${proto}//${window.location.host}/ws/presence?inbox=${encodeURIComponent(sharedInboxId)}&thread=${encodeURIComponent(threadId)}`;
     let ws: WebSocket | null = null;
     try {
       ws = new WebSocket(url);
@@ -65,7 +67,7 @@ export function useWebSocketPresence(
       window.clearInterval(timer);
       ws?.close();
     };
-  }, [sharedInboxId, threadId, currentActivity]);
+  }, [enabled, sharedInboxId, threadId, currentActivity]);
 
   return { peers, connected };
 }

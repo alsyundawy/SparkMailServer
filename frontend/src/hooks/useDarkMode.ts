@@ -22,6 +22,11 @@ export function useDarkMode(defaultDark = true) {
       root.classList.remove("dark");
       window.localStorage.setItem(STORAGE_KEY, "light");
     }
+    const themeColor = isDark ? "#09090b" : "#f8fafc";
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", themeColor);
+    }
   }, [isDark]);
 
   return {

@@ -1,28 +1,32 @@
 # SparkMailServer — Operator & User Guide (English / Bahasa Indonesia)
 
-> Bilingual quick-start and operational handbook for administrators, helpdesk teams, auditors, and webmail users.
+> Bilingual quick-start and operational handbook for administrators, helpdesk teams, auditors, and webmail users (`v1.0.0`).
 
 ---
 
 ## Part 1 — English Guide (`EN`)
 
-### 1.1 Accessing Workspaces
+### 1.1 Accessing & Authenticating Workspaces
 
-- **Admin Console (`:2087`):** Domain & Dual-DKIM wizard, Mailbox Directory & Account X-Ray, Distribution Lists, Class of Service (COS), PMG Gateway Rules & Dry-Run Simulator, Quarantine Inspector, Queue Controller, Config Editor (`postfix check` / `doveconf -n` / `rspamadm configtest`), Root PTY Terminal, Restic 3-2-1 Backups, SSO Wizard (`OIDC S256 PKCE` / `SAML` / `LDAPS`), Audit Logs, 30-Pillar Security Posture, DMARC RUA, eDiscovery, HSM Tiering, and EAS Devices.
-- **Webmail & Groupware Suite (`:2083`):** JMAP-ready Webmail Workspace (`DOMPurify` + default remote tracking image blocking), Shared Inbox Collaboration with amber-accented **Private Internal Notes** (strictly isolated from outbound SMTP), CalDAV Calendar & Conflict-Checked Room Reservations, Tasks (`VTODO`), Contacts & Corporate GAL, Briefcase WebDAV, and User Security & Visual Sieve Portal.
-- **Keyboard Navigation:** Press `Cmd+K` / `Ctrl+K` anywhere to launch the localized **Command Palette**.
+- **Live Backend Authentication:** When served by `sparkmail-web` (signaled automatically via `<meta name="sparkmail-api" content="1" />`), unauthenticated visitors see the accessible `LoginScreen` (email/password + optional TOTP MFA code). Existing sessions re-hydrate silently via `GET /api/v1/auth/session` with zero browser `401` noise. Standalone `vite preview` runs in client preview mode cleanly without backend dependencies.
+- **Admin Console (`:2087`):** Domain & Dual-DKIM wizard (`POST /api/v1/admin/mail-domains`), Mailbox Directory & Account X-Ray (`Login as User` impersonation), Distribution Lists, Class of Service (COS), PMG Gateway Rules & Dry-Run Simulator, Quarantine Inspector, Queue Controller, Config Editor (`postfix check` / `doveconf -n` / `rspamadm configtest`), Root PTY Terminal, Restic 3-2-1 Backups, SSO Wizard (`OIDC S256 PKCE` / `SAML` / `LDAPS`), SHA-256 Hash-Chained Audit Logs, 30-Pillar Security Posture, DMARC RUA, eDiscovery, HSM Tiering, and EAS Devices.
+- **Webmail & Groupware Suite (`:2083`):** JMAP-ready Webmail Workspace (`DOMPurify`, replaced blocked-remote-image badge placeholders instead of broken `<img>` tags, live `POST /api/v1/mail/send` Compose), Shared Inbox Collaboration with amber-accented **Private Internal Notes** (strictly isolated from outbound SMTP), CalDAV Calendar & Conflict-Checked Room Reservations, Tasks (`VTODO`), Contacts & Corporate GAL, Briefcase WebDAV (`GET/PUT/DELETE`), and User Security & Visual Sieve Portal (with offline TOTP PNG QR rendering via `qrcode`).
+- **Keyboard Navigation:** Press `Cmd+K` / `Ctrl+K` anywhere to launch the localized **Command Palette** (`EN` / `ID`).
 
-### 1.2 CLI Administration (`sparkmail-cli`)
+### 1.2 CLI Administration (`sparkmail-cli`) & SBOM
 
 ```bash
 # Bootstrap initial organization, domain, and global admin account (uses CSPRNG password if omitted)
-sparkmail-cli --db /var/lib/sparkmail/sparkmail.db prov bootstrap-admin "Acme Corp" acme.example.com postmaster@acme.example.com
+sparkmail-cli -config /etc/sparkmail/sparkmail.yaml prov bootstrap-admin "Acme Corp" acme.example.com postmaster@acme.example.com
 
 # Provision additional mail domain
-sparkmail-cli --db /var/lib/sparkmail/sparkmail.db prov domain <org_id> corp.example.com
+sparkmail-cli -config /etc/sparkmail/sparkmail.yaml prov domain <org_id> corp.example.com
 
 # Verify SHA-256 hash chain integrity across audit_logs
-sparkmail-cli --db /var/lib/sparkmail/sparkmail.db audit
+sparkmail-cli -config /etc/sparkmail/sparkmail.yaml audit
+
+# Generate CycloneDX 1.5 SBOM manifest & verify all linters
+make sbom && make lint
 ```
 
 ### 1.3 Quarantine & Config Validation Rules
@@ -34,10 +38,11 @@ sparkmail-cli --db /var/lib/sparkmail/sparkmail.db audit
 
 ## Bagian 2 — Panduan Bahasa Indonesia (`ID`)
 
-### 2.1 Mengakses Ruang Kerja
+### 2.1 Mengakses & Autentikasi Ruang Kerja
 
-- **Konsol Admin (`:2087`):** Wizard Domain & Dual-DKIM (`RSA-2048` + `Ed25519`), Direktori Kotak Surat & Inspektor X-Ray, Daftar Distribusi, Kelas Layanan (`COS`), Mesin Aturan Gateway PMG + Simulator Uji Kering, Karantina & Latih Bayes, Kontrol Antrean Postfix, Editor Konfigurasi Tervalidasi, Terminal PTY Root, Cadangan Restic 3-2-1, Wizard SSO (`OIDC`/`SAML`/`LDAPS`), Log Audit Rantai Hash SHA-256, Postur Keamanan 30 Pilar, Laporan DMARC RUA, eDiscovery, Tiering HSM, dan Perangkat EAS.
-- **Webmail & Groupware (`:2083`):** Ruang Kerja Webmail (proteksi XSS `DOMPurify` & pemblokiran gambar pelacak jarak jauh secara default), Kolaborasi Kotak Masuk Bersama dengan **Catatan Internal Privat** berwarna kuning/amber (tidak pernah ikut terkirim via SMTP keluar), Kalender & Ruang Rapat CalDAV, Tugas (`VTODO`), Kontak & GAL Perusahaan, Briefcase WebDAV, serta Portal Keamanan & Filter Sieve Visual.
+- **Autentikasi Live Backend:** Saat dijalankan melalui `sparkmail-web` (otomatis terdeteksi via tag `<meta name="sparkmail-api" content="1" />`), sesi anonim menampilkan layar masuk `LoginScreen` (email/kata sandi + kode TOTP MFA opsional), dan pemeriksaan sesi berjalan via `GET /api/v1/auth/session` tanpa error `401` di konsol browser. Mode `vite preview` berjalan langsung sebagai pratinjau antarmuka.
+- **Konsol Admin (`:2087`):** Wizard Domain & Dual-DKIM (`RSA-2048` + `Ed25519`), Direktori Kotak Surat & Inspektor X-Ray (`Masuk sebagai Pengguna`), Daftar Distribusi, Kelas Layanan (`COS`), Mesin Aturan Gateway PMG + Simulator Uji Kering, Karantina & Latih Bayes, Kontrol Antrean Postfix, Editor Konfigurasi Tervalidasi, Terminal PTY Root, Cadangan Restic 3-2-1, Wizard SSO (`OIDC`/`SAML`/`LDAPS`), Log Audit Rantai Hash SHA-256, Postur Keamanan 30 Pilar, Laporan DMARC RUA, eDiscovery, Tiering HSM, dan Perangkat EAS.
+- **Webmail & Groupware (`:2083`):** Ruang Kerja Webmail (proteksi XSS `DOMPurify`, penggantian placeholder gambar jarak jauh terblokir agar tidak muncul ikon gambar rusak, dan Composer `POST /api/v1/mail/send`), Kolaborasi Kotak Masuk Bersama dengan **Catatan Internal Privat** berwarna kuning/amber (tidak pernah ikut terkirim via SMTP keluar), Kalender & Ruang Rapat CalDAV, Tugas (`VTODO`), Kontak & GAL Perusahaan, Briefcase WebDAV, serta Portal Keamanan (QR TOTP offline via `qrcode`) & Filter Sieve Visual.
 - **Navigasi Cepat:** Tekan `Cmd+K` / `Ctrl+K` kapan saja untuk membuka **Command Palette** dwibahasa (`EN` / `ID`).
 
 ### 2.2 Penanganan Karantina & Konfigurasi Layanan

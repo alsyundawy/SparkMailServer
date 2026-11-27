@@ -80,8 +80,8 @@ lint: ## Run full repository linter suite
 	python3 scripts/check_i18n_parity.py
 	cd $(GO_DIR) && golangci-lint run ./... && staticcheck ./...
 	cd api/proto && buf lint
-	shellcheck -s bash installer/install.sh installer/mail/*.sh installer/dovecot/*.sh scripts/*.sh
-	shfmt -d -i 2 -ci installer/install.sh installer/mail/*.sh installer/dovecot/*.sh scripts/*.sh
+	shellcheck -s bash installer/install.sh installer/dovecot/*.sh scripts/*.sh tests/security/*.sh
+	shfmt -d -i 2 -ci installer/install.sh installer/dovecot/*.sh scripts/*.sh tests/security/*.sh
 	actionlint
 	markdownlint-cli2 "**/*.md" "#.trunk/**" "#node_modules/**" "#frontend/node_modules/**" "#dist/**" "#test-results/**" "#playwright-report/**"
 

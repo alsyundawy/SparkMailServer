@@ -5,8 +5,9 @@
     "mode_admin": "Admin Console (:2087)",
     "mode_webmail": "Webmail & Collab (:2083)",
     "command_placeholder": "Search pages, domains, mailboxes, or commands (Cmd+K)...",
+    "command_short": "Search pages or commands...",
     "health_healthy": "Healthy",
-    "health_demo": "Demo",
+    "health_demo": "Preview Mode",
     "switch_language": "Switch Language (EN / ID)",
     "switch_theme_light": "Switch to WCAG AAA Light Mode",
     "switch_theme_dark": "Switch to OLED Dark Mode"
@@ -40,6 +41,14 @@
     "selected_count": "{{count}} selected"
   },
   "auth": {
+    "sign_in": "Sign In",
+    "signing_in": "Signing in...",
+    "sign_in_title": "Sign in to SparkMailServer",
+    "sign_in_subtitle": "Authenticate with your mailbox or administrator credentials.",
+    "email": "Email Address",
+    "password": "Password",
+    "totp_code": "TOTP MFA Code (optional)",
+    "invalid_credentials": "Invalid email, password, or TOTP code.",
     "sign_out": "Sign Out",
     "impersonation_banner": "Impersonating {{username}}. Every action is recorded in the SHA-256 audit log.",
     "exit_impersonation": "Exit Impersonation",

@@ -90,10 +90,53 @@ deploy_configs_and_services() {
     firewall-cmd --reload >/dev/null 2>&1 || true
   fi
 
+  if [[ -d ${src_dir}/dist/bin ]]; then
+    for bin_name in sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas-bridge sparkmail-cli; do
+      if [[ -f "${src_dir}/dist/bin/${bin_name}" ]]; then
+        install -m 0755 "${src_dir}/dist/bin/${bin_name}" "/usr/local/bin/${bin_name}"
+      fi
+    done
+  fi
+
+  local web_dist="${src_dir}/dist/web"
+  if [[ ! -d ${web_dist} && -d ${src_dir}/frontend/dist ]]; then
+    web_dist="${src_dir}/frontend/dist"
+  fi
+  if [[ -d ${web_dist} ]]; then
+    rm -rf /usr/share/sparkmail/frontend/dist
+    install -d -m 0755 /usr/share/sparkmail/frontend/dist
+    cp -a "${web_dist}/." /usr/share/sparkmail/frontend/dist/
+  fi
+
+  if [[ -f ${src_dir}/installer/postfix/master.cf && -d /etc/postfix ]]; then
+    install -d -m 0755 /etc/postfix/master.cf.d
+    install -m 0644 "${src_dir}/installer/postfix/master.cf" /etc/postfix/master.cf.d/sparkmail-release.cf
+  fi
+
+  if [[ ! -f /etc/sparkmail/sparkmail.yaml ]]; then
+    cat >/etc/sparkmail/sparkmail.yaml <<'EOF'
+listen_admin_addr: "0.0.0.0:2087"
+listen_web_addr: "0.0.0.0:2083"
+agent_socket_path: "/run/sparkmail/agent.sock"
+database_url: "/var/lib/sparkmail/sparkmail.db"
+staging_dir: "/var/sparkmail/tmp"
+blob_dir: "/var/sparkmail/blobs"
+vmail_dir: "/var/vmail"
+trusted_proxies:
+  - "127.0.0.1/32"
+  - "::1/128"
+EOF
+    chmod 0640 /etc/sparkmail/sparkmail.yaml
+    chown root:sparkmail /etc/sparkmail/sparkmail.yaml
+  fi
+
   for unit_file in "${src_dir}"/packaging/systemd/*.service; do
     install -m 0644 "${unit_file}" "/etc/systemd/system/$(basename "${unit_file}")"
   done
   systemctl daemon-reload
+  if [[ -x /usr/local/bin/sparkmail-agent && -x /usr/local/bin/sparkmail-web ]]; then
+    systemctl enable --now sparkmail-agent sparkmail-web sparkmail-worker || true
+  fi
 }
 
 main() {

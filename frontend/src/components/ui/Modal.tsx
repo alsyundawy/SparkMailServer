@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
+import i18n from "../../i18n/config";
 
 interface ModalProps {
   readonly open: boolean;
@@ -59,9 +60,10 @@ export function Modal({
   maxWidthClass = "max-w-lg",
   position = "center",
   closeOnBackdrop = true,
-  closeLabel = "Close dialog",
+  closeLabel,
   panelClassName = "",
 }: ModalProps) {
+  const effectiveCloseLabel = closeLabel ?? i18n.t("common.close");
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -156,8 +158,8 @@ export function Modal({
             <button
               type="button"
               onClick={onClose}
-              aria-label={closeLabel}
-              className="shrink-0 inline-flex items-center justify-center h-8 w-8 rounded-lg border border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary transition-colors"
+              aria-label={effectiveCloseLabel}
+              className="shrink-0 inline-flex items-center justify-center h-9 w-9 rounded-lg border border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary transition-colors"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>

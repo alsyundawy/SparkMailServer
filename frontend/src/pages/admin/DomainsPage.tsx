@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Globe, Plus, ShieldCheck } from "lucide-react";
 import type { MailDomainItem } from "../../types";
+import { apiFetch, APIError } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
@@ -60,16 +61,70 @@ const COLUMNS: ReadonlyArray<DataColumn<MailDomainItem>> = [
   },
 ];
 
-export const DomainsPage: React.FC = () => {
+interface DomainsPageProps {
+  readonly apiEnabled?: boolean;
+}
+
+export const DomainsPage: React.FC<DomainsPageProps> = ({
+  apiEnabled = false,
+}) => {
   const { t } = useTranslation();
   const [domains, setDomains] = useState<MailDomainItem[]>(INITIAL_DOMAINS);
   const [newDom, setNewDom] = useState("");
   const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleAdd = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (!apiEnabled) return undefined;
+    let active = true;
+    void apiFetch<{ domains?: MailDomainItem[] }>("/api/v1/admin/mail-domains")
+      .then((res) => {
+        if (active && Array.isArray(res.domains)) {
+          setDomains(res.domains);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setErrorMsg(
+            err instanceof APIError ? err.message : "Failed to load domains",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [apiEnabled]);
+
+  const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = newDom.trim().toLowerCase();
     if (!cleaned.includes(".")) return;
+    setErrorMsg(null);
+    if (apiEnabled) {
+      try {
+        const res = await apiFetch<{ domain: MailDomainItem }>(
+          "/api/v1/admin/mail-domains",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              domain_name: cleaned,
+              dkim_selector: "default",
+              mta_sts_mode: "enforce",
+            }),
+          },
+        );
+        setDomains((prev) => [res.domain, ...prev]);
+        setStatusNote(
+          `Provisioned dual-DKIM (RSA-2048 + Ed25519) & MTA-STS policy for ${cleaned}`,
+        );
+        setNewDom("");
+      } catch (err) {
+        setErrorMsg(
+          err instanceof APIError ? err.message : "Failed to provision domain",
+        );
+      }
+      return;
+    }
     setDomains((prev) => [
       { ...INITIAL_DOMAINS[0], id: `dom-${Date.now()}`, domain_name: cleaned },
       ...prev,
@@ -101,6 +156,15 @@ export const DomainsPage: React.FC = () => {
         }
       />
 
+      {errorMsg ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-status-danger/40 bg-status-danger/10 px-3 py-2 text-xs text-status-danger font-medium"
+        >
+          {errorMsg}
+        </div>
+      ) : null}
+
       {statusNote ? (
         <div className="rounded-lg border border-status-success/35 bg-status-success/10 px-3 py-2 text-xs text-status-success font-medium">
           {statusNote}
@@ -114,6 +178,7 @@ export const DomainsPage: React.FC = () => {
             value={newDom}
             onChange={(e) => setNewDom(e.target.value)}
             placeholder="corp.example.com"
+            aria-label="New mail domain name"
             className="flex-1 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 text-xs font-mono text-text-primary outline-none focus:border-accent-primary"
           />
           <button

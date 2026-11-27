@@ -90,7 +90,7 @@ export const CommandPalette: React.FC<Readonly<CommandPaletteProps>> = ({
             type="button"
             onClick={onClose}
             aria-label={t("common.close")}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border-subtle bg-bg-card text-text-secondary"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-bg-card text-text-secondary hover:text-text-primary transition-colors"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

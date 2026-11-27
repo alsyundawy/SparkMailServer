@@ -105,7 +105,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewPageProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <MetricCard
           label={t("admin.kpi_domains")}
           value={metrics?.domains_total ?? 4}
@@ -164,8 +164,28 @@ export const AdminOverviewPage: React.FC<AdminOverviewPageProps> = ({
         <PanelCard
           title="CPU & MTA Telemetry"
           subtitle="Live rolling host load"
+          className="flex flex-col"
         >
           <TelemetryAreaChart points={CPU_HISTORY} />
+          <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border-subtle pt-3 text-xs">
+            <div className="rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-2">
+              <div className="text-[11px] uppercase text-text-muted">
+                Memory
+              </div>
+              <div className="mt-0.5 font-mono font-semibold tabular-nums text-text-primary">
+                {metrics?.ram_used_mb ?? 1024} / {metrics?.ram_total_mb ?? 8192}{" "}
+                MB
+              </div>
+            </div>
+            <div className="rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-2">
+              <div className="text-[11px] uppercase text-text-muted">
+                Active Sessions
+              </div>
+              <div className="mt-0.5 font-mono font-semibold tabular-nums text-text-primary">
+                {metrics?.active_sessions ?? 1}
+              </div>
+            </div>
+          </div>
         </PanelCard>
       </div>
     </div>

@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShieldCheck } from "lucide-react";
 import type { SecurityPostureReport } from "../../types";
+import { apiFetch } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { MetricCard } from "../../components/ui/MetricCard";
@@ -44,23 +45,51 @@ const DEFAULT_REPORT: SecurityPostureReport = {
   ],
 };
 
-export const SecurityPosturePage: React.FC = () => {
+interface SecurityPosturePageProps {
+  readonly apiEnabled?: boolean;
+}
+
+export const SecurityPosturePage: React.FC<SecurityPosturePageProps> = ({
+  apiEnabled = false,
+}) => {
   const { t } = useTranslation();
+  const [report, setReport] = useState<SecurityPostureReport>(DEFAULT_REPORT);
+
+  useEffect(() => {
+    if (!apiEnabled) return undefined;
+    let active = true;
+    void apiFetch<Partial<SecurityPostureReport>>("/api/v1/security/posture")
+      .then((res) => {
+        if (active && typeof res.score === "number") {
+          setReport((prev) => ({
+            ...prev,
+            ...res,
+            score: res.score ?? prev.score,
+            grade: res.grade ?? prev.grade,
+          }));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [apiEnabled]);
+
   const engineFloors = [
-    { label: "Postfix", ver: DEFAULT_REPORT.postfix_version, req: ">= 3.11.8" },
-    { label: "Dovecot", ver: DEFAULT_REPORT.dovecot_version, req: ">= 2.4.5" },
-    { label: "Rspamd", ver: DEFAULT_REPORT.rspamd_version, req: ">= 4.3.0" },
+    { label: "Postfix", ver: report.postfix_version, req: ">= 3.11.8" },
+    { label: "Dovecot", ver: report.dovecot_version, req: ">= 2.4.5" },
+    { label: "Rspamd", ver: report.rspamd_version, req: ">= 4.3.0" },
     {
       label: "PowerDNS",
-      ver: DEFAULT_REPORT.powerdns_version,
+      ver: report.powerdns_version,
       req: ">= 5.1.7",
     },
     {
       label: "Coraza WAF",
-      ver: DEFAULT_REPORT.coraza_version,
+      ver: report.coraza_version,
       req: ">= v3.8.1",
     },
-    { label: "Restic", ver: DEFAULT_REPORT.restic_version, req: ">= 0.20.0" },
+    { label: "Restic", ver: report.restic_version, req: ">= 0.20.0" },
   ];
 
   return (
@@ -72,12 +101,12 @@ export const SecurityPosturePage: React.FC = () => {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <MetricCard
           label="Posture Score"
-          value={`${DEFAULT_REPORT.score}%`}
+          value={`${report.score}%`}
           tone="success"
         />
         <MetricCard
           label="Security Grade"
-          value={DEFAULT_REPORT.grade}
+          value={report.grade}
           tone="success"
         />
         <MetricCard

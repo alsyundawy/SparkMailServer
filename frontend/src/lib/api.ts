@@ -26,13 +26,79 @@ export function getCookie(name: string): string {
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-export async function apiFetch<T = unknown>(
-  url: string,
-  init: RequestInit = {},
-): Promise<T> {
-  const method = (init.method || "GET").toUpperCase();
-  const headers = new Headers(init.headers);
+let inMemoryAuthToken = "";
+let inMemoryCsrfToken = "";
 
+export function setAuthSession(token: string, csrfToken = ""): void {
+  inMemoryAuthToken = token.trim();
+  inMemoryCsrfToken = csrfToken.trim();
+}
+
+export function setCsrfToken(csrfToken: string): void {
+  inMemoryCsrfToken = csrfToken.trim();
+}
+
+export function clearAuthSession(): void {
+  inMemoryAuthToken = "";
+  inMemoryCsrfToken = "";
+}
+
+export function hasAuthSession(): boolean {
+  return inMemoryAuthToken.length > 0;
+}
+
+export function isLiveBackendExpected(): boolean {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return false;
+  }
+  const meta = document
+    .querySelector('meta[name="sparkmail-api"]')
+    ?.getAttribute("content");
+  if (meta === "1") {
+    return true;
+  }
+  // Vite local dev server (:3000) proxies /api and /healthz to the Go backend (:2087).
+  return window.location.port === "3000";
+}
+
+export async function probeLiveBackend(): Promise<boolean> {
+  if (typeof window === "undefined" || typeof fetch !== "function") {
+    return false;
+  }
+  if (!isLiveBackendExpected()) {
+    return false;
+  }
+  const meta = document
+    .querySelector('meta[name="sparkmail-api"]')
+    ?.getAttribute("content");
+  if (meta === "1") {
+    return true;
+  }
+  try {
+    const res = await fetch("/healthz", {
+      method: "GET",
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) {
+      return false;
+    }
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      return false;
+    }
+    const payload = (await res.json()) as { status?: string };
+    return payload?.status === "ok";
+  } catch {
+    return false;
+  }
+}
+
+function buildRequestHeaders(init: RequestInit, method: string): Headers {
+  const headers = new Headers(init.headers);
+  if (inMemoryAuthToken && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${inMemoryAuthToken}`);
+  }
   if (
     init.body !== undefined &&
     !(init.body instanceof FormData) &&
@@ -40,13 +106,26 @@ export async function apiFetch<T = unknown>(
   ) {
     headers.set("Content-Type", "application/json");
   }
-
-  if (MUTATING_METHODS.has(method) && !headers.has("X-CSRF-Token")) {
-    const csrfToken = getCookie("sparkmail_csrf");
-    if (csrfToken) {
-      headers.set("X-CSRF-Token", csrfToken);
+  if (MUTATING_METHODS.has(method)) {
+    if (!headers.has("X-Requested-With")) {
+      headers.set("X-Requested-With", "XMLHttpRequest");
+    }
+    if (!headers.has("X-CSRF-Token")) {
+      const csrfToken = inMemoryCsrfToken || getCookie("sparkmail_csrf");
+      if (csrfToken) {
+        headers.set("X-CSRF-Token", csrfToken);
+      }
     }
   }
+  return headers;
+}
+
+export async function apiFetch<T = unknown>(
+  url: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const method = (init.method || "GET").toUpperCase();
+  const headers = buildRequestHeaders(init, method);
 
   const response = await fetch(url, {
     ...init,

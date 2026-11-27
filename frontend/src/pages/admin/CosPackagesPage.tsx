@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Layers } from "lucide-react";
 import type { CosProfile } from "../../types";
+import { apiFetch } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
@@ -82,8 +83,31 @@ const COS_COLS: ReadonlyArray<DataColumn<CosProfile>> = [
   },
 ];
 
-export const CosPackagesPage: React.FC = () => {
+interface CosPackagesPageProps {
+  readonly apiEnabled?: boolean;
+}
+
+export const CosPackagesPage: React.FC<CosPackagesPageProps> = ({
+  apiEnabled = false,
+}) => {
   const { t } = useTranslation();
+  const [packages, setPackages] = useState<ReadonlyArray<CosProfile>>(COS_DATA);
+
+  useEffect(() => {
+    if (!apiEnabled) return undefined;
+    let active = true;
+    void apiFetch<{ packages?: CosProfile[] }>("/api/v1/admin/cos")
+      .then((res) => {
+        if (active && Array.isArray(res.packages) && res.packages.length > 0) {
+          setPackages(res.packages);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [apiEnabled]);
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -94,7 +118,7 @@ export const CosPackagesPage: React.FC = () => {
         title="COS Packages"
         icon={<Layers className="h-4 w-4 text-accent-primary" />}
       >
-        <DataTable rows={COS_DATA} columns={COS_COLS} getRowId={(r) => r.id} />
+        <DataTable rows={packages} columns={COS_COLS} getRowId={(r) => r.id} />
       </PanelCard>
     </div>
   );
