@@ -1,0 +1,25 @@
+name: Feature Request
+description: Propose a new capability or improvement for SparkMailServer
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: What workflow or Zimbra/iRedMail/PMG parity gap does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe desired API, UI/UX, protocol, or CLI behavior.
+    validations:
+      required: true
+  - type: checkbox
+    id: i18n
+    attributes:
+      label: Localization & Mobile Scope
+      options:
+        - label: Requires Dual-Language EN/ID translations
+        - label: Impacts responsive mobile webmail or push behavior

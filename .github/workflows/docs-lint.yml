@@ -1,0 +1,30 @@
+name: Documentation & Workflow Hygiene
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-docs-and-workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Validate GitHub Actions workflows with actionlint
+        uses: rhysd/actionlint@v1.7.12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Run markdownlint-cli2
+        run: npx --yes markdownlint-cli2@0.24.2 "**/*.md" "#node_modules/**"
+
+      - name: Check Markdown formatting with Prettier
+        run: npx --yes prettier@3 --check "**/*.md"

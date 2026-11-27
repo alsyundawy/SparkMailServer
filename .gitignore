@@ -1,0 +1,51 @@
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Node.js
+**/node_modules/
+**/dist/
+**/.vite/
+**/.tsbuildinfo
+*.tsbuildinfo
+
+# Go binaries, builds & coverage
+**/backend/bin/
+**/dist/bin/
+*.exe
+*.test
+*.out
+coverage.txt
+
+# Logs & temporary staging
+*.log
+*.tmp
+*.bak.*
+tmp/
+
+# Python caches
+**/__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+
+# IDE configs
+.idea/
+*.swp
+*.swo
+
+# MegaLinter, Sonar & Test Reports
+.megalinter-reports/
+megalinter-reports/
+test-results/
+playwright-report/
+.scannerwork/
+
+# Secrets & local environment overrides (never commit credentials)
+.env
+.env.*
+!.env*.example
+*.pem
+*.key
+*.crt
+*.ovpn

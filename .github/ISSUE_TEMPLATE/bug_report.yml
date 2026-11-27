@@ -1,0 +1,68 @@
+name: Bug Report
+description: Report a bug, regression, or unexpected behavior in SparkMailServer
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Security Reminder:** Never paste passwords, private DKIM keys, tokens, or unredacted mail contents into public issues. Report security vulnerabilities privately via [Security Advisories](https://github.com/alsyundawy/SparkMailServer/security/advisories/new).
+  - type: dropdown
+    id: distro
+    attributes:
+      label: Target Linux Distribution
+      options:
+        - Debian 12 (Bookworm)
+        - Debian 13 (Trixie)
+        - Ubuntu 24.04 LTS (Noble)
+        - Ubuntu 26.04 LTS (Resolute)
+        - Enterprise Linux 9 (RHEL / Rocky / AlmaLinux 9)
+        - Enterprise Linux 10 (RHEL / Rocky / AlmaLinux 10)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Subsystem
+      options:
+        - Control Plane (sparkmail-web)
+        - Privileged Agent (sparkmail-agent)
+        - Postfix / Dovecot / Rspamd / ClamAV
+        - JMAP / Mobile Push (Web Push / EAS)
+        - CalDAV / CardDAV / Briefcase WebDAV
+        - PMG Gateway Rules / Quarantine / Tracking Center
+        - Shared Inbox Collaboration
+        - Admin Console UI (:2087)
+        - Webmail SPA UI (:2083)
+        - Installer / CLI / Packaging (.deb / .rpm / SELinux)
+    validations:
+      required: true
+  - type: input
+    id: task-ref
+    attributes:
+      label: Related Version / Task ID
+      placeholder: e.g. v0.1.0, SMS-402, or commit SHA
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Concise explanation of observed vs. expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized Logs / Diagnostics
+      description: Paste redacted journalctl or mail logs only (no credentials or private domains if sensitive).
