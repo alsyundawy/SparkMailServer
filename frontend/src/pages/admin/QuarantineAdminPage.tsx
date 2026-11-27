@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShieldCheck } from "lucide-react";
 import type { QuarantineRecord } from "../../types";
+import { apiFetch, APIError } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
@@ -22,16 +23,64 @@ const INITIAL_Q: QuarantineRecord[] = [
   },
 ];
 
-export const QuarantineAdminPage: React.FC = () => {
+interface QuarantineAdminPageProps {
+  readonly apiEnabled?: boolean;
+}
+
+export const QuarantineAdminPage: React.FC<QuarantineAdminPageProps> = ({
+  apiEnabled = false,
+}) => {
   const { t } = useTranslation();
   const [items, setItems] = useState(INITIAL_Q);
   const [confirmQID, setConfirmQID] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const releaseConfirmed = () => {
+  useEffect(() => {
+    if (!apiEnabled) return undefined;
+    let active = true;
+    void apiFetch<{ items?: QuarantineRecord[] }>("/api/v1/admin/quarantine")
+      .then((res) => {
+        if (active && Array.isArray(res.items)) {
+          setItems(res.items);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setErrorMsg(
+            err instanceof APIError
+              ? err.message
+              : "Failed to load quarantine queue",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [apiEnabled]);
+
+  const releaseConfirmed = async () => {
     if (!confirmQID) return;
+    const targetQID = confirmQID;
+    setErrorMsg(null);
+    if (apiEnabled) {
+      try {
+        await apiFetch("/api/v1/admin/quarantine", {
+          method: "POST",
+          body: JSON.stringify({ action: "release", qid: targetQID }),
+        });
+      } catch (err) {
+        setErrorMsg(
+          err instanceof APIError
+            ? err.message
+            : "Failed to release quarantine message",
+        );
+        setConfirmQID(null);
+        return;
+      }
+    }
     setItems((prev) =>
       prev.map((it) =>
-        it.qid === confirmQID ? { ...it, status: "released" } : it,
+        it.qid === targetQID ? { ...it, status: "released" } : it,
       ),
     );
     setConfirmQID(null);
@@ -89,6 +138,14 @@ export const QuarantineAdminPage: React.FC = () => {
         title={t("nav.quarantine")}
         subtitle="Rspamd 4.3 Quarantine Inspector with Loop-Free 127.0.0.1:10025 Release"
       />
+      {errorMsg ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-status-danger/40 bg-status-danger/10 px-3 py-2 text-xs text-status-danger font-medium"
+        >
+          {errorMsg}
+        </div>
+      ) : null}
       <PanelCard
         title="Held Quarantine Queue"
         icon={<ShieldCheck className="h-4 w-4 text-accent-primary" />}
@@ -113,8 +170,8 @@ export const QuarantineAdminPage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={releaseConfirmed}
-            className="rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white"
+            onClick={() => void releaseConfirmed()}
+            className="rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
           >
             {t("admin.release_action")}
           </button>

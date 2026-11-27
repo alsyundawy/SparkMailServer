@@ -64,11 +64,12 @@ func TestFullHTTPAPIRBACEndpointsAuditAndWSOrigin(t *testing.T) {
 		t.Fatalf("expected HTTP 200 login, got %d: %s", loginRec.Code, loginRec.Body.String())
 	}
 	var loginPayload struct {
-		Token string `json:"token"`
+		Token     string `json:"token"`
+		CSRFToken string `json:"csrf_token"`
 	}
 	_ = json.Unmarshal(loginRec.Body.Bytes(), &loginPayload)
-	if loginPayload.Token == "" {
-		t.Fatalf("missing session token from login response")
+	if loginPayload.Token == "" || loginPayload.CSRFToken == "" {
+		t.Fatalf("missing session or csrf token from login response")
 	}
 
 	// 2. Login Domain B Admin & verify Anti-IDOR blocks deleting Domain A
@@ -97,15 +98,61 @@ func TestFullHTTPAPIRBACEndpointsAuditAndWSOrigin(t *testing.T) {
 		return rec
 	}
 
+	anonSessRec := httptest.NewRecorder()
+	handler.ServeHTTP(anonSessRec, httptest.NewRequest(http.MethodGet, "/api/v1/auth/session", nil))
+	if anonSessRec.Code != http.StatusOK || !strings.Contains(anonSessRec.Body.String(), `"authenticated":false`) {
+		t.Fatalf("expected anonymous /api/v1/auth/session to return 200 authenticated=false, got: %d %s", anonSessRec.Code, anonSessRec.Body.String())
+	}
+
 	if rec := authedReq(http.MethodPatch, "/api/user/v1/profile/preferences", `{"locale":"id","theme":"light"}`); rec.Code != http.StatusOK {
 		t.Fatalf("profile preferences update failed: %d %s", rec.Code, rec.Body.String())
+	}
+	if sessRec := authedReq(http.MethodGet, "/api/v1/auth/session", ""); sessRec.Code != http.StatusOK ||
+		!strings.Contains(sessRec.Body.String(), `"authenticated":true`) ||
+		!strings.Contains(sessRec.Body.String(), `"locale":"id"`) {
+		t.Fatalf("expected authenticated /api/v1/auth/session with updated locale, got: %d %s", sessRec.Code, sessRec.Body.String())
 	}
 	if meRec := authedReq(http.MethodGet, "/api/v1/auth/me", ""); meRec.Code != http.StatusOK || !strings.Contains(meRec.Body.String(), `"locale":"id"`) {
 		t.Fatalf("expected locale id persisted in /api/v1/auth/me, got: %d %s", meRec.Code, meRec.Body.String())
 	}
-	if rec := authedReq(http.MethodGet, "/api/v1/overview", ""); rec.Code != http.StatusOK {
+	if rec := authedReq(http.MethodGet, "/api/v1/overview", ""); rec.Code != http.StatusOK ||
+		!strings.Contains(rec.Body.String(), `"domains_total":`) {
 		t.Fatalf("overview failed: %d %s", rec.Code, rec.Body.String())
 	}
+	if rec := authedReq(http.MethodGet, "/api/v1/admin/quarantine", ""); rec.Code != http.StatusOK ||
+		!strings.Contains(rec.Body.String(), `"items":[]`) {
+		t.Fatalf("expected non-nil empty quarantine slice, got: %d %s", rec.Code, rec.Body.String())
+	}
+
+	// Browser Cookie + CSRF + Fetch Metadata enforcement check
+	var sessionCookie *http.Cookie
+	for _, c := range loginRec.Result().Cookies() {
+		if c.Name == "sms_session" {
+			sessionCookie = c
+		}
+	}
+	if sessionCookie == nil || sessionCookie.Value == "" || !sessionCookie.HttpOnly || !sessionCookie.Secure {
+		t.Fatalf("expected hardened HttpOnly+Secure sms_session cookie on login")
+	}
+	crossReq := httptest.NewRequest(http.MethodPatch, "/api/user/v1/profile/preferences", bytes.NewBufferString(`{"locale":"en"}`))
+	crossReq.AddCookie(sessionCookie)
+	crossReq.Header.Set("Sec-Fetch-Site", "cross-site")
+	crossReq.Header.Set("X-CSRF-Token", loginPayload.CSRFToken)
+	crossRec := httptest.NewRecorder()
+	handler.ServeHTTP(crossRec, crossReq)
+	if crossRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 cross-site Fetch Metadata block, got %d", crossRec.Code)
+	}
+	sameReq := httptest.NewRequest(http.MethodPatch, "/api/user/v1/profile/preferences", bytes.NewBufferString(`{"locale":"en"}`))
+	sameReq.AddCookie(sessionCookie)
+	sameReq.Header.Set("Sec-Fetch-Site", "same-origin")
+	sameReq.Header.Set("X-CSRF-Token", loginPayload.CSRFToken)
+	sameRec := httptest.NewRecorder()
+	handler.ServeHTTP(sameRec, sameReq)
+	if sameRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 same-origin cookie+CSRF update, got %d: %s", sameRec.Code, sameRec.Body.String())
+	}
+
 	if rec := authedReq(http.MethodPost, "/api/v1/admin/cos", `{"name":"Gold","quota_mb":10240}`); rec.Code != http.StatusCreated {
 		t.Fatalf("COS creation failed: %d %s", rec.Code, rec.Body.String())
 	}
@@ -114,6 +161,9 @@ func TestFullHTTPAPIRBACEndpointsAuditAndWSOrigin(t *testing.T) {
 	}
 	if rec := authedReq(http.MethodPost, "/api/v1/dav/briefcase", `{"path":"/hello.txt","content_type":"text/plain","content":"SparkMail"}`); rec.Code != http.StatusCreated {
 		t.Fatalf("briefcase upload failed: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := authedReq(http.MethodGet, "/api/v1/dav/briefcase", ""); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "hello.txt") {
+		t.Fatalf("briefcase GET list failed: %d %s", rec.Code, rec.Body.String())
 	}
 	verifyRec := authedReq(http.MethodGet, "/api/v1/admin/audit-logs/verify", "")
 	if verifyRec.Code != http.StatusOK || !strings.Contains(verifyRec.Body.String(), `"chain_valid":true`) {

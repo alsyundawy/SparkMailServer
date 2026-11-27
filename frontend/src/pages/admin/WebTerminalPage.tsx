@@ -45,6 +45,7 @@ export const WebTerminalPage: React.FC = () => {
             value={cmd}
             onChange={(e) => setCmd(e.target.value)}
             placeholder="rspamadm configtest"
+            aria-label="Diagnostic shell command"
             className="flex-1 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 font-mono text-xs text-text-primary outline-none focus:border-accent-primary"
           />
           <button

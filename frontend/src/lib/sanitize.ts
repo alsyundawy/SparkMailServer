@@ -76,6 +76,18 @@ function sanitizeHref(raw: string): string | null {
   return null;
 }
 
+function buildBlockedImageBadge(doc: Document, img: Element): HTMLSpanElement {
+  const badge = doc.createElement("span");
+  badge.setAttribute("data-blocked-remote-src", "true");
+  badge.className =
+    "inline-block rounded border border-border-subtle bg-bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-text-secondary";
+  const alt = (img.getAttribute("alt") || "").trim();
+  badge.textContent = alt
+    ? `[Blocked remote image: ${alt}]`
+    : "[Blocked remote image]";
+  return badge;
+}
+
 /**
  * Sanitize untrusted inbound email HTML using DOMPurify (XSS/SVG-safe),
  * neutralizes dangerous URIs, and blocks remote tracking images by default.
@@ -119,12 +131,11 @@ export function sanitizeEmailHtml(
       src.startsWith("//");
     if (isRemote && !allowRemoteImages) {
       blockedRemoteImages += 1;
-      img.removeAttribute("src");
-      img.setAttribute("data-blocked-remote-src", "true");
-    } else {
-      if (src.toLowerCase().startsWith("javascript:")) {
-        img.removeAttribute("src");
-      }
+      img.replaceWith(buildBlockedImageBadge(doc, img));
+      continue;
+    }
+    if (src.toLowerCase().startsWith("javascript:")) {
+      img.remove();
     }
   }
 

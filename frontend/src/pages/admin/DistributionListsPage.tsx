@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FolderKanban, Plus } from "lucide-react";
 import type { DistributionListItem } from "../../types";
+import { apiFetch } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
@@ -69,10 +70,33 @@ const DL_COLS: ReadonlyArray<DataColumn<DistributionListItem>> = [
   },
 ];
 
-export const DistributionListsPage: React.FC = () => {
+interface DistributionListsPageProps {
+  readonly apiEnabled?: boolean;
+}
+
+export const DistributionListsPage: React.FC<DistributionListsPageProps> = ({
+  apiEnabled = false,
+}) => {
   const { t } = useTranslation();
   const [lists, setLists] = useState(INITIAL_LISTS);
   const [addr, setAddr] = useState("");
+
+  useEffect(() => {
+    if (!apiEnabled) return undefined;
+    let active = true;
+    void apiFetch<{ lists?: DistributionListItem[] }>(
+      "/api/v1/admin/distribution-lists",
+    )
+      .then((res) => {
+        if (active && Array.isArray(res.lists)) {
+          setLists(res.lists);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [apiEnabled]);
 
   const addList = (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,6 +127,7 @@ export const DistributionListsPage: React.FC = () => {
             value={addr}
             onChange={(e) => setAddr(e.target.value)}
             placeholder="sales@sparkmail.example.com"
+            aria-label="Distribution list email address"
             className="flex-1 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 text-xs font-mono text-text-primary outline-none focus:border-accent-primary"
           />
           <button

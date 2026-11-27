@@ -12,6 +12,10 @@ const storedLang =
 const initialLang =
   storedLang === "id" || storedLang === "en" ? storedLang : "en";
 
+if (typeof document !== "undefined") {
+  document.documentElement.lang = initialLang;
+}
+
 void i18n.use(initReactI18next).init({
   resources: {
     en: { translation: en },
@@ -22,6 +26,12 @@ void i18n.use(initReactI18next).init({
   interpolation: {
     escapeValue: false,
   },
+});
+
+i18n.on("languageChanged", (lng) => {
+  if (typeof document !== "undefined" && (lng === "en" || lng === "id")) {
+    document.documentElement.lang = lng;
+  }
 });
 
 export default i18n;

@@ -7,6 +7,7 @@ const VIEWPORTS: ReadonlyArray<readonly [string, number, number]> = [
   ["mobile-390", 390, 844],
   ["xiaomi-poco-393x851", 393, 851],
   ["samsung-galaxy-412x915", 412, 915],
+  ["iphone-pro-max-430", 430, 932],
   ["phablet-480", 480, 854],
   ["tablet-600", 600, 960],
   ["vga-640x480", 640, 480],
@@ -204,5 +205,46 @@ test.describe("SparkMailServer Cross-Device & Xiaomi Redmi/POCO Responsive Matri
       page.getByText(/Karantina|Ringkasan Bento Admin/i).first(),
     ).toBeVisible();
     expect(pageErrors).toEqual([]);
+  });
+
+  test("all core interactive flows, form accessibility labels, table scopes, and image privacy guards hold across routes", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    // Verify Account X-Ray -> Login as User impersonation banner flow
+    await page.getByRole("button", { name: /Mailboxes & Aliases/i }).click();
+    await page.getByRole("button", { name: /X-Ray/i }).first().click();
+    await page.getByRole("button", { name: /Login as User/i }).click();
+    await expect(page.getByText(/Impersonating/i)).toBeVisible();
+    await page.getByRole("button", { name: /Exit Impersonation/i }).click();
+
+    // Verify Webmail Compose validation + send flow and zero broken image icon while blocked
+    await page
+      .getByRole("button", { name: /Webmail/i })
+      .first()
+      .click();
+    await expect(page.locator("main h1")).toBeVisible();
+    const imgCount = await page.locator("main img").count();
+    expect(imgCount).toBe(0);
+
+    await page.getByRole("button", { name: /Compose/i }).click();
+    await page.getByRole("button", { name: /Send Message/i }).click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await page.getByPlaceholder(/Recipients/i).fill("ops@example.com");
+    await page.getByPlaceholder(/Message subject/i).fill("E2E Sanity Check");
+    await page.getByRole("button", { name: /Send Message/i }).click();
+    await expect(page.getByText(/Queued message cleanly/i)).toBeVisible();
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
   });
 });

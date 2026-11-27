@@ -63,8 +63,16 @@ func newSPAHandler(distDir string) http.Handler {
 		if _, err := fs.Stat(distFS, "index.html"); err == nil {
 			indexBytes, rErr := fs.ReadFile(distFS, "index.html")
 			if rErr == nil {
+				// Advertise live SparkMail backend API capability synchronously to the SPA
+				// so standalone static preview builds never fire unauthenticated /healthz probes.
+				html := strings.Replace(
+					string(indexBytes),
+					"</head>",
+					`<meta name="sparkmail-api" content="1" /></head>`,
+					1,
+				)
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
-				_, _ = w.Write(indexBytes) // #nosec G705 -- static index.html read from distFS
+				_, _ = w.Write([]byte(html)) // #nosec G705 -- static index.html read from distFS with constant meta tag
 				return
 			}
 		}

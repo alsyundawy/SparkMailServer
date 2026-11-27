@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, History } from "lucide-react";
 import type { AuditLogEntry } from "../../types";
+import { apiFetch, APIError } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { DataTable, type DataColumn } from "../../components/ui/DataTable";
@@ -63,9 +64,90 @@ const COLS: ReadonlyArray<DataColumn<AuditLogEntry>> = [
   },
 ];
 
-export const AuditLogsPage: React.FC = () => {
+interface AuditLogsPageProps {
+  readonly apiEnabled?: boolean;
+}
+
+interface RawAuditLogRow {
+  id: string;
+  seq_num: number;
+  actor_email: string;
+  action: string;
+  resource_type: string;
+  resource_id: string;
+  ip_address: string;
+  entry_hash: string;
+  created_at: string;
+}
+
+export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({
+  apiEnabled = false,
+}) => {
   const { t } = useTranslation();
+  const [logs, setLogs] = useState<ReadonlyArray<AuditLogEntry>>(SAMPLE_LOGS);
   const [chainValid, setChainValid] = useState(false);
+  const [verifiedCount, setVerifiedCount] = useState(SAMPLE_LOGS.length);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!apiEnabled) return undefined;
+    let active = true;
+    void apiFetch<{ logs?: RawAuditLogRow[] }>("/api/v1/admin/audit-logs")
+      .then((res) => {
+        if (active && Array.isArray(res.logs)) {
+          setLogs(
+            res.logs.map((r) => ({
+              id: r.seq_num,
+              actor_user_id: r.actor_email,
+              action: r.action,
+              target_resource: `${r.resource_type}:${r.resource_id}`,
+              source_ip: r.ip_address,
+              entry_hash: r.entry_hash,
+              created_at: r.created_at,
+            })),
+          );
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setErrorMsg(
+            err instanceof APIError ? err.message : "Failed to load audit logs",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [apiEnabled]);
+
+  const handleVerifyChain = async () => {
+    setErrorMsg(null);
+    if (apiEnabled) {
+      try {
+        const res = await apiFetch<{
+          count: number;
+          chain_valid: boolean;
+          broken_at_seq: number;
+        }>("/api/v1/admin/audit-logs/verify");
+        setVerifiedCount(res.count);
+        setChainValid(Boolean(res.chain_valid));
+        if (!res.chain_valid) {
+          setErrorMsg(
+            `Audit log SHA-256 chain mismatch detected at seq #${res.broken_at_seq}`,
+          );
+        }
+      } catch (err) {
+        setErrorMsg(
+          err instanceof APIError
+            ? err.message
+            : "Failed to verify SHA-256 chain",
+        );
+      }
+      return;
+    }
+    setVerifiedCount(logs.length);
+    setChainValid(true);
+  };
 
   return (
     <div className="space-y-4">
@@ -75,28 +157,32 @@ export const AuditLogsPage: React.FC = () => {
         actions={
           <button
             type="button"
-            onClick={() => setChainValid(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white"
+            onClick={() => void handleVerifyChain()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
             {t("admin.verify_audit_chain")}
           </button>
         }
       />
+      {errorMsg ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-status-danger/40 bg-status-danger/10 px-3 py-2 text-xs text-status-danger font-medium"
+        >
+          {errorMsg}
+        </div>
+      ) : null}
       {chainValid ? (
         <div className="rounded-lg border border-status-success/35 bg-status-success/10 px-3 py-2 text-xs text-status-success font-medium">
-          {t("admin.audit_chain_valid", { count: SAMPLE_LOGS.length })}
+          {t("admin.audit_chain_valid", { count: verifiedCount })}
         </div>
       ) : null}
       <PanelCard
         title="Cryptographic Audit Trail"
         icon={<History className="h-4 w-4 text-accent-primary" />}
       >
-        <DataTable
-          rows={SAMPLE_LOGS}
-          columns={COLS}
-          getRowId={(r) => String(r.id)}
-        />
+        <DataTable rows={logs} columns={COLS} getRowId={(r) => String(r.id)} />
       </PanelCard>
     </div>
   );

@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Activity } from "lucide-react";
+import { apiFetch } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
@@ -59,8 +60,49 @@ const COLS: ReadonlyArray<DataColumn<DmarcRow>> = [
   },
 ];
 
-export const DmarcReportsPage: React.FC = () => {
+interface DmarcReportsPageProps {
+  readonly apiEnabled?: boolean;
+}
+
+export const DmarcReportsPage: React.FC<DmarcReportsPageProps> = ({
+  apiEnabled = false,
+}) => {
   const { t } = useTranslation();
+  const [rows, setRows] = useState<ReadonlyArray<DmarcRow>>(DMARC_ROWS);
+
+  useEffect(() => {
+    if (!apiEnabled) return undefined;
+    let active = true;
+    void apiFetch<{
+      reports?: Array<{
+        id: string;
+        domain: string;
+        org_name: string;
+        total: number;
+        spf_pass: number;
+        dkim_pass: number;
+      }>;
+    }>("/api/v1/admin/dmarc-reports")
+      .then((res) => {
+        if (active && Array.isArray(res.reports)) {
+          setRows(
+            res.reports.map((r) => ({
+              id: r.id,
+              domain: r.domain,
+              org: r.org_name,
+              total: r.total,
+              spf_pass: r.spf_pass,
+              dkim_pass: r.dkim_pass,
+            })),
+          );
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [apiEnabled]);
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -71,7 +113,7 @@ export const DmarcReportsPage: React.FC = () => {
         title="Aggregated RUA Reports"
         icon={<Activity className="h-4 w-4 text-accent-primary" />}
       >
-        <DataTable rows={DMARC_ROWS} columns={COLS} getRowId={(r) => r.id} />
+        <DataTable rows={rows} columns={COLS} getRowId={(r) => r.id} />
       </PanelCard>
     </div>
   );

@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Eye, Users } from "lucide-react";
 import type { MailboxAccount } from "../../types";
+import { apiFetch, APIError } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
@@ -47,9 +48,72 @@ const SAMPLE_ACCOUNTS: ReadonlyArray<MailboxAccount> = [
   },
 ];
 
-export const AccountsPage: React.FC = () => {
+interface AccountsPageProps {
+  readonly apiEnabled?: boolean;
+  readonly onImpersonateAccount?: (account: MailboxAccount) => void;
+}
+
+export const AccountsPage: React.FC<AccountsPageProps> = ({
+  apiEnabled = false,
+  onImpersonateAccount,
+}) => {
   const { t } = useTranslation();
+  const [accounts, setAccounts] =
+    useState<ReadonlyArray<MailboxAccount>>(SAMPLE_ACCOUNTS);
   const [xrayAccount, setXrayAccount] = useState<MailboxAccount | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!apiEnabled) return undefined;
+    let active = true;
+    void apiFetch<{
+      accounts?: Array<{
+        id: string;
+        org_id: string;
+        domain_id: string;
+        email: string;
+        display_name: string;
+        role: MailboxAccount["role"];
+        status: MailboxAccount["status"];
+        quota_override_mb: number;
+        litigation_hold: boolean;
+      }>;
+    }>("/api/v1/admin/accounts")
+      .then((res) => {
+        if (active && Array.isArray(res.accounts)) {
+          setAccounts(
+            res.accounts.map((a) => ({
+              id: a.id,
+              org_id: a.org_id,
+              domain_id: a.domain_id,
+              email: a.email,
+              local_part: a.email.split("@")[0] ?? a.email,
+              display_name: a.display_name,
+              role: a.role,
+              locale: "en",
+              theme: "dark",
+              status: a.status,
+              quota_mb: a.quota_override_mb > 0 ? a.quota_override_mb : 10240,
+              used_mb: 0,
+              outbound_limit_hour: 500,
+              totp_enabled: true,
+              litigation_hold: a.litigation_hold,
+              created_at: new Date().toISOString(),
+            })),
+          );
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setErrorMsg(
+            err instanceof APIError ? err.message : "Failed to load mailboxes",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [apiEnabled]);
 
   const columns: ReadonlyArray<DataColumn<MailboxAccount>> = [
     {
@@ -99,19 +163,27 @@ export const AccountsPage: React.FC = () => {
         title={t("nav.accounts")}
         subtitle="Mailbox Directory, Argon2id Hashing, COS Overrides & Account X-Ray"
       />
+      {errorMsg ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-status-danger/40 bg-status-danger/10 px-3 py-2 text-xs text-status-danger font-medium"
+        >
+          {errorMsg}
+        </div>
+      ) : null}
       <PanelCard
         title="Mailbox Directory"
         icon={<Users className="h-4 w-4 text-accent-primary" />}
       >
-        <DataTable
-          rows={SAMPLE_ACCOUNTS}
-          columns={columns}
-          getRowId={(r) => r.id}
-        />
+        <DataTable rows={accounts} columns={columns} getRowId={(r) => r.id} />
       </PanelCard>
       <AccountXRayDrawer
         account={xrayAccount}
         onClose={() => setXrayAccount(null)}
+        onImpersonate={(acc) => {
+          onImpersonateAccount?.(acc);
+          setXrayAccount(null);
+        }}
       />
     </div>
   );

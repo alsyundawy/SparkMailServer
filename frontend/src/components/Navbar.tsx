@@ -33,6 +33,7 @@ interface NavbarProps {
   notifications?: ReadonlyArray<NotificationItem>;
   telemetry?: OverviewMetrics | null;
   canAccessAdmin?: boolean;
+  apiEnabled?: boolean;
 }
 
 const BTN_ICON_CLS =
@@ -51,6 +52,7 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
   notifications = [],
   telemetry = null,
   canAccessAdmin = true,
+  apiEnabled = false,
 }) => {
   const { t, i18n } = useTranslation();
   const [notifOpen, setNotifOpen] = useState(false);
@@ -82,7 +84,7 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
     if (typeof window !== "undefined") {
       window.localStorage.setItem("sparkmail_locale", nextLang);
     }
-    if (account) {
+    if (account && apiEnabled) {
       void apiFetch("/api/user/v1/profile/preferences", {
         method: "PATCH",
         body: JSON.stringify({ locale: nextLang }),
@@ -116,6 +118,9 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-primary text-white">
               <Mail className="h-4 w-4" aria-hidden="true" />
             </div>
+            <span className="hidden min-[360px]:inline sm:hidden font-bold tracking-tight text-sm text-text-primary whitespace-nowrap">
+              SparkMail
+            </span>
             <div className="hidden sm:flex items-center gap-1.5">
               <span className="font-bold tracking-tight text-sm text-text-primary whitespace-nowrap">
                 {t("app.brand")}
@@ -131,24 +136,28 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
               <button
                 type="button"
                 onClick={() => onSwitchWorkspace("admin")}
-                className={`rounded-md px-2 py-1 font-semibold transition-colors ${
+                className={`rounded-md px-2 py-1 font-semibold whitespace-nowrap transition-colors ${
                   workspaceMode === "admin"
                     ? "bg-accent-primary text-white"
                     : "text-text-secondary hover:text-text-primary"
                 }`}
               >
-                {t("app.mode_admin")}
+                <span className="hidden xl:inline">{t("app.mode_admin")}</span>
+                <span className="xl:hidden">Admin</span>
               </button>
               <button
                 type="button"
                 onClick={() => onSwitchWorkspace("webmail")}
-                className={`rounded-md px-2 py-1 font-semibold transition-colors ${
+                className={`rounded-md px-2 py-1 font-semibold whitespace-nowrap transition-colors ${
                   workspaceMode === "webmail"
                     ? "bg-accent-primary text-white"
                     : "text-text-secondary hover:text-text-primary"
                 }`}
               >
-                {t("app.mode_webmail")}
+                <span className="hidden xl:inline">
+                  {t("app.mode_webmail")}
+                </span>
+                <span className="xl:hidden">Webmail</span>
               </button>
             </div>
           )}
@@ -157,11 +166,12 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
         <button
           type="button"
           onClick={onOpenCommandPalette}
+          aria-label={t("app.command_placeholder")}
           className="hidden lg:flex flex-1 min-w-0 max-w-md items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs text-text-secondary hover:border-accent-primary/50 transition-colors"
         >
-          <span className="flex items-center gap-2 min-w-0 truncate">
+          <span className="flex items-center gap-2 min-w-0">
             <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">{t("app.command_placeholder")}</span>
+            <span className="truncate">{t("app.command_short")}</span>
           </span>
           <kbd className="shrink-0 rounded border border-border-subtle bg-bg-canvas px-1.5 py-0.5 font-mono text-[10px]">
             Cmd+K
@@ -178,9 +188,11 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
             <Search className="h-4 w-4" aria-hidden="true" />
           </button>
 
-          <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-status-success/30 bg-status-success/10 px-2.5 py-1 text-[11px] font-mono text-status-success">
+          <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-status-success/30 bg-status-success/10 px-2.5 py-1 text-[11px] font-mono text-status-success whitespace-nowrap">
             <span className="h-2 w-2 rounded-full bg-status-success" />
-            <span>{t("app.health_healthy")}</span>
+            <span>
+              {apiEnabled ? t("app.health_healthy") : t("app.health_demo")}
+            </span>
             <span className="text-text-muted">|</span>
             <span className="text-text-secondary tabular-nums">{cpuText}</span>
           </div>

@@ -38,6 +38,7 @@ export const BrandingPage: React.FC = () => {
             type="text"
             value={brandName}
             onChange={(e) => setBrandName(e.target.value)}
+            aria-label="Portal brand title"
             className="w-full max-w-md rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 text-xs text-text-primary outline-none focus:border-accent-primary"
           />
           <div>
@@ -45,6 +46,7 @@ export const BrandingPage: React.FC = () => {
               type="file"
               accept="image/png,image/webp"
               onChange={onFileSelect}
+              aria-label="Upload raster logo (PNG or WebP)"
               className="text-xs text-text-secondary"
             />
           </div>

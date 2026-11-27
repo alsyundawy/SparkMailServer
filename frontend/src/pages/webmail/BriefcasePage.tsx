@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Briefcase, Link2 } from "lucide-react";
 import type { BriefcaseFileRecord } from "../../types";
+import { apiFetch } from "../../lib/api";
 import { formatBytes } from "../../lib/format";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
@@ -18,9 +19,31 @@ const FILES: ReadonlyArray<BriefcaseFileRecord> = [
   },
 ];
 
-export const BriefcasePage: React.FC = () => {
+interface BriefcasePageProps {
+  readonly apiEnabled?: boolean;
+}
+
+export const BriefcasePage: React.FC<BriefcasePageProps> = ({
+  apiEnabled = false,
+}) => {
   const { t } = useTranslation();
+  const [files, setFiles] = useState<ReadonlyArray<BriefcaseFileRecord>>(FILES);
   const [shareURL, setShareURL] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!apiEnabled) return undefined;
+    let active = true;
+    void apiFetch<{ files?: BriefcaseFileRecord[] }>("/api/v1/dav/briefcase")
+      .then((res) => {
+        if (active && Array.isArray(res.files) && res.files.length > 0) {
+          setFiles(res.files);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [apiEnabled]);
 
   const cols: ReadonlyArray<DataColumn<BriefcaseFileRecord>> = [
     {
@@ -75,7 +98,7 @@ export const BriefcasePage: React.FC = () => {
         title="Stored Briefcase Files"
         icon={<Briefcase className="h-4 w-4 text-accent-primary" />}
       >
-        <DataTable rows={FILES} columns={cols} getRowId={(r) => r.id} />
+        <DataTable rows={files} columns={cols} getRowId={(r) => r.id} />
       </PanelCard>
     </div>
   );

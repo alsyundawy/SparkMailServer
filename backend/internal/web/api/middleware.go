@@ -24,9 +24,10 @@ import (
 type ctxKey string
 
 const (
-	ctxActorKey   ctxKey = "sms_actor"
-	ctxSessionKey ctxKey = "sms_session"
-	ctxIPKey      ctxKey = "sms_client_ip"
+	ctxActorKey    ctxKey = "sms_actor"
+	ctxSessionKey  ctxKey = "sms_session"
+	ctxIPKey       ctxKey = "sms_client_ip"
+	maxRateBuckets        = 4096
 )
 
 type ipRateBucket struct {
@@ -51,6 +52,16 @@ func (l *ipRateLimiter) allow(ip string) bool {
 	now := time.Now().UTC()
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if len(l.buckets) >= maxRateBuckets {
+		for k, v := range l.buckets {
+			if now.After(v.reset) {
+				delete(l.buckets, k)
+			}
+		}
+		if len(l.buckets) >= maxRateBuckets {
+			l.buckets = make(map[string]*ipRateBucket)
+		}
+	}
 	b, ok := l.buckets[ip]
 	if !ok || now.After(b.reset) {
 		l.buckets[ip] = &ipRateBucket{count: 1, reset: now.Add(time.Minute)}
@@ -119,8 +130,12 @@ func (s *Server) RequireAuth(next http.Handler) http.Handler {
 			respondError(w, http.StatusUnauthorized, "invalid or expired session")
 			return
 		}
-		// Require explicit X-Requested-With / X-CSRF-Token when authenticating via browser cookies on mutations
+		// Enforce Fetch Metadata + explicit X-Requested-With / X-CSRF-Token when authenticating via browser cookies on mutations
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get("Authorization") == "" {
+			if strings.EqualFold(strings.TrimSpace(r.Header.Get("Sec-Fetch-Site")), "cross-site") {
+				respondError(w, http.StatusForbidden, "cross-site mutation blocked by Fetch Metadata")
+				return
+			}
 			if r.Header.Get("X-Requested-With") == "" && r.Header.Get("X-CSRF-Token") == "" {
 				respondError(w, http.StatusForbidden, "missing CSRF verification header")
 				return

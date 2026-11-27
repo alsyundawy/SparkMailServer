@@ -82,6 +82,7 @@ export function DataTable<T>({
               {columns.map((col) => (
                 <th
                   key={col.key}
+                  scope="col"
                   className={`px-3 py-2.5 whitespace-nowrap ${col.align === "right" ? "text-right" : "text-left"}`}
                 >
                   {col.header}
@@ -130,17 +131,17 @@ export function DataTable<T>({
               type="button"
               disabled={safePage === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
-              className="rounded border border-border-subtle bg-bg-elevated px-2.5 py-1 disabled:opacity-40"
+              className="rounded border border-border-subtle bg-bg-elevated px-2.5 py-1.5 text-text-primary disabled:opacity-40"
             >
-              Prev
+              {t("common.previous")}
             </button>
             <button
               type="button"
               disabled={safePage >= totalPages - 1}
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-              className="rounded border border-border-subtle bg-bg-elevated px-2.5 py-1 disabled:opacity-40"
+              className="rounded border border-border-subtle bg-bg-elevated px-2.5 py-1.5 text-text-primary disabled:opacity-40"
             >
-              Next
+              {t("common.next")}
             </button>
           </div>
         </div>

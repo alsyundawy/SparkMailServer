@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileCode2, RotateCcw, Save } from "lucide-react";
+import { apiFetch, APIError } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 
@@ -12,16 +13,67 @@ const SAMPLE_CONFIGS: Record<string, string> = {
   rspamd: 'bind_socket = "127.0.0.1:11334";\n',
 };
 
-export const ConfigEditorPage: React.FC = () => {
+interface ConfigEditorPageProps {
+  readonly apiEnabled?: boolean;
+}
+
+export const ConfigEditorPage: React.FC<ConfigEditorPageProps> = ({
+  apiEnabled = false,
+}) => {
   const { t } = useTranslation();
   const [service, setService] = useState("postfix");
   const [content, setContent] = useState(SAMPLE_CONFIGS.postfix);
   const [notice, setNotice] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!apiEnabled) return undefined;
+    let active = true;
+    void apiFetch<{ content?: string }>(
+      `/api/v1/admin/config?service=${encodeURIComponent(service)}`,
+    )
+      .then((res) => {
+        if (active && typeof res.content === "string") {
+          setContent(res.content);
+        }
+      })
+      .catch((err) => {
+        if (active && err instanceof APIError && err.status !== 503) {
+          setErrorMsg(err.message);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [apiEnabled, service]);
 
   const onChangeService = (next: string) => {
     setService(next);
     setContent(SAMPLE_CONFIGS[next] ?? "");
     setNotice(null);
+    setErrorMsg(null);
+  };
+
+  const handleSave = async () => {
+    setErrorMsg(null);
+    if (apiEnabled) {
+      try {
+        await apiFetch("/api/v1/admin/config", {
+          method: "PUT",
+          body: JSON.stringify({ service, content }),
+        });
+      } catch (err) {
+        setErrorMsg(
+          err instanceof APIError
+            ? err.message
+            : `Validation failed for ${service}`,
+        );
+        return;
+      }
+    }
+    setNotice(
+      `Validated ${service} syntax cleanly & saved timestamped snapshot.`,
+    );
   };
 
   return (
@@ -45,12 +97,8 @@ export const ConfigEditorPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() =>
-                setNotice(
-                  `Validated ${service} syntax cleanly & saved timestamped snapshot.`,
-                )
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white"
+              onClick={() => void handleSave()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
             >
               <Save className="h-3.5 w-3.5" />
               {t("admin.config_validate_save")}
@@ -58,6 +106,14 @@ export const ConfigEditorPage: React.FC = () => {
           </>
         }
       />
+      {errorMsg ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-status-danger/40 bg-status-danger/10 px-3 py-2 text-xs text-status-danger font-medium"
+        >
+          {errorMsg}
+        </div>
+      ) : null}
       {notice ? (
         <div className="rounded-lg border border-status-success/35 bg-status-success/10 px-3 py-2 text-xs text-status-success font-medium">
           {notice}
@@ -87,6 +143,8 @@ export const ConfigEditorPage: React.FC = () => {
           value={content}
           onChange={(e) => setContent(e.target.value)}
           rows={10}
+          aria-label={`Configuration source for ${service}`}
+          spellCheck={false}
           className="w-full rounded-lg border border-border-subtle bg-bg-canvas p-3 font-mono text-xs text-text-primary outline-none focus:border-accent-primary"
         />
       </PanelCard>

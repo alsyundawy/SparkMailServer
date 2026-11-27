@@ -28,7 +28,7 @@ export const SsoWizardPage: React.FC = () => {
               onClick={() => setProvider(p)}
               className={`rounded-lg border px-3 py-1.5 text-xs font-medium uppercase ${
                 provider === p
-                  ? "border-accent-primary bg-accent-primary/15 text-accent-primary"
+                  ? "border-accent-primary bg-accent-primary/15 text-accent-text"
                   : "border-border-subtle text-text-secondary"
               }`}
             >
@@ -41,6 +41,7 @@ export const SsoWizardPage: React.FC = () => {
             type="url"
             value={issuer}
             onChange={(e) => setIssuer(e.target.value)}
+            aria-label="Identity provider issuer URL"
             className="flex-1 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 text-xs font-mono text-text-primary outline-none focus:border-accent-primary"
           />
           <button
