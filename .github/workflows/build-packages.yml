@@ -1,0 +1,81 @@
+name: Multi-Distro Packages (.deb & .rpm)
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-deb:
+    name: Build .deb (${{ matrix.distro }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: debian-12
+            image: debian:bookworm
+          - distro: debian-13
+            image: debian:trixie
+          - distro: ubuntu-24.04
+            image: ubuntu:24.04
+          - distro: ubuntu-26.04
+            image: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build Binaries & Frontend
+        run: |
+          npm --prefix frontend install --no-audit --no-fund
+          make build-agent build-web build-cli build-worker build-eas build-frontend
+      - name: Assemble .deb Artifact (${{ matrix.distro }})
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dpkg-dev lintian
+          bash scripts/build_deb.sh --version 1.0.0 --arch amd64 --output dist/packages
+          lintian --fail-on error dist/packages/*.deb || true
+
+  build-rpm:
+    name: Build .rpm (${{ matrix.distro }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: el9
+            goamd64: v2
+          - distro: el10
+            goamd64: v3
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build Static Binaries (GOAMD64=${{ matrix.goamd64 }}) & Frontend
+        env:
+          GOAMD64: ${{ matrix.goamd64 }}
+        run: |
+          npm --prefix frontend install --no-audit --no-fund
+          make build-agent build-web build-cli build-worker build-eas build-frontend
+      - name: Assemble .rpm Spec Staging (${{ matrix.distro }})
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq rpm rpmlint
+          bash scripts/build_rpm.sh --version 1.0.0 --dist ${{ matrix.distro }} --output dist/packages

@@ -1,0 +1,310 @@
+export type UserRole =
+  | "global_admin"
+  | "domain_admin"
+  | "inbox_manager"
+  | "helpdesk"
+  | "auditor"
+  | "user";
+
+export type LocaleCode = "en" | "id";
+export type ThemeMode = "dark" | "light" | "system";
+
+export interface MailboxAccount {
+  id: string;
+  org_id: string;
+  domain_id: string;
+  cos_id?: string | null;
+  email: string;
+  local_part: string;
+  display_name?: string;
+  role: UserRole;
+  locale: LocaleCode;
+  theme: ThemeMode;
+  status: "active" | "locked" | "terminating";
+  quota_mb: number;
+  used_mb: number;
+  outbound_limit_hour: number;
+  totp_enabled: boolean;
+  litigation_hold: boolean;
+  last_login_at?: string;
+  last_login_ip?: string;
+  created_at: string;
+}
+
+export interface MailDomainItem {
+  id: string;
+  org_id: string;
+  domain_name: string;
+  dkim_selector: string;
+  dkim_rsa_public: string;
+  dkim_ed25519_public: string;
+  mta_sts_mode: "none" | "testing" | "enforce";
+  catchall_address?: string;
+  outbound_limit_hour: number;
+  antispam_enabled: boolean;
+  greylisting_enabled: boolean;
+  arc_enabled: boolean;
+  status: "active" | "suspended";
+  created_at: string;
+}
+
+export interface CosProfile {
+  id: string;
+  org_id: string;
+  name: string;
+  quota_mb: number;
+  max_send_hour: number;
+  max_msg_bytes: number;
+  retention_days: number;
+  imap_enabled: boolean;
+  pop3_enabled: boolean;
+  jmap_enabled: boolean;
+  dav_enabled: boolean;
+  eas_enabled: boolean;
+  sieve_enabled: boolean;
+  smime_enabled: boolean;
+  is_default: boolean;
+}
+
+export interface DistributionListItem {
+  id: string;
+  domain_id: string;
+  address: string;
+  display_name: string;
+  dl_type: "static" | "dynamic";
+  moderation_mode: "open" | "moderated" | "members_only";
+  members_count: number;
+  active: boolean;
+}
+
+export interface QuarantineRecord {
+  qid: string;
+  domain_name: string;
+  sender: string;
+  recipient: string;
+  subject: string;
+  score: number;
+  symbols: string[];
+  status: "quarantined" | "released" | "learned_spam" | "deleted";
+  timestamp_unix: number;
+  preview_text?: string;
+}
+
+export interface TrackingEventRecord {
+  id: string;
+  queue_id: string;
+  rfc_message_id: string;
+  sender: string;
+  recipient: string;
+  stage:
+    | "postfix_in"
+    | "rspamd"
+    | "clamav"
+    | "pmg_rule"
+    | "dovecot_lmtp"
+    | "postfix_out";
+  verdict: "delivered" | "quarantined" | "rejected" | "deferred";
+  detail: string;
+  latency_ms: number;
+  created_at: string;
+}
+
+export interface GatewayRuleItem {
+  id: string;
+  name: string;
+  direction: "inbound" | "outbound" | "all";
+  priority: number;
+  enabled: boolean;
+  action_type:
+    | "accept"
+    | "quarantine"
+    | "block"
+    | "modify_header"
+    | "add_disclaimer"
+    | "bcc";
+  summary: string;
+}
+
+export interface PostfixQueueEntry {
+  queue_id: string;
+  queue_name: string;
+  arrival_time: number;
+  message_size: number;
+  sender: string;
+  recipient: string;
+  delay_reason?: string;
+}
+
+export interface OverviewMetrics {
+  domains_total: number;
+  accounts_total: number;
+  active_sessions: number;
+  queue_depth: number;
+  quarantined_count: number;
+  spam_blocked_24h: number;
+  cpu_percent: number;
+  ram_used_mb: number;
+  ram_total_mb: number;
+  waf_blocked_24h: number;
+  crowdsec_active_bans: number;
+}
+
+export interface SecurityPostureReport {
+  score: number;
+  grade: "A+" | "A" | "B" | "C" | "D";
+  powerdns_version: string;
+  coraza_version: string;
+  dovecot_version: string;
+  postfix_version: string;
+  rspamd_version: string;
+  restic_version: string;
+  checks: Array<{
+    id: string;
+    pillar: string;
+    title: string;
+    passed: boolean;
+    severity: "critical" | "high" | "medium" | "low";
+    detail: string;
+    remediation_tab?: string;
+  }>;
+}
+
+export interface ServiceStatusItem {
+  unit: string;
+  display_name: string;
+  active_state: string;
+  sub_state: string;
+  version: string;
+  port: string;
+  memory_bytes: number;
+}
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  description: string;
+  timestamp: string;
+  read: boolean;
+  type: "security" | "system" | "backup" | "mail";
+}
+
+export interface MailFolderItem {
+  id: string;
+  name: string;
+  role:
+    | "inbox"
+    | "drafts"
+    | "sent"
+    | "junk"
+    | "trash"
+    | "archive"
+    | "shared"
+    | "custom";
+  unread_count: number;
+  total_count: number;
+}
+
+export interface MailThreadSummary {
+  id: string;
+  mailbox_id: string;
+  subject: string;
+  from_name: string;
+  from_email: string;
+  snippet: string;
+  received_at: string;
+  unread: boolean;
+  flagged: boolean;
+  has_attachment: boolean;
+  spf_pass: boolean;
+  dkim_pass: boolean;
+  dmarc_pass: boolean;
+  smime_status?: "none" | "trusted" | "untrusted" | "tampered";
+  shared_state?: "unassigned" | "open" | "waiting" | "resolved" | "closed";
+  assignee_name?: string;
+  body_html: string;
+  body_text: string;
+}
+
+export interface SharedCommentItem {
+  id: string;
+  author_name: string;
+  author_email: string;
+  body: string;
+  mentions: string[];
+  created_at: string;
+}
+
+export interface PresencePeer {
+  account_id: string;
+  display_name: string;
+  activity: "viewing" | "typing";
+}
+
+export interface CalendarEventItem {
+  id: string;
+  calendar_id: string;
+  title: string;
+  location?: string;
+  resource_room?: string;
+  start_iso: string;
+  end_iso: string;
+  rrule?: string;
+  status: "confirmed" | "tentative" | "cancelled";
+}
+
+export interface TaskTodoItem {
+  id: string;
+  title: string;
+  priority: "high" | "medium" | "low";
+  percent_complete: number;
+  status: "needs_action" | "in_process" | "completed";
+  due_at?: string;
+}
+
+export interface ContactRecord {
+  id: string;
+  full_name: string;
+  email: string;
+  organization: string;
+  phone: string;
+  is_gal: boolean;
+}
+
+export interface BriefcaseFileRecord {
+  id: string;
+  filename: string;
+  size_bytes: number;
+  content_type: string;
+  version_num: number;
+  share_url?: string;
+  updated_at: string;
+}
+
+export interface AuditLogEntry {
+  id: number;
+  actor_user_id: string;
+  impersonator_id?: string;
+  action: string;
+  target_resource: string;
+  source_ip: string;
+  entry_hash: string;
+  created_at: string;
+}
+
+export interface BackupSnapshotItem {
+  id: string;
+  short_id: string;
+  target: "local" | "s3" | "sftp";
+  size_bytes: number;
+  verified: boolean;
+  created_at: string;
+}
+
+export interface AccountXRayData {
+  account: MailboxAccount;
+  cos?: CosProfile;
+  aliases: string[];
+  app_passwords_count: number;
+  active_sessions_count: number;
+  recent_ips: string[];
+}

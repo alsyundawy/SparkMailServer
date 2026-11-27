@@ -1,0 +1,133 @@
+/*
+ * api_test.go
+ *
+ * This file is part of SparkMailServer.
+ * Copyright 2025-2026 Harry Dertin Sutisna Alsyundawy <alsyundawy@gmail.com>
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0-or-later).
+ */
+
+package api
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/alsyundawy/SparkMailServer/backend/internal/auth"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/storage/blob"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+)
+
+func TestFullHTTPAPIRBACEndpointsAuditAndWSOrigin(t *testing.T) {
+	ctx := context.Background()
+	tmp := t.TempDir()
+	db, err := store.Open(ctx, filepath.Join(tmp, "api.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	if err := db.MigrateUp(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	fs, _ := blob.NewFSBackend(filepath.Join(tmp, "blobs"))
+	cas, _ := blob.NewContentAddressedStore(db, fs, bytes.Repeat([]byte{0x77}, 32))
+	cfg := config.DefaultConfig()
+	srv := NewServer(cfg, db, nil, cas)
+
+	orgA, _ := srv.Repo.CreateOrganization(ctx, "Org Alpha", "org-a", 10, 100)
+	orgB, _ := srv.Repo.CreateOrganization(ctx, "Org Beta", "org-b", 10, 100)
+	domA, _ := srv.Repo.CreateDomain(ctx, orgA.ID, "a.example.com", "default", "testing")
+	domB, _ := srv.Repo.CreateDomain(ctx, orgB.ID, "b.example.com", "default", "testing")
+	hash, _ := auth.HashPasswordDovecot("AdminSecret#2026")
+	_, gEmail, _ := srv.Repo.CreateAccount(ctx, core.AccountInput{
+		OrgID: orgA.ID, DomainID: domA.ID, LocalPart: "super", DisplayName: "Super", PasswordHash: hash, Role: core.RoleGlobalAdmin,
+	})
+	_, bEmail, _ := srv.Repo.CreateAccount(ctx, core.AccountInput{
+		OrgID: orgB.ID, DomainID: domB.ID, LocalPart: "domb", DisplayName: "DomB", PasswordHash: hash, Role: core.RoleDomainAdmin,
+	})
+
+	handler := srv.Handler()
+
+	// 1. Login Global Admin
+	loginRec := httptest.NewRecorder()
+	loginReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewBufferString(`{"email":"`+gEmail+`","password":"AdminSecret#2026"}`))
+	handler.ServeHTTP(loginRec, loginReq)
+	if loginRec.Code != http.StatusOK {
+		t.Fatalf("expected HTTP 200 login, got %d: %s", loginRec.Code, loginRec.Body.String())
+	}
+	var loginPayload struct {
+		Token string `json:"token"`
+	}
+	_ = json.Unmarshal(loginRec.Body.Bytes(), &loginPayload)
+	if loginPayload.Token == "" {
+		t.Fatalf("missing session token from login response")
+	}
+
+	// 2. Login Domain B Admin & verify Anti-IDOR blocks deleting Domain A
+	loginBRec := httptest.NewRecorder()
+	handler.ServeHTTP(loginBRec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewBufferString(`{"email":"`+bEmail+`","password":"AdminSecret#2026"}`)))
+	var loginBPayload struct {
+		Token string `json:"token"`
+	}
+	_ = json.Unmarshal(loginBRec.Body.Bytes(), &loginBPayload)
+
+	idorReq := httptest.NewRequest(http.MethodDelete, "/api/v1/admin/mail-domains/"+domA.ID, nil)
+	idorReq.Header.Set("Authorization", "Bearer "+loginBPayload.Token)
+	idorRec := httptest.NewRecorder()
+	handler.ServeHTTP(idorRec, idorReq)
+	if idorRec.Code != http.StatusForbidden {
+		t.Fatalf("expected HTTP 403 anti-IDOR block on cross-domain deletion, got %d: %s", idorRec.Code, idorRec.Body.String())
+	}
+
+	// 3. Create COS, Shared Inbox, Briefcase Upload & Audit Chain Verification
+	authedReq := func(method, path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, bytes.NewBufferString(body))
+		req.Header.Set("Authorization", "Bearer "+loginPayload.Token)
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		return rec
+	}
+
+	if rec := authedReq(http.MethodPatch, "/api/user/v1/profile/preferences", `{"locale":"id","theme":"light"}`); rec.Code != http.StatusOK {
+		t.Fatalf("profile preferences update failed: %d %s", rec.Code, rec.Body.String())
+	}
+	if meRec := authedReq(http.MethodGet, "/api/v1/auth/me", ""); meRec.Code != http.StatusOK || !strings.Contains(meRec.Body.String(), `"locale":"id"`) {
+		t.Fatalf("expected locale id persisted in /api/v1/auth/me, got: %d %s", meRec.Code, meRec.Body.String())
+	}
+	if rec := authedReq(http.MethodGet, "/api/v1/overview", ""); rec.Code != http.StatusOK {
+		t.Fatalf("overview failed: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := authedReq(http.MethodPost, "/api/v1/admin/cos", `{"name":"Gold","quota_mb":10240}`); rec.Code != http.StatusCreated {
+		t.Fatalf("COS creation failed: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := authedReq(http.MethodPost, "/api/v1/collab/shared-inboxes", `{"address":"support@a.example.com","display_name":"Support"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("shared inbox creation failed: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := authedReq(http.MethodPost, "/api/v1/dav/briefcase", `{"path":"/hello.txt","content_type":"text/plain","content":"SparkMail"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("briefcase upload failed: %d %s", rec.Code, rec.Body.String())
+	}
+	verifyRec := authedReq(http.MethodGet, "/api/v1/admin/audit-logs/verify", "")
+	if verifyRec.Code != http.StatusOK || !strings.Contains(verifyRec.Body.String(), `"chain_valid":true`) {
+		t.Fatalf("audit verify endpoint failed: %d %s", verifyRec.Code, verifyRec.Body.String())
+	}
+
+	// 4. WebSocket CSWSH Origin Guard (SMS-AUD-08)
+	wsReq := httptest.NewRequest(http.MethodGet, "/ws/presence", nil)
+	wsReq.Host = "mail.example.com"
+	wsReq.Header.Set("Origin", "https://evil-attacker.example")
+	wsReq.Header.Set("Authorization", "Bearer "+loginPayload.Token)
+	wsRec := httptest.NewRecorder()
+	handler.ServeHTTP(wsRec, wsReq)
+	if wsRec.Code != http.StatusForbidden {
+		t.Fatalf("expected HTTP 403 CSWSH Origin rejection, got %d", wsRec.Code)
+	}
+}

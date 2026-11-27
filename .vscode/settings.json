@@ -1,0 +1,43 @@
+{
+  "files.exclude": {
+    "**/.git": true,
+    "**/.svn": true,
+    "**/.hg": true,
+    "**/CVS": true,
+    "**/.DS_Store": true,
+    "**/Thumbs.db": true,
+    "frontend/node_modules": true,
+    "**/node_modules": true,
+    "frontend/dist": true,
+    "dist": true,
+    "backend/gen": true,
+    ".trunk": true,
+    "playwright-report": true,
+    "test-results": true,
+    ".ruff_cache": true,
+    ".mypy_cache": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "backend/gen": true,
+    ".trunk": true,
+    "playwright-report": true,
+    "test-results": true
+  },
+  "files.watcherExclude": {
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/node_modules/**": true,
+    "**/dist/**": true,
+    "backend/gen/**": true,
+    "**/.trunk/**": true,
+    "**/playwright-report/**": true,
+    "**/test-results/**": true
+  },
+  "sonarlint.pathToNodeExecutable": "/usr/local/bin/node",
+  "sonarlint.analysisExcludesStandalone": "**/node_modules/**, **/dist/**, backend/gen/**, **/.trunk/**, **/playwright-report/**, **/test-results/**, **/*.pb.go, **/*.min.js, **/*.min.css",
+  "sonarlint.rules": {},
+  "sonarlint.disableTelemetry": true,
+  "sonarlint.output.showAnalyzerLogs": true
+}

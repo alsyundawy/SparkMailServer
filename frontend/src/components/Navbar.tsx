@@ -1,0 +1,289 @@
+import React, { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  Bell,
+  Languages,
+  LogOut,
+  Mail,
+  Moon,
+  PanelLeft,
+  Search,
+  Shield,
+  Sun,
+} from "lucide-react";
+import type {
+  LocaleCode,
+  MailboxAccount,
+  NotificationItem,
+  OverviewMetrics,
+} from "../types";
+import { apiFetch } from "../lib/api";
+import { safeFixed } from "../lib/format";
+
+interface NavbarProps {
+  account: MailboxAccount | null;
+  workspaceMode: "admin" | "webmail";
+  onSwitchWorkspace?: (mode: "admin" | "webmail") => void;
+  onLogout: () => void;
+  onOpenCommandPalette: () => void;
+  isDark: boolean;
+  onToggleTheme: () => void;
+  isSidebarCollapsed?: boolean;
+  onToggleSidebar?: () => void;
+  notifications?: ReadonlyArray<NotificationItem>;
+  telemetry?: OverviewMetrics | null;
+  canAccessAdmin?: boolean;
+}
+
+const BTN_ICON_CLS =
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary hover:border-accent-primary/50 transition-colors";
+
+export const Navbar: React.FC<Readonly<NavbarProps>> = ({
+  account,
+  workspaceMode,
+  onSwitchWorkspace,
+  onLogout,
+  onOpenCommandPalette,
+  isDark,
+  onToggleTheme,
+  isSidebarCollapsed = false,
+  onToggleSidebar,
+  notifications = [],
+  telemetry = null,
+  canAccessAdmin = true,
+}) => {
+  const { t, i18n } = useTranslation();
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!notifOpen) {
+      return undefined;
+    }
+    const onDocClick = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNotifOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [notifOpen]);
+
+  const toggleLanguage = () => {
+    const nextLang: LocaleCode = i18n.language === "id" ? "en" : "id";
+    void i18n.changeLanguage(nextLang);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("sparkmail_locale", nextLang);
+    }
+    if (account) {
+      void apiFetch("/api/user/v1/profile/preferences", {
+        method: "PATCH",
+        body: JSON.stringify({ locale: nextLang }),
+      }).catch(() => undefined);
+    }
+  };
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+  const cpuText = telemetry
+    ? `CPU ${safeFixed(telemetry.cpu_percent, 1)}%`
+    : "Postfix / Dovecot / JMAP";
+
+  return (
+    <header className="sticky top-0 z-40 w-full border-b border-border-subtle bg-bg-card/90 backdrop-blur-md">
+      <div className="landscape-compact-header flex min-h-14 items-center justify-between gap-2 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:px-5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0 shrink-0">
+          {onToggleSidebar && (
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              aria-label={
+                isSidebarCollapsed ? t("sidebar.expand") : t("sidebar.collapse")
+              }
+              className={BTN_ICON_CLS}
+            >
+              <PanelLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-primary text-white">
+              <Mail className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="hidden sm:flex items-center gap-1.5">
+              <span className="font-bold tracking-tight text-sm text-text-primary whitespace-nowrap">
+                {t("app.brand")}
+              </span>
+              <span className="hidden xl:inline-block rounded bg-accent-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent-text border border-accent-primary/30">
+                v1.0
+              </span>
+            </div>
+          </div>
+
+          {onSwitchWorkspace && canAccessAdmin && (
+            <div className="hidden md:flex items-center rounded-lg border border-border-subtle bg-bg-elevated p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => onSwitchWorkspace("admin")}
+                className={`rounded-md px-2 py-1 font-semibold transition-colors ${
+                  workspaceMode === "admin"
+                    ? "bg-accent-primary text-white"
+                    : "text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                {t("app.mode_admin")}
+              </button>
+              <button
+                type="button"
+                onClick={() => onSwitchWorkspace("webmail")}
+                className={`rounded-md px-2 py-1 font-semibold transition-colors ${
+                  workspaceMode === "webmail"
+                    ? "bg-accent-primary text-white"
+                    : "text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                {t("app.mode_webmail")}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenCommandPalette}
+          className="hidden lg:flex flex-1 min-w-0 max-w-md items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs text-text-secondary hover:border-accent-primary/50 transition-colors"
+        >
+          <span className="flex items-center gap-2 min-w-0 truncate">
+            <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{t("app.command_placeholder")}</span>
+          </span>
+          <kbd className="shrink-0 rounded border border-border-subtle bg-bg-canvas px-1.5 py-0.5 font-mono text-[10px]">
+            Cmd+K
+          </kbd>
+        </button>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            aria-label={t("app.command_placeholder")}
+            className={`${BTN_ICON_CLS} lg:hidden`}
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-status-success/30 bg-status-success/10 px-2.5 py-1 text-[11px] font-mono text-status-success">
+            <span className="h-2 w-2 rounded-full bg-status-success" />
+            <span>{t("app.health_healthy")}</span>
+            <span className="text-text-muted">|</span>
+            <span className="text-text-secondary tabular-nums">{cpuText}</span>
+          </div>
+
+          <div className="relative" ref={notifRef}>
+            <button
+              type="button"
+              onClick={() => setNotifOpen((prev) => !prev)}
+              aria-label={t("common.notifications")}
+              aria-expanded={notifOpen}
+              className={`relative ${BTN_ICON_CLS}`}
+            >
+              <Bell className="h-4 w-4" aria-hidden="true" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-status-danger text-[9px] font-bold text-white">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div className="fixed sm:absolute right-2 sm:right-0 left-2 sm:left-auto mt-2 sm:w-80 rounded-xl border border-border-subtle bg-bg-card p-3 shadow-xl z-50">
+                <div className="flex items-center justify-between pb-2 border-b border-border-subtle text-xs font-bold">
+                  <span className="flex items-center gap-1.5">
+                    <Shield
+                      className="h-3.5 w-3.5 text-accent-text"
+                      aria-hidden="true"
+                    />
+                    {t("common.notifications")}
+                  </span>
+                  <span className="font-mono text-[10px] text-accent-text">
+                    {unreadCount}
+                  </span>
+                </div>
+                <div className="py-2 space-y-2 max-h-[min(16rem,55dvh)] overflow-y-auto overscroll-y-contain">
+                  {notifications.length === 0 ? (
+                    <p className="text-xs text-text-secondary text-center py-4">
+                      {t("common.empty")}
+                    </p>
+                  ) : (
+                    notifications.map((item) => (
+                      <div
+                        key={item.id}
+                        className="rounded-lg border border-border-subtle bg-bg-elevated/60 p-2 text-xs"
+                      >
+                        <div className="font-semibold text-text-primary">
+                          {item.title}
+                        </div>
+                        <p className="text-[11px] text-text-secondary mt-0.5">
+                          {item.description}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleLanguage}
+            title={t("app.switch_language")}
+            aria-label={t("app.switch_language")}
+            className="flex h-9 items-center gap-1 rounded-lg border border-border-subtle bg-bg-elevated px-2 text-xs font-semibold text-text-secondary hover:text-text-primary transition-colors"
+          >
+            <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="uppercase font-mono text-[11px]">
+              {i18n.language}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            title={
+              isDark ? t("app.switch_theme_light") : t("app.switch_theme_dark")
+            }
+            aria-label={
+              isDark ? t("app.switch_theme_light") : t("app.switch_theme_dark")
+            }
+            className={BTN_ICON_CLS}
+          >
+            {isDark ? (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+
+          {account && (
+            <button
+              type="button"
+              onClick={onLogout}
+              title={t("auth.sign_out")}
+              aria-label={t("auth.sign_out")}
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-border-subtle bg-bg-elevated text-text-secondary hover:text-status-danger transition-colors"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+};

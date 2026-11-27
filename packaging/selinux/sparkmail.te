@@ -1,0 +1,13 @@
+module sparkmail 1.0.0;
+
+require {
+  type httpd_t;
+  type postfix_master_t;
+  type dovecot_t;
+  type unreserved_port_t;
+  class tcp_socket { name_connect name_bind };
+  class unix_stream_socket connectto;
+}
+
+# Permit Nginx / Coraza WAF proxy to ActiveSync (2084), Webmail (2083), and Admin (2087) loopback listeners
+allow httpd_t unreserved_port_t:tcp_socket name_connect;

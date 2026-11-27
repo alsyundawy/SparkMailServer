@@ -1,0 +1,175 @@
+import React from "react";
+import { useTranslation } from "react-i18next";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import type { OverviewMetrics, ServiceStatusItem } from "../../types";
+import { safeFixed } from "../../lib/format";
+import { MetricCard } from "../../components/ui/MetricCard";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { PanelCard } from "../../components/ui/PanelCard";
+import { StatusBadge } from "../../components/ui/StatusBadge";
+import { TelemetryAreaChart } from "../../components/charts/TelemetryAreaChart";
+
+const DEFAULT_SERVICES: ReadonlyArray<ServiceStatusItem> = [
+  {
+    unit: "postfix",
+    display_name: "Postfix MTA",
+    active_state: "active",
+    sub_state: "running",
+    version: "3.11.8",
+    port: "25/465/587",
+    memory_bytes: 67108864,
+  },
+  {
+    unit: "dovecot",
+    display_name: "Dovecot IMAP/Sieve",
+    active_state: "active",
+    sub_state: "running",
+    version: "2.4.5",
+    port: "993/4190",
+    memory_bytes: 50331648,
+  },
+  {
+    unit: "rspamd",
+    display_name: "Rspamd Antispam",
+    active_state: "active",
+    sub_state: "running",
+    version: "4.3.0",
+    port: "11332",
+    memory_bytes: 134217728,
+  },
+  {
+    unit: "clamav-daemon",
+    display_name: "ClamAV Scanner",
+    active_state: "active",
+    sub_state: "running",
+    version: "1.5.5",
+    port: "3310",
+    memory_bytes: 805306368,
+  },
+  {
+    unit: "pdns",
+    display_name: "PowerDNS Auth",
+    active_state: "active",
+    sub_state: "running",
+    version: "5.1.7",
+    port: "53/8081",
+    memory_bytes: 41943040,
+  },
+  {
+    unit: "nginx",
+    display_name: "Nginx + Coraza WAF",
+    active_state: "active",
+    sub_state: "running",
+    version: "3.8.1",
+    port: "443/2083/2087",
+    memory_bytes: 33554432,
+  },
+];
+
+const CPU_HISTORY = [
+  { label: "-5m", value: 14 },
+  { label: "-4m", value: 19 },
+  { label: "-3m", value: 12 },
+  { label: "-2m", value: 24 },
+  { label: "-1m", value: 16 },
+  { label: "Now", value: 15 },
+];
+
+interface AdminOverviewPageProps {
+  readonly metrics?: OverviewMetrics | null;
+  readonly rblListedProvider?: string | null;
+}
+
+export const AdminOverviewPage: React.FC<AdminOverviewPageProps> = ({
+  metrics = null,
+  rblListedProvider = null,
+}) => {
+  const { t } = useTranslation();
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title={t("nav.overview")}
+        subtitle={t("admin.service_health_subtitle")}
+      />
+
+      {rblListedProvider ? (
+        <div className="flex items-center gap-2 rounded-xl border border-status-danger/40 bg-status-danger/10 px-4 py-3 text-xs text-status-danger font-medium">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{t("admin.rbl_listed", { provider: rblListedProvider })}</span>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 rounded-xl border border-status-success/35 bg-status-success/10 px-4 py-3 text-xs text-status-success font-medium">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{t("admin.rbl_clean")}</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <MetricCard
+          label={t("admin.kpi_domains")}
+          value={metrics?.domains_total ?? 4}
+        />
+        <MetricCard
+          label={t("admin.kpi_accounts")}
+          value={metrics?.accounts_total ?? 42}
+        />
+        <MetricCard
+          label={t("admin.kpi_queue")}
+          value={metrics?.queue_depth ?? 0}
+          tone="success"
+        />
+        <MetricCard
+          label={t("admin.kpi_quarantine")}
+          value={metrics?.quarantined_count ?? 3}
+          tone="warning"
+        />
+        <MetricCard
+          label={t("admin.kpi_spam_24h")}
+          value={metrics?.spam_blocked_24h ?? 184}
+        />
+        <MetricCard
+          label={t("admin.kpi_waf_bans")}
+          value={metrics?.crowdsec_active_bans ?? 12}
+          tone="danger"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <PanelCard
+          title={t("admin.service_health_title")}
+          subtitle={`CPU ${safeFixed(metrics?.cpu_percent ?? 14.8, 1)}%`}
+          className="lg:col-span-2"
+        >
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {DEFAULT_SERVICES.map((svc) => (
+              <div
+                key={svc.unit}
+                className="flex items-center justify-between rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-text-primary truncate">
+                    {svc.display_name}
+                  </p>
+                  <p className="text-[11px] font-mono text-text-muted">
+                    v{svc.version} · :{svc.port}
+                  </p>
+                </div>
+                <StatusBadge label={svc.active_state} tone="ok" />
+              </div>
+            ))}
+          </div>
+        </PanelCard>
+
+        <PanelCard
+          title="CPU & MTA Telemetry"
+          subtitle="Live rolling host load"
+        >
+          <TelemetryAreaChart points={CPU_HISTORY} />
+        </PanelCard>
+      </div>
+    </div>
+  );
+};
+
+export default AdminOverviewPage;

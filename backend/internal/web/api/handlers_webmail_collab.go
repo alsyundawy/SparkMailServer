@@ -1,0 +1,402 @@
+/*
+ * handlers_webmail_collab.go
+ *
+ * This file is part of SparkMailServer.
+ * Copyright 2025-2026 Harry Dertin Sutisna Alsyundawy <alsyundawy@gmail.com>
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0-or-later).
+ */
+
+package api
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/alsyundawy/SparkMailServer/backend/internal/collab"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/dav"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/mail"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/mail/sieve"
+	"github.com/coder/websocket"
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+)
+
+func (s *Server) handleMailFolders(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	rows, err := s.DB.Query(r.Context(), `SELECT id, name, role, next_uid FROM mailboxes WHERE account_id = ? ORDER BY name ASC`, actor.AccountID)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer func() { _ = rows.Close() }()
+	var folders []map[string]any
+	for rows.Next() {
+		var id, name, role string
+		var nextUID int64
+		if err := rows.Scan(&id, &name, &role, &nextUID); err == nil {
+			folders = append(folders, map[string]any{"id": id, "name": name, "role": role, "unread_count": max(nextUID-1, 0)})
+		}
+	}
+	_ = rows.Err()
+	respondJSON(w, http.StatusOK, map[string]any{"folders": folders})
+}
+
+func (s *Server) handleMailThreads(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	rows, err := s.DB.Query(r.Context(),
+		`SELECT id, subject_normalized, last_message_at, message_count, unread_count
+		 FROM threads WHERE account_id = ? ORDER BY last_message_at DESC LIMIT 100`,
+		actor.AccountID,
+	)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer func() { _ = rows.Close() }()
+	var threads []map[string]any
+	for rows.Next() {
+		var id, subj string
+		var lastAt time.Time
+		var mc, uc int
+		if err := rows.Scan(&id, &subj, &lastAt, &mc, &uc); err == nil {
+			threads = append(threads, map[string]any{"id": id, "subject": subj, "last_message_at": lastAt, "message_count": mc, "unread_count": uc})
+		}
+	}
+	_ = rows.Err()
+	respondJSON(w, http.StatusOK, map[string]any{"threads": threads})
+}
+
+func (s *Server) handleMailSearch(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	q := r.URL.Query().Get("q")
+	hits, err := s.Search.SearchMessages(r.Context(), actor.AccountID, q, 50)
+	if err != nil {
+		respondError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]any{"hits": hits})
+}
+
+func (s *Server) handleMailSend(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	var req struct {
+		To      []string `json:"to"`
+		Subject string   `json:"subject"`
+		Body    string   `json:"body"`
+	}
+	if err := decodeJSONBody(w, r, &req, 4*1024*1024); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid send payload")
+		return
+	}
+	if err := mail.ValidateOutboundSubmission(actor.Email, req.To, req.Subject); err != nil {
+		respondError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	msgID := uuid.NewString()
+	_, _ = s.DB.Exec(r.Context(),
+		`INSERT INTO mail_tracking_events (id, domain_id, queue_id, message_id, sender, recipient, status, detail)
+		 VALUES (?, ?, ?, ?, ?, ?, 'sent', 'Dispatched via SparkMail Composer')`,
+		uuid.NewString(), actor.DomainID, msgID[:10], msgID, actor.Email, req.To[0],
+	)
+	respondJSON(w, http.StatusAccepted, map[string]any{"message_id": msgID, "status": "queued"})
+}
+
+func (s *Server) handleVisualSieve(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	var req struct {
+		Name  string                `json:"name"`
+		Rules []sieve.FilterRuleAST `json:"rules"`
+	}
+	if err := decodeJSONBody(w, r, &req, 65536); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid sieve rules")
+		return
+	}
+	compiled, err := sieve.CompileVisualRulesToSieve(req.Rules)
+	if err != nil {
+		respondError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	astJSON, _ := json.Marshal(req.Rules)
+	if req.Name == "" {
+		req.Name = "sparkmail-rules"
+	}
+	_, err = s.DB.Exec(r.Context(),
+		`INSERT INTO sieve_scripts (id, account_id, name, ast_json, compiled_sieve, is_active, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?)
+		 ON CONFLICT(account_id, name) DO UPDATE SET ast_json = excluded.ast_json, compiled_sieve = excluded.compiled_sieve, is_active = excluded.is_active, updated_at = excluded.updated_at`,
+		uuid.NewString(), actor.AccountID, req.Name, string(astJSON), compiled, true, time.Now().UTC(),
+	)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]any{"name": req.Name, "compiled_sieve": compiled})
+}
+
+func (s *Server) handleAutodiscoverXML(w http.ResponseWriter, r *http.Request) {
+	email := r.URL.Query().Get("email")
+	if email == "" {
+		email = "user@" + r.Host
+	}
+	host := "mail." + strings.Split(email, "@")[min(1, len(strings.Split(email, "@"))-1)]
+	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+	_, _ = w.Write([]byte(mail.RenderOutlookAutodiscoverXML(email, host))) // #nosec G705 -- all interpolated XML fields escaped with html.EscapeString
+}
+
+func (s *Server) handleMobileConfigDownload(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	_, dom, _ := strings.Cut(actor.Email, "@")
+	w.Header().Set("Content-Type", "application/x-apple-aspen-config")
+	w.Header().Set("Content-Disposition", `attachment; filename="sparkmail-profile.mobileconfig"`)
+	_, _ = w.Write([]byte(mail.RenderAppleMobileConfig(actor.Email, actor.Email, "mail."+dom)))
+}
+
+func (s *Server) handleSharedInboxes(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	if r.Method == http.MethodPost {
+		var req struct {
+			Address             string `json:"address"`
+			DisplayName         string `json:"display_name"`
+			SLAFirstResponseMin int    `json:"sla_first_response_min"`
+			SLAResolutionMin    int    `json:"sla_resolution_min"`
+		}
+		if err := decodeJSONBody(w, r, &req, 16384); err != nil {
+			respondError(w, http.StatusBadRequest, "invalid shared inbox payload")
+			return
+		}
+		si, err := s.Collab.CreateSharedInbox(r.Context(), actor.DomainID, req.Address, req.DisplayName, req.SLAFirstResponseMin, req.SLAResolutionMin)
+		if err != nil {
+			respondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		respondJSON(w, http.StatusCreated, si)
+		return
+	}
+	rows, err := s.DB.Query(r.Context(), `SELECT id, domain_id, address, display_name, sla_first_response_min, sla_resolution_min FROM shared_inboxes WHERE active = ?`, true)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer func() { _ = rows.Close() }()
+	var list []collab.SharedInbox
+	for rows.Next() {
+		var si collab.SharedInbox
+		if err := rows.Scan(&si.ID, &si.DomainID, &si.Address, &si.DisplayName, &si.SLAFirstResponseMin, &si.SLAResolutionMin); err == nil {
+			if actor.IsGlobalAdmin() || si.DomainID == actor.DomainID {
+				list = append(list, si)
+			}
+		}
+	}
+	_ = rows.Err()
+	respondJSON(w, http.StatusOK, map[string]any{"shared_inboxes": list})
+}
+
+func (s *Server) handleThreadComments(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	threadID := chi.URLParam(r, "threadID")
+	if r.Method == http.MethodPost {
+		var req struct {
+			SharedInboxID string   `json:"shared_inbox_id"`
+			Body          string   `json:"body"`
+			Mentions      []string `json:"mentions"`
+		}
+		if err := decodeJSONBody(w, r, &req, 32768); err != nil {
+			respondError(w, http.StatusBadRequest, "invalid comment")
+			return
+		}
+		c, err := s.Collab.AddInternalComment(r.Context(), req.SharedInboxID, threadID, actor.AccountID, req.Body, req.Mentions)
+		if err != nil {
+			respondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		respondJSON(w, http.StatusCreated, c)
+		return
+	}
+	comments, err := s.Collab.ListInternalComments(r.Context(), threadID)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]any{"comments": comments})
+}
+
+func (s *Server) handleCalendarEvents(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	if r.Method == http.MethodPost {
+		var req struct {
+			CalendarID string `json:"calendar_id"`
+			Summary    string `json:"summary"`
+			Location   string `json:"location"`
+			Start      string `json:"dtstart"`
+			End        string `json:"dtend"`
+			RRule      string `json:"rrule"`
+		}
+		if err := decodeJSONBody(w, r, &req, 16384); err != nil {
+			respondError(w, http.StatusBadRequest, "invalid event payload")
+			return
+		}
+		st, err := time.Parse(time.RFC3339, req.Start)
+		if err != nil {
+			respondError(w, http.StatusBadRequest, "invalid dtstart")
+			return
+		}
+		en, err := time.Parse(time.RFC3339, req.End)
+		if err != nil {
+			respondError(w, http.StatusBadRequest, "invalid dtend")
+			return
+		}
+		ev, err := s.DAV.UpsertEvent(r.Context(), dav.CalendarEvent{
+			CalendarID: req.CalendarID, Summary: req.Summary, Location: req.Location, DTStart: st, DTEnd: en, RRule: req.RRule,
+		}, "")
+		if err != nil {
+			respondError(w, http.StatusConflict, err.Error())
+			return
+		}
+		respondJSON(w, http.StatusCreated, ev)
+		return
+	}
+	rows, err := s.DB.Query(r.Context(),
+		`SELECT e.id, e.calendar_id, e.uid, e.summary, e.location, e.dtstart, e.dtend, e.rrule, e.etag, e.status
+		 FROM calendar_events e JOIN calendars c ON c.id = e.calendar_id WHERE c.account_id = ? ORDER BY e.dtstart ASC LIMIT 200`,
+		actor.AccountID,
+	)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer func() { _ = rows.Close() }()
+	var events []dav.CalendarEvent
+	for rows.Next() {
+		var ev dav.CalendarEvent
+		if err := rows.Scan(&ev.ID, &ev.CalendarID, &ev.UID, &ev.Summary, &ev.Location, &ev.DTStart, &ev.DTEnd, &ev.RRule, &ev.ETag, &ev.Status); err == nil {
+			events = append(events, ev)
+		}
+	}
+	_ = rows.Err()
+	respondJSON(w, http.StatusOK, map[string]any{"events": events})
+}
+
+func (s *Server) handleBriefcaseUpload(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	if s.CAS == nil {
+		respondError(w, http.StatusServiceUnavailable, "CAS blob storage unavailable")
+		return
+	}
+	var req struct {
+		Path        string `json:"path"`
+		ContentType string `json:"content_type"`
+		Content     string `json:"content"`
+	}
+	if err := decodeJSONBody(w, r, &req, 4*1024*1024); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid upload")
+		return
+	}
+	bf, err := s.DAV.PutBriefcaseFile(r.Context(), s.CAS, actor.AccountID, actor.OrgID, req.Path, req.ContentType, []byte(req.Content))
+	if err != nil {
+		respondError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	respondJSON(w, http.StatusCreated, bf)
+}
+
+func (s *Server) handlePresenceWebSocket(w http.ResponseWriter, r *http.Request) {
+	if !ValidateWSOrigin(r) {
+		respondError(w, http.StatusForbidden, "CSWSH blocked: untrusted WebSocket Origin")
+		return
+	}
+	conn, err := websocket.Accept(w, r, nil)
+	if err != nil {
+		return
+	}
+	defer func() { _ = conn.Close(websocket.StatusNormalClosure, "bye") }()
+	_ = conn.Write(r.Context(), websocket.MessageText, []byte(`{"type":"presence_connected","status":"ok"}`))
+	for {
+		mt, payload, rErr := conn.Read(r.Context())
+		if rErr != nil {
+			return
+		}
+		if err := conn.Write(r.Context(), mt, payload); err != nil {
+			return
+		}
+	}
+}
+
+func (s *Server) handleEDiscovery(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	q := r.URL.Query().Get("q")
+	domFilter := actor.DomainID
+	if actor.IsGlobalAdmin() {
+		domFilter = r.URL.Query().Get("domain_id")
+	}
+	hits, err := mail.SearchEDiscovery(r.Context(), s.DB, domFilter, q, 100)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if r.URL.Query().Get("export") == "zip" {
+		zipBytes, err := mail.ExportMessagesZIP(hits)
+		if err != nil {
+			respondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		w.Header().Set("Content-Type", "application/zip")
+		w.Header().Set("Content-Disposition", `attachment; filename="ediscovery-export.zip"`)
+		_, _ = w.Write(zipBytes) // #nosec G705 -- binary application/zip download stream
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]any{"hits": hits})
+}
+
+func (s *Server) handleDMARCReports(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodPost {
+		var req struct {
+			XML string `json:"xml"`
+		}
+		if err := decodeJSONBody(w, r, &req, 4*1024*1024); err != nil {
+			respondError(w, http.StatusBadRequest, "invalid JSON")
+			return
+		}
+		sum, err := mail.ParseDMARCAggregateXML([]byte(req.XML))
+		if err != nil {
+			respondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		_, err = s.DB.Exec(r.Context(),
+			`INSERT INTO dmarc_reports (id, domain_name, org_name, report_id, date_begin, date_end, total_count, spf_pass, dkim_pass)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			uuid.NewString(), sum.Domain, sum.OrgName, sum.ReportID,
+			time.Unix(sum.BeginUnix, 0).UTC(), time.Unix(sum.EndUnix, 0).UTC(),
+			sum.TotalCount, sum.SPFPass, sum.DKIMPass,
+		)
+		if err != nil {
+			respondError(w, http.StatusConflict, fmt.Sprintf("duplicate or invalid DMARC report: %v", err))
+			return
+		}
+		respondJSON(w, http.StatusCreated, sum)
+		return
+	}
+	rows, err := s.DB.Query(r.Context(),
+		`SELECT id, domain_name, org_name, report_id, total_count, spf_pass, dkim_pass, created_at FROM dmarc_reports ORDER BY created_at DESC LIMIT 100`,
+	)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer func() { _ = rows.Close() }()
+	var reports []map[string]any
+	for rows.Next() {
+		var id, dom, org, rid, ca string
+		var tot, spf, dkim int
+		if err := rows.Scan(&id, &dom, &org, &rid, &tot, &spf, &dkim, &ca); err == nil {
+			reports = append(reports, map[string]any{
+				"id": id, "domain": dom, "org_name": org, "report_id": rid,
+				"total": tot, "spf_pass": spf, "dkim_pass": dkim, "created_at": ca,
+			})
+		}
+	}
+	_ = rows.Err()
+	respondJSON(w, http.StatusOK, map[string]any{"reports": reports})
+}

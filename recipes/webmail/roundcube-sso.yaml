@@ -1,0 +1,8 @@
+# Optional Secondary Legacy Webmail Recipe (Roundcube Short-Lived Token SSO - SMS-AUD-08)
+recipe: roundcube-sso
+deprecated_static_hmac: false
+auth_mode: one_time_csprng_token
+token_ttl_seconds: 60
+dovecot_imap_host: 127.0.0.1
+dovecot_imap_port: 993
+tls_verify: true

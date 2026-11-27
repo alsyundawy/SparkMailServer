@@ -1,0 +1,24 @@
+[Unit]
+Description=SparkMailServer Unprivileged Control Plane, Webmail, JMAP & DAV Server
+After=network-online.target sparkmail-agent.service
+Requires=sparkmail-agent.service
+
+[Service]
+Type=simple
+User=sparkmail
+Group=sparkmail
+ExecStart=/usr/local/bin/sparkmail-web -config /etc/sparkmail/sparkmail.yaml
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/sparkmail /var/sparkmail/blobs /var/sparkmail/tmp /run/sparkmail
+CapabilityBoundingSet=
+AmbientCapabilities=
+LockPersonality=true
+RestrictRealtime=true
+
+[Install]
+WantedBy=multi-user.target

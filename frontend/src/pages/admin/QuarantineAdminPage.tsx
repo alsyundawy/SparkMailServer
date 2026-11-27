@@ -1,0 +1,127 @@
+import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ShieldCheck } from "lucide-react";
+import type { QuarantineRecord } from "../../types";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { PanelCard } from "../../components/ui/PanelCard";
+import { StatusBadge } from "../../components/ui/StatusBadge";
+import { Modal } from "../../components/ui/Modal";
+import { DataTable, type DataColumn } from "../../components/ui/DataTable";
+
+const INITIAL_Q: QuarantineRecord[] = [
+  {
+    qid: "Q-98412A",
+    domain_name: "sparkmail.example.com",
+    sender: "promo@bulk-sender.example",
+    recipient: "alice@sparkmail.example.com",
+    subject: "Urgent Account Verification",
+    score: 11.4,
+    symbols: ["SPF_FAIL", "BAYES_SPAM", "URI_PHISH"],
+    status: "quarantined",
+    timestamp_unix: 1732700000,
+  },
+];
+
+export const QuarantineAdminPage: React.FC = () => {
+  const { t } = useTranslation();
+  const [items, setItems] = useState(INITIAL_Q);
+  const [confirmQID, setConfirmQID] = useState<string | null>(null);
+
+  const releaseConfirmed = () => {
+    if (!confirmQID) return;
+    setItems((prev) =>
+      prev.map((it) =>
+        it.qid === confirmQID ? { ...it, status: "released" } : it,
+      ),
+    );
+    setConfirmQID(null);
+  };
+
+  const cols: ReadonlyArray<DataColumn<QuarantineRecord>> = [
+    {
+      key: "qid",
+      header: "QID",
+      render: (r) => <span className="font-mono text-xs">{r.qid}</span>,
+    },
+    {
+      key: "sender",
+      header: "Sender",
+      render: (r) => <span className="text-xs">{r.sender}</span>,
+    },
+    {
+      key: "subject",
+      header: "Subject",
+      render: (r) => <span>{r.subject}</span>,
+    },
+    {
+      key: "score",
+      header: "Score",
+      render: (r) => <StatusBadge label={String(r.score)} tone="error" />,
+    },
+    {
+      key: "status",
+      header: t("common.status"),
+      render: (r) => (
+        <StatusBadge
+          label={r.status}
+          tone={r.status === "released" ? "ok" : "warn"}
+        />
+      ),
+    },
+    {
+      key: "action",
+      header: t("common.actions"),
+      render: (r) => (
+        <button
+          type="button"
+          onClick={() => setConfirmQID(r.qid)}
+          className="rounded-md border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary"
+        >
+          {t("admin.release_action")}
+        </button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title={t("nav.quarantine")}
+        subtitle="Rspamd 4.3 Quarantine Inspector with Loop-Free 127.0.0.1:10025 Release"
+      />
+      <PanelCard
+        title="Held Quarantine Queue"
+        icon={<ShieldCheck className="h-4 w-4 text-accent-primary" />}
+      >
+        <DataTable rows={items} columns={cols} getRowId={(r) => r.qid} />
+      </PanelCard>
+      <Modal
+        open={confirmQID !== null}
+        title={t("admin.release_confirm_title")}
+        onClose={() => setConfirmQID(null)}
+      >
+        <p className="text-xs text-text-secondary">
+          {t("admin.release_confirm_desc", { qid: confirmQID ?? "" })}
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setConfirmQID(null)}
+            className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs"
+          >
+            {t("common.cancel")}
+          </button>
+          <button
+            type="button"
+            onClick={releaseConfirmed}
+            className="rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white"
+          >
+            {t("admin.release_action")}
+          </button>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+export default QuarantineAdminPage;

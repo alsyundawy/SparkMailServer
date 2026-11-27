@@ -1,0 +1,9 @@
+# Loop-free Postfix master.cf Quarantine Release Injection Service (SMS-AUD-05 & SMS-AUD-06)
+127.0.0.1:10025 inet n  -       y       -       -       smtpd
+  -o syslog_name=postfix/quarantine-release
+  -o smtpd_client_restrictions=permit_mynetworks,reject
+  -o smtpd_recipient_restrictions=permit_mynetworks,reject
+  -o mynetworks=127.0.0.0/8,[::1]/128
+  -o smtpd_milters=
+  -o non_smtpd_milters=
+  -o receive_override_options=no_milters,no_header_body_checks

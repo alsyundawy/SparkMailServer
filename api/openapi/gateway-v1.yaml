@@ -1,0 +1,95 @@
+openapi: 3.1.0
+info:
+  title: SparkMailServer PMG Gateway, Quarantine & Tracking API
+  version: 1.0.0
+  description: >
+    Proxmox Mail Gateway 9.x parity API for Who/What/When/Action policy objects,
+    dry-run rule simulation, edge relay transport maps, quarantine release (POST-confirmed),
+    multi-level throttling, correlated Queue-ID tracking center, and mTLS HA cluster sync.
+servers:
+  - url: https://mail.example.com:2087/api/gateway/v1
+security:
+  - sessionCookie: []
+    csrfHeader: []
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: sparkmail_session
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  schemas:
+    GatewayRule:
+      type: object
+      required: [id, name, direction, priority, enabled, action_type]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        direction: { type: string, enum: [inbound, outbound, all] }
+        priority: { type: integer }
+        enabled: { type: boolean }
+        who_object_ids:
+          type: array
+          maxItems: 500
+          items: { type: string }
+        what_object_ids:
+          type: array
+          maxItems: 500
+          items: { type: string }
+        when_object_ids:
+          type: array
+          maxItems: 500
+          items: { type: string }
+        action_type:
+          type: string
+          enum: [accept, quarantine, block, modify_header, add_disclaimer, bcc]
+paths:
+  /rules:
+    get:
+      summary: List PMG Who/What/When/Action gateway rules ordered by priority
+      responses:
+        "200":
+          description: Rules list
+    post:
+      summary: Create gateway policy rule
+      responses:
+        "201":
+          description: Rule created
+  /rules/simulate:
+    post:
+      summary: Dry-run simulate rule engine against sample envelope and MIME headers
+      responses:
+        "200":
+          description: Evaluation trace and matched action
+  /quarantine:
+    get:
+      summary: List quarantined messages with Rspamd scores and symbol tags
+      responses:
+        "200":
+          description: Quarantine list
+  /quarantine/{qid}/release:
+    post:
+      summary: Confirm POST release via loop-free non-milter loopback delivery + optional ham learn
+      parameters:
+        - name: qid
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Released cleanly once
+  /tracking:
+    get:
+      summary: Query correlated Queue-ID / Message-ID delivery timeline (< 200ms)
+      responses:
+        "200":
+          description: Timeline events
+  /cluster/sync:
+    post:
+      summary: Synchronize gateway rules, transport maps, and policy lists over mTLS
+      responses:
+        "200":
+          description: Cluster epoch synchronized

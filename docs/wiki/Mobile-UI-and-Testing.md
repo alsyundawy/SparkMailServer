@@ -1,0 +1,17 @@
+# Mobile UI, Accessibility & Cross-Browser Testing
+
+## Theme & Contrast System (`tokens.css`)
+
+- **OLED Dark Mode (`.dark`, default):** `#09090b` canvas, `#121215` cards, `#141418` modal surfaces, `#2563eb` accessible button accent, `#fafafa` primary text.
+- **WCAG AAA Light Mode (`:root`):** `#f8fafc` canvas, `#ffffff` cards/surfaces, `#0f172a` primary text, `#15803d`/`#b45309`/`#0369a1`/`#b91c1c` semantic `--status-*` tokens replacing low-contrast pastel text utilities across all `29` route views.
+
+## Xiaomi Redmi / POCO, HyperOS / MIUI & Responsive Guarantees
+
+1. **Dynamic Viewport Cascade:** `min-height: 100vh; min-height: 100svh; min-height: 100dvh;` alongside `max-h-[90vh] max-h-[90dvh]` on modals prevents MIUI/HyperOS dynamic browser chrome from clipping dialogs and footers.
+2. **Safe-Area Clearance & Landscape Media Rules:** `viewport-fit=cover, interactive-widget=resizes-content`, `env(safe-area-inset-*)` horizontal/bottom/top insets in `Navbar`, `Sidebar`, `Modal`, and `body`, plus `@media screen and (max-height: 500px) and (orientation: landscape)` compaction for `800x360` and `851x393` POCO/Redmi landscape modes.
+3. **Zero Heading/Label Truncation Bugs:** `PageHeader` and `PanelCard` headings use `break-words` instead of `truncate`, keeping titles legible on `320px–393px` viewports and scaled system fonts (`-webkit-text-size-adjust: 100%`).
+4. **Full EN/ID Locale Parity:** Automated key checks via `scripts/check_i18n_parity.py` (`153` keys matched) and Vitest `NAV_ITEMS` resolution assertions (`Shell.test.tsx`).
+
+## Multi-Browser Playwright Matrix
+
+`playwright.config.ts` and `tests/e2e/responsive.spec.ts` validate `21` specs per browser engine across `Chromium`, `Firefox`, and `WebKit` covering `320x568`, Xiaomi Redmi (`360x800`), iPhone (`375x812`, `390x844`), Xiaomi POCO (`393x851`, landscape `851x393`), Samsung Galaxy (`412x915`), Phablet (`480x854`), Tablet (`600x960`, `768x1024`, `834x1194`, `1024x768`), VGA (`640x480`), Mobile Landscape (`800x360`), Laptop/Desktop (`1280x800`–`1920x1080`), 2K QHD (`2560x1440`), and 4K UHD (`3840x2160`).
