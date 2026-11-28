@@ -10,6 +10,7 @@ package drivers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -159,7 +160,10 @@ func resolveBackupBaseDir(override string) string {
 func createPreWriteBackup(target, rootDir, serviceBackupDir string) (backupPath string, prevBytes []byte, hadPrev bool, err error) {
 	prevBytes, readErr := os.ReadFile(filepath.Clean(target)) // #nosec G304 -- bounded target path
 	if readErr != nil {
-		return "", nil, false, nil
+		if errors.Is(readErr, os.ErrNotExist) {
+			return "", nil, false, nil
+		}
+		return "", nil, false, fmt.Errorf("failed reading existing config for backup: %w", readErr)
 	}
 	ts := time.Now().UTC().Format("20060102T150405Z")
 	relSafe := strings.ReplaceAll(strings.TrimPrefix(target, rootDir), string(filepath.Separator), "_")

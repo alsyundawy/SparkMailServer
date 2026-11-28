@@ -12,7 +12,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
+	"errors"
 	"strconv"
 	"time"
 )
@@ -28,11 +28,11 @@ func SignClusterPayload(sharedSecret []byte, timestampUnix int64, body []byte) s
 // VerifyClusterPayload validates HMAC-SHA256 cluster sync packets within a tight ±60s replay window.
 func VerifyClusterPayload(sharedSecret []byte, timestampUnix int64, body []byte, sigHex string, now time.Time) error {
 	if len(sharedSecret) < 16 {
-		return fmt.Errorf("cluster shared secret too weak")
+		return errors.New("cluster shared secret too weak")
 	}
 	diff := now.UTC().Unix() - timestampUnix
 	if diff < -60 || diff > 60 {
-		return fmt.Errorf("cluster sync timestamp outside replay window")
+		return errors.New("cluster sync timestamp outside replay window")
 	}
 	expected, err := hex.DecodeString(SignClusterPayload(sharedSecret, timestampUnix, body))
 	if err != nil {
@@ -40,10 +40,10 @@ func VerifyClusterPayload(sharedSecret []byte, timestampUnix int64, body []byte,
 	}
 	actual, err := hex.DecodeString(sigHex)
 	if err != nil {
-		return fmt.Errorf("invalid signature hex")
+		return errors.New("invalid signature hex")
 	}
 	if !hmac.Equal(expected, actual) {
-		return fmt.Errorf("security violation: cluster HMAC mismatch")
+		return errors.New("security violation: cluster HMAC mismatch")
 	}
 	return nil
 }

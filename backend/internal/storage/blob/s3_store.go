@@ -14,6 +14,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -37,7 +38,7 @@ type S3Backend struct {
 
 func NewS3Backend(cfg S3Config) (*S3Backend, error) {
 	if strings.TrimSpace(cfg.Endpoint) == "" || strings.TrimSpace(cfg.Bucket) == "" {
-		return nil, fmt.Errorf("S3 endpoint and bucket are required")
+		return nil, errors.New("S3 endpoint and bucket are required")
 	}
 	if cfg.Region == "" {
 		cfg.Region = "us-east-1"

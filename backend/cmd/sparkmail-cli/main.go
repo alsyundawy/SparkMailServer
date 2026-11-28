@@ -13,6 +13,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -38,7 +39,7 @@ func generateBootstrapPassword() (string, error) {
 
 func runBootstrapAdminCLI(ctx context.Context, repo *core.Repo, args []string, stdout io.Writer) error {
 	if len(args) < 3 {
-		return fmt.Errorf("usage: prov bootstrap-admin <org_name> <domain> <admin_email> [password]")
+		return errors.New("usage: prov bootstrap-admin <org_name> <domain> <admin_email> [password]")
 	}
 	orgName, domName, adminEmail := args[0], args[1], args[2]
 	generated := false
@@ -170,14 +171,14 @@ func syncRepoMapsToHost(ctx context.Context, repo *core.Repo, paths drivers.Mail
 
 func runProvCLI(ctx context.Context, repo *core.Repo, args []string, stdout io.Writer) error {
 	if len(args) < 1 {
-		return fmt.Errorf("usage: prov <bootstrap-admin|domain|sync-mail-maps>")
+		return errors.New("usage: prov <bootstrap-admin|domain|sync-mail-maps>")
 	}
 	switch args[0] {
 	case "bootstrap-admin":
 		return runBootstrapAdminCLI(ctx, repo, args[1:], stdout)
 	case "domain":
 		if len(args) < 3 {
-			return fmt.Errorf("usage: prov domain <org_id> <domain_name>")
+			return errors.New("usage: prov domain <org_id> <domain_name>")
 		}
 		dom, err := repo.CreateDomain(ctx, args[1], args[2], "default", "testing")
 		if err != nil {
@@ -229,7 +230,7 @@ func resolveServiceUnitArg(name string) (string, error) {
 
 func runCtlCLI(args []string, stdout io.Writer) error {
 	if len(args) < 1 {
-		return fmt.Errorf("usage: ctl <status|start|stop|restart|reload> [service|all]")
+		return errors.New("usage: ctl <status|start|stop|restart|reload> [service|all]")
 	}
 	act := strings.ToLower(strings.TrimSpace(args[0]))
 	switch act {

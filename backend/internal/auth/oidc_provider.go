@@ -11,7 +11,7 @@ package auth
 import (
 	"crypto/sha256"
 	"encoding/base64"
-	"fmt"
+	"errors"
 	"net/url"
 	"strings"
 )
@@ -27,7 +27,7 @@ type OIDCConfig struct {
 func StartOIDCPKCEFlow(cfg OIDCConfig, authEndpoint string) (authURL string, state string, verifier string, nonce string, err error) {
 	parsed, err := url.Parse(strings.TrimSpace(authEndpoint))
 	if err != nil || parsed.Scheme != "https" || parsed.Hostname() == "" {
-		return "", "", "", "", fmt.Errorf("security violation: OIDC endpoint must use HTTPS")
+		return "", "", "", "", errors.New("security violation: OIDC endpoint must use HTTPS")
 	}
 	state, err = generateOpaqueToken(24)
 	if err != nil {

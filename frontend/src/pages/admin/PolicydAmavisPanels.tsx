@@ -232,11 +232,21 @@ export const PolicydAmavisPanels: React.FC<PolicydAmavisPanelsProps> = ({
   const handleLearnBayes = async (action: "learn_spam" | "learn_ham") => {
     const qid = bayesQid.trim();
     if (!qid) return;
+    setErrMsg(null);
     if (apiEnabled) {
-      await apiFetch(ANTISPAM_ANALYTICS_ENDPOINT, {
-        method: "POST",
-        body: JSON.stringify({ action, qid }),
-      });
+      try {
+        await apiFetch(ANTISPAM_ANALYTICS_ENDPOINT, {
+          method: "POST",
+          body: JSON.stringify({ action, qid }),
+        });
+      } catch (err) {
+        setErrMsg(
+          err instanceof APIError
+            ? err.message
+            : "Failed training Rspamd Bayes",
+        );
+        return;
+      }
     }
     setNotice(
       `Trained Rspamd Bayes ${action === "learn_spam" ? "Spam" : "Ham"} on QID ${qid}.`,
@@ -707,7 +717,7 @@ export const PolicydAmavisPanels: React.FC<PolicydAmavisPanelsProps> = ({
 
       <PanelCard
         title={t("admin.antispam_analytics")}
-        subtitle="Rspamd 4.3 Live Telemetry, Bayes Learning, Indonesian Regional Phishing & ClamAV Unofficial Feeds"
+        subtitle="Rspamd 4.3.1 Live Telemetry, Bayes Learning, Indonesian Regional Phishing & ClamAV Unofficial Feeds"
         icon={<Activity className="h-4 w-4 text-accent-primary" />}
         actions={
           <button
@@ -815,14 +825,14 @@ export const PolicydAmavisPanels: React.FC<PolicydAmavisPanelsProps> = ({
             <button
               type="button"
               onClick={() => void handleLearnBayes("learn_spam")}
-              className="rounded-lg border border-border-subtle px-3 py-1.5 font-medium hover:border-status-danger"
+              className="rounded-lg border border-border-subtle px-3 py-1.5 font-medium hover:border-status-danger cursor-pointer"
             >
               {t("admin.learn_spam")}
             </button>
             <button
               type="button"
               onClick={() => void handleLearnBayes("learn_ham")}
-              className="rounded-lg border border-border-subtle px-3 py-1.5 font-medium hover:border-status-success"
+              className="rounded-lg border border-border-subtle px-3 py-1.5 font-medium hover:border-status-success cursor-pointer"
             >
               {t("admin.learn_ham")}
             </button>

@@ -9,6 +9,7 @@
 package mail
 
 import (
+	"errors"
 	"fmt"
 	"net/mail"
 	"strings"
@@ -17,17 +18,17 @@ import (
 // ValidateOutboundSubmission enforces strict RFC 5322 address hygiene and rejects CRLF header injection (CWE-93).
 func ValidateOutboundSubmission(from string, to []string, subject string) error {
 	if strings.ContainsAny(subject, "\r\n\x00") {
-		return fmt.Errorf("security violation: header injection characters rejected in Subject")
+		return errors.New("security violation: header injection characters rejected in Subject")
 	}
 	if _, err := mail.ParseAddress(strings.TrimSpace(from)); err != nil {
 		return fmt.Errorf("invalid sender address: %w", err)
 	}
 	if len(to) == 0 {
-		return fmt.Errorf("at least one recipient is required")
+		return errors.New("at least one recipient is required")
 	}
 	for _, rcpt := range to {
 		if strings.ContainsAny(rcpt, "\r\n\x00") {
-			return fmt.Errorf("security violation: header injection rejected in recipient")
+			return errors.New("security violation: header injection rejected in recipient")
 		}
 		if _, err := mail.ParseAddress(strings.TrimSpace(rcpt)); err != nil {
 			return fmt.Errorf("invalid recipient %q: %w", rcpt, err)

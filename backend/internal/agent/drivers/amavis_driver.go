@@ -10,6 +10,7 @@ package drivers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/user"
@@ -98,7 +99,7 @@ func RenderAmavisConfig(req *agentv1.SyncAmavisConfigRequest) string {
 // SyncAmavisConfig writes /etc/amavis/amavisd.conf safely and reloads sparkmail-amavis.
 func SyncAmavisConfig(ctx context.Context, req *agentv1.SyncAmavisConfigRequest, skipReload bool) error {
 	if req == nil {
-		return fmt.Errorf("sync amavis config request is nil")
+		return errors.New("sync amavis config request is nil")
 	}
 	rendered := RenderAmavisConfig(req)
 	if err := WriteAtomic(amavisConfPath, rendered, 0640); err != nil {

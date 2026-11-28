@@ -10,6 +10,7 @@ package sieve
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -104,7 +105,7 @@ func validateSieveWriteInput(in SieveWriteInput) error {
 		return fmt.Errorf("invalid sieve script name %q", in.ScriptName)
 	}
 	if strings.ContainsAny(in.DomainName+in.LocalPart, "/\\\x00") || strings.Contains(in.DomainName+in.LocalPart, "..") {
-		return fmt.Errorf("invalid mailbox path segments")
+		return errors.New("invalid mailbox path segments")
 	}
 	return nil
 }

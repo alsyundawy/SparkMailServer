@@ -11,6 +11,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -34,7 +35,7 @@ type Store struct {
 func Open(ctx context.Context, dsn string) (*Store, error) {
 	trimmed := strings.TrimSpace(dsn)
 	if trimmed == "" {
-		return nil, fmt.Errorf("database DSN cannot be empty")
+		return nil, errors.New("database DSN cannot be empty")
 	}
 	lower := strings.ToLower(trimmed)
 	if strings.HasPrefix(lower, "postgres://") || strings.HasPrefix(lower, "postgresql://") {
@@ -57,7 +58,7 @@ func RebindQuery(dialect Dialect, query string) string {
 	b.Grow(len(query) + 16)
 	argIdx := 1
 	inSingleQuote := false
-	for i := 0; i < len(query); i++ {
+	for i := range len(query) {
 		ch := query[i]
 		if ch == '\'' {
 			inSingleQuote = !inSingleQuote

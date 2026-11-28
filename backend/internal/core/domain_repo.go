@@ -10,12 +10,14 @@ package core
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
-	"github.com/google/uuid"
 	"mail-hostname/backend/internal/agent/drivers"
 	"mail-hostname/backend/internal/web/store"
+
+	"github.com/google/uuid"
 )
 
 type Organization struct {
@@ -56,7 +58,7 @@ func NewRepo(st *store.Store) *Repo {
 
 func (r *Repo) CreateOrganization(ctx context.Context, name, slug string, maxDomains, maxAccounts int) (*Organization, error) {
 	if strings.TrimSpace(name) == "" || strings.TrimSpace(slug) == "" {
-		return nil, fmt.Errorf("organization name and slug are required")
+		return nil, errors.New("organization name and slug are required")
 	}
 	if maxDomains <= 0 {
 		maxDomains = 100

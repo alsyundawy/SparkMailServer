@@ -17,7 +17,7 @@ package sparkmail.agent.v1;
 option go_package = "mail-hostname/backend/gen/agent/v1;agentv1";
 
 service SystemAgentService {
-  // Privileged Mail Core & Domain Orchestration (Postfix 3.11.8 + Dovecot 2.4.5 + Rspamd 4.3 + ClamAV)
+  // Privileged Mail Core & Domain Orchestration (Postfix 3.11.8 + Dovecot 2.4.5 + Rspamd 4.3.1 + ClamAV 1.5.5)
   rpc ProvisionMailDomain(ProvisionMailDomainRequest) returns (ProvisionMailDomainResponse);
   rpc DeleteMailDomain(DeleteMailDomainRequest) returns (OperationResponse);
   rpc SyncMailbox(SyncMailboxRequest) returns (OperationResponse);

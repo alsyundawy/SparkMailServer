@@ -12,6 +12,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -25,7 +26,7 @@ var AllowedAppScopes = []string{"imap", "smtp", "caldav", "carddav", "eas"}
 // IssueScopedAppPassword creates a per-device app password locked to explicit scopes (never full admin web UI).
 func (m *Manager) IssueScopedAppPassword(ctx context.Context, accountID, name string, scopes []string) (id string, plaintextToken string, err error) {
 	if strings.TrimSpace(name) == "" {
-		return "", "", fmt.Errorf("app password label is required")
+		return "", "", errors.New("app password label is required")
 	}
 	var cleanScopes []string
 	for _, s := range scopes {
@@ -38,7 +39,7 @@ func (m *Manager) IssueScopedAppPassword(ctx context.Context, accountID, name st
 		}
 	}
 	if len(cleanScopes) == 0 {
-		return "", "", fmt.Errorf("at least one protocol scope is required")
+		return "", "", errors.New("at least one protocol scope is required")
 	}
 
 	tok, err := generateOpaqueToken(24)
@@ -68,7 +69,13 @@ func (m *Manager) VerifyScopedAppPassword(ctx context.Context, accountID, plaint
 		 WHERE account_id = ? AND kind = 'app_password' AND secret_or_hash = ?`,
 		accountID, hashToken(plaintextToken),
 	).Scan(&devID, &scopesJSON, &revoked)
-	if err != nil || revoked.Valid {
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if revoked.Valid {
 		return false, nil
 	}
 	var scopes []string

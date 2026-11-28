@@ -11,6 +11,7 @@ package execsafe
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -155,7 +156,7 @@ func sanitizeExtraEnv(extraEnv []string) ([]string, error) {
 
 	for _, kv := range extraEnv {
 		if strings.ContainsAny(kv, "\x00\r\n") {
-			return nil, fmt.Errorf("security violation: environment entry contains control characters")
+			return nil, errors.New("security violation: environment entry contains control characters")
 		}
 		eq := strings.IndexByte(kv, '=')
 		if eq <= 0 {
@@ -179,7 +180,7 @@ func runCommand(ctx context.Context, timeout time.Duration, uid, gid uint32, dro
 	cleanArgs := make([]string, len(args))
 	for i, arg := range args {
 		if strings.ContainsAny(arg, "\x00\r\n") {
-			return "", fmt.Errorf("security violation: argument contains control characters")
+			return "", errors.New("security violation: argument contains control characters")
 		}
 		cleanArgs[i] = arg
 	}

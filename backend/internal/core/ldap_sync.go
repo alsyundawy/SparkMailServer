@@ -10,6 +10,7 @@ package core
 
 import (
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -31,10 +32,10 @@ func ValidateLDAPDirectoryConfig(cfg LDAPDirectoryConfig) (*tls.Config, error) {
 	}
 	scheme := strings.ToLower(parsed.Scheme)
 	if scheme != "ldaps" && (scheme != "ldap" || !cfg.RequireTLS) {
-		return nil, fmt.Errorf("security violation: plaintext LDAP rejected; require ldaps:// or StartTLS")
+		return nil, errors.New("security violation: plaintext LDAP rejected; require ldaps:// or StartTLS")
 	}
 	if parsed.Hostname() == "" || strings.TrimSpace(cfg.BaseDN) == "" {
-		return nil, fmt.Errorf("LDAP host and BaseDN are required")
+		return nil, errors.New("LDAP host and BaseDN are required")
 	}
 	minVer := max(cfg.MinTLSVersion, uint16(tls.VersionTLS12))
 	return &tls.Config{

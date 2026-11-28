@@ -136,8 +136,8 @@ export function SieveRulesTab() {
           role="alert"
           className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-700 dark:text-amber-300 font-medium"
         >
-          Sieve filtering is disabled for your mailbox by your administrator&apos;s
-          Class of Service policy.
+          Sieve filtering is disabled for your mailbox by your
+          administrator&apos;s Class of Service policy.
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">

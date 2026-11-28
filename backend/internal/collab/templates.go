@@ -12,6 +12,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -56,7 +57,7 @@ func (s *Service) UpsertSharedDraftOptimistic(ctx context.Context, draft SharedD
 
 	var curVer int
 	err := s.DB.QueryRow(ctx, `SELECT version FROM shared_drafts WHERE id = ?`, draft.ID).Scan(&curVer)
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		draft.Version = 1
 		_, err = s.DB.Exec(ctx,
 			`INSERT INTO shared_drafts (id, shared_inbox_id, thread_id, author_id, subject, to_addrs_json, body_html, version, review_status, updated_at)

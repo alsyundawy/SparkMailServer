@@ -13,12 +13,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
 
-	"github.com/klauspost/compress/zstd"
 	"mail-hostname/backend/internal/web/store"
+
+	"github.com/klauspost/compress/zstd"
 )
 
 type Backend interface {
@@ -39,7 +41,7 @@ type ContentAddressedStore struct {
 
 func NewContentAddressedStore(db *store.Store, backend Backend, masterKey32 []byte) (*ContentAddressedStore, error) {
 	if len(masterKey32) != 32 {
-		return nil, fmt.Errorf("master key must be 32 bytes for AES-256-GCM key wrapping")
+		return nil, errors.New("master key must be 32 bytes for AES-256-GCM key wrapping")
 	}
 	enc, err := zstd.NewWriter(nil, zstd.WithEncoderLevel(zstd.SpeedDefault))
 	if err != nil {

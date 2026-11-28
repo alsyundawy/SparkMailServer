@@ -12,6 +12,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -104,7 +105,7 @@ func resolveRspamdPassword() string {
 
 func rspamdLoopbackGet(ctx context.Context, path string) ([]byte, error) {
 	if !strings.HasPrefix(path, "/") {
-		return nil, fmt.Errorf("invalid rspamd loopback path")
+		return nil, errors.New("invalid rspamd loopback path")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://127.0.0.1:11334"+path, nil)
 	if err != nil {
@@ -332,7 +333,7 @@ func ManageRspamdQuarantine(ctx context.Context, action, domainName, qid string)
 	emlPath := filepath.Clean(filepath.Join(vmailQuarantineDir, qid+".eml"))
 	metaPath := filepath.Clean(filepath.Join(vmailQuarantineDir, qid+quarantineMetaExt))
 	if filepath.Dir(emlPath) != vmailQuarantineDir {
-		return nil, fmt.Errorf("path traversal rejected")
+		return nil, errors.New("path traversal rejected")
 	}
 
 	switch action {

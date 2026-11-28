@@ -47,7 +47,7 @@ jobs:
           python3 -c 'import yaml, glob; [yaml.safe_load(open(f)) for f in sorted(glob.glob("api/openapi/*.yaml"))]'
 
   backend-test-and-lint:
-    name: Go 1.26 Build, Vet, Lint & Race Tests
+    name: Go 1.27 Build, Vet, Lint & Race Tests
     runs-on: ubuntu-24.04
     env:
       GOTOOLCHAIN: auto
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.26"
+          go-version: "1.27"
           cache-dependency-path: backend/go.sum
       - name: Go Vet & Race Tests
         working-directory: backend

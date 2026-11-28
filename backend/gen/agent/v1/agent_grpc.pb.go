@@ -87,7 +87,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type SystemAgentServiceClient interface {
-	// Privileged Mail Core & Domain Orchestration (Postfix 3.11.8 + Dovecot 2.4.5 + Rspamd 4.3 + ClamAV)
+	// Privileged Mail Core & Domain Orchestration (Postfix 3.11.8 + Dovecot 2.4.5 + Rspamd 4.3.1 + ClamAV 1.5.5)
 	ProvisionMailDomain(ctx context.Context, in *ProvisionMailDomainRequest, opts ...grpc.CallOption) (*ProvisionMailDomainResponse, error)
 	DeleteMailDomain(ctx context.Context, in *DeleteMailDomainRequest, opts ...grpc.CallOption) (*OperationResponse, error)
 	SyncMailbox(ctx context.Context, in *SyncMailboxRequest, opts ...grpc.CallOption) (*OperationResponse, error)
@@ -673,7 +673,7 @@ func (c *systemAgentServiceClient) SyncMTAGlobalSettings(ctx context.Context, in
 // All implementations must embed UnimplementedSystemAgentServiceServer
 // for forward compatibility.
 type SystemAgentServiceServer interface {
-	// Privileged Mail Core & Domain Orchestration (Postfix 3.11.8 + Dovecot 2.4.5 + Rspamd 4.3 + ClamAV)
+	// Privileged Mail Core & Domain Orchestration (Postfix 3.11.8 + Dovecot 2.4.5 + Rspamd 4.3.1 + ClamAV 1.5.5)
 	ProvisionMailDomain(context.Context, *ProvisionMailDomainRequest) (*ProvisionMailDomainResponse, error)
 	DeleteMailDomain(context.Context, *DeleteMailDomainRequest) (*OperationResponse, error)
 	SyncMailbox(context.Context, *SyncMailboxRequest) (*OperationResponse, error)

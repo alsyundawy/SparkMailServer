@@ -10,7 +10,7 @@ package drivers
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -144,7 +144,7 @@ func TestSMSAud04ConfigEditorValidationRollbackAndEscapeGuard(t *testing.T) {
 	failingValidator := func(_ context.Context, _ string, targetPath string) error {
 		raw, _ := os.ReadFile(targetPath)
 		if strings.Contains(string(raw), "BROKEN_DIRECTIVE") {
-			return fmt.Errorf("postconf syntax check failed")
+			return errors.New("postconf syntax check failed")
 		}
 		return nil
 	}

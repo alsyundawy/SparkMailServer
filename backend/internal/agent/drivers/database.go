@@ -10,6 +10,7 @@ package drivers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -32,10 +33,10 @@ func escapeSQLLiteral(s string) string {
 // BuildDatabaseProvisionScript returns stdin-safe DDL without placing credentials on CLI args (CWE-214, SMS-AUD-08).
 func BuildDatabaseProvisionScript(engine, dbName, dbUser, dbPassword string) (bin string, args []string, stdin []byte, err error) {
 	if !dbIdentRegex.MatchString(dbName) || !dbIdentRegex.MatchString(dbUser) {
-		return "", nil, nil, fmt.Errorf("invalid database or user identifier")
+		return "", nil, nil, errors.New("invalid database or user identifier")
 	}
 	if strings.ContainsAny(dbPassword, "\x00\r\n") || strings.TrimSpace(dbPassword) == "" {
-		return "", nil, nil, fmt.Errorf("invalid database password")
+		return "", nil, nil, errors.New("invalid database password")
 	}
 
 	switch strings.ToLower(strings.TrimSpace(engine)) {
@@ -73,7 +74,7 @@ func CreateDatabase(ctx context.Context, engine, dbName, dbUser, dbPassword stri
 // DeleteDatabase drops a database and role cleanly via stdin SQL.
 func DeleteDatabase(ctx context.Context, engine, dbName, dbUser string) error {
 	if !dbIdentRegex.MatchString(dbName) || !dbIdentRegex.MatchString(dbUser) {
-		return fmt.Errorf("invalid database or user identifier")
+		return errors.New("invalid database or user identifier")
 	}
 	switch strings.ToLower(strings.TrimSpace(engine)) {
 	case "mariadb", "mysql":

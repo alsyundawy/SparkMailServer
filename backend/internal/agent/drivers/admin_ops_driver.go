@@ -11,6 +11,7 @@ package drivers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/mail"
 	"net/netip"
@@ -80,7 +81,7 @@ func ParseDoveadmMailboxStatus(raw string) []*agentv1.MailboxFolderUsageItem {
 // InspectOrPruneMailboxFolders inspects per-folder Dovecot disk usage or runs validated `doveadm expunge`.
 func InspectOrPruneMailboxFolders(ctx context.Context, req *agentv1.InspectOrPruneMailboxFoldersRequest) (*agentv1.InspectOrPruneMailboxFoldersResponse, error) {
 	if req == nil {
-		return nil, fmt.Errorf("mailbox folder request is nil")
+		return nil, errors.New("mailbox folder request is nil")
 	}
 	parsed, err := mail.ParseAddress(strings.TrimSpace(req.GetEmail()))
 	if err != nil || strings.ContainsAny(parsed.Address, "\r\n\t \x00") {
@@ -209,7 +210,7 @@ func ManagePostfixQueueBulk(ctx context.Context, action, filterVal string) (*age
 // SyncGeoFirewall reconciles validated country/NICE-IIX CIDR sets into nftables safely without shell expansion.
 func SyncGeoFirewall(ctx context.Context, profile config.DistroProfile, req *agentv1.SyncGeoFirewallRequest) error {
 	if req == nil {
-		return fmt.Errorf("sync geo firewall request is nil")
+		return errors.New("sync geo firewall request is nil")
 	}
 	scope, err := threatintel.ValidateGeoTargetScope(req.GetTargetScope())
 	if err != nil {
@@ -276,7 +277,7 @@ done
 // SyncSecurityRulesAndVerify dispatches regional rules, ClamAV unofficial sync, Certbot hooks, Restic verify/mailbox restore, and extended posture.
 func SyncSecurityRulesAndVerify(ctx context.Context, profile config.DistroProfile, req *agentv1.SyncSecurityRulesAndVerifyRequest) (*agentv1.SyncSecurityRulesAndVerifyResponse, error) {
 	if req == nil {
-		return nil, fmt.Errorf("security rules request is nil")
+		return nil, errors.New("security rules request is nil")
 	}
 	switch strings.ToLower(strings.TrimSpace(req.GetAction())) {
 	case "sync_rspamd_id":
@@ -333,7 +334,7 @@ func SyncSecurityRulesAndVerify(ctx context.Context, profile config.DistroProfil
 
 	case "restore_mailbox":
 		if !snapshotIDRegex.MatchString(req.GetSnapshotId()) {
-			return nil, fmt.Errorf("invalid restic snapshot id")
+			return nil, errors.New("invalid restic snapshot id")
 		}
 		parsed, pErr := mail.ParseAddress(strings.TrimSpace(req.GetMailboxEmail()))
 		if pErr != nil {

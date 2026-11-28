@@ -11,6 +11,7 @@ package drivers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -36,10 +37,10 @@ var snapshotIDRegex = regexp.MustCompile(`^[a-fA-F0-9]{6,64}|latest$`)
 
 func resticBaseEnv(repoURL, repoPassword string) ([]string, error) {
 	if strings.TrimSpace(repoURL) == "" || strings.HasPrefix(strings.TrimSpace(repoURL), "-") || strings.ContainsAny(repoURL, "\x00\r\n") {
-		return nil, fmt.Errorf("invalid restic repository URL")
+		return nil, errors.New("invalid restic repository URL")
 	}
 	if strings.TrimSpace(repoPassword) == "" || strings.ContainsAny(repoPassword, "\x00\r\n") {
-		return nil, fmt.Errorf("restic repository password is required")
+		return nil, errors.New("restic repository password is required")
 	}
 	cacheDir := filepath.Join(config.DefaultStagingDir, resticCacheSub)
 	_ = os.MkdirAll(cacheDir, 0750)
@@ -82,7 +83,7 @@ func stageBackupDatabaseDumps(ctx context.Context, dbs []*agentv1.BackupDatabase
 // CreateResticBackup runs encrypted deduplicated backup of maildirs, config, and databases via Restic >= 0.20.0.
 func CreateResticBackup(ctx context.Context, req *agentv1.CreateBackupRequest) error {
 	if req == nil {
-		return fmt.Errorf("create backup request is nil")
+		return errors.New("create backup request is nil")
 	}
 	env, err := resticBaseEnv(req.GetRepoUrl(), req.GetRepoPassword())
 	if err != nil {
@@ -114,7 +115,7 @@ func CreateResticBackup(ctx context.Context, req *agentv1.CreateBackupRequest) e
 // RestoreResticBackup restores a verified snapshot into a clean staging target.
 func RestoreResticBackup(ctx context.Context, req *agentv1.RestoreBackupRequest) error {
 	if req == nil || !snapshotIDRegex.MatchString(req.GetSnapshotId()) {
-		return fmt.Errorf("invalid restic snapshot id")
+		return errors.New("invalid restic snapshot id")
 	}
 	env, err := resticBaseEnv(req.GetRepoUrl(), req.GetRepoPassword())
 	if err != nil {
@@ -127,7 +128,7 @@ func RestoreResticBackup(ctx context.Context, req *agentv1.RestoreBackupRequest)
 // TestRestoreResticBackup performs Restic integrity check (`--read-data-subset=5%`) + sandbox restore into /var/sparkmail/tmp.
 func TestRestoreResticBackup(ctx context.Context, req *agentv1.TestRestoreBackupRequest) error {
 	if req == nil || !snapshotIDRegex.MatchString(req.GetSnapshotId()) {
-		return fmt.Errorf("invalid restic snapshot id")
+		return errors.New("invalid restic snapshot id")
 	}
 	env, err := resticBaseEnv(req.GetRepoUrl(), req.GetRepoPassword())
 	if err != nil {

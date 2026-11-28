@@ -11,6 +11,7 @@ package gateway
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -210,7 +211,7 @@ func (ts *ThreatService) SyncSelectedFeeds(ctx context.Context, db *store.Store,
 		}
 	}
 	if len(toFetch) == 0 {
-		return nil, 0, fmt.Errorf("no valid threat feeds selected")
+		return nil, 0, errors.New("no valid threat feeds selected")
 	}
 
 	results := make([]FeedSyncResult, len(toFetch))

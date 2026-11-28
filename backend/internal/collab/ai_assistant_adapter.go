@@ -12,7 +12,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -39,10 +39,10 @@ func NewLocalAIAssistantAdapter(enabled bool, endpoint, model string) *LocalAIAs
 // SuggestDraft invokes a local loopback Ollama-compatible endpoint only when explicitly enabled.
 func (a *LocalAIAssistantAdapter) SuggestDraft(ctx context.Context, threadSummary string) (string, error) {
 	if !a.Enabled {
-		return "", fmt.Errorf("AI draft assistant is disabled (opt-in required)")
+		return "", errors.New("AI draft assistant is disabled (opt-in required)")
 	}
 	if !strings.HasPrefix(a.Endpoint, "http://127.0.0.1") && !strings.HasPrefix(a.Endpoint, "https://") {
-		return "", fmt.Errorf("AI endpoint must use loopback 127.0.0.1 or HTTPS")
+		return "", errors.New("AI endpoint must use loopback 127.0.0.1 or HTTPS")
 	}
 	payload, _ := json.Marshal(map[string]any{
 		"model":  a.Model,

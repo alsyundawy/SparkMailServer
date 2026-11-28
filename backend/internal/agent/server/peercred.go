@@ -10,6 +10,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"net"
@@ -82,7 +83,7 @@ func (c *PeerCreds) OverrideServerName(_ string) error {
 func ExtractVerifiedPeerUID(ctx context.Context) (PeerAuthInfo, error) {
 	p, ok := peer.FromContext(ctx)
 	if !ok {
-		return PeerAuthInfo{}, fmt.Errorf("missing gRPC peer context")
+		return PeerAuthInfo{}, errors.New("missing gRPC peer context")
 	}
 	info, ok := p.AuthInfo.(PeerAuthInfo)
 	if !ok {

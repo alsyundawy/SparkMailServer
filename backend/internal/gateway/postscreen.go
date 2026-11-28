@@ -10,13 +10,15 @@ package gateway
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/netip"
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"mail-hostname/backend/internal/web/store"
+
+	"github.com/google/uuid"
 )
 
 // PostscreenAccessEntry represents one CIDR rule in /etc/postfix/postscreen_access.cidr.
@@ -34,7 +36,7 @@ type PostscreenAccessEntry struct {
 func ValidatePostscreenEntry(cidrOrIP, action string) (string, string, error) {
 	raw := strings.TrimSpace(cidrOrIP)
 	if raw == "" {
-		return "", "", fmt.Errorf("cidr or IP cannot be empty")
+		return "", "", errors.New("cidr or IP cannot be empty")
 	}
 	if !strings.Contains(raw, "/") {
 		addr, err := netip.ParseAddr(raw)

@@ -10,6 +10,7 @@ package drivers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -22,7 +23,7 @@ import (
 // RenderNginxVhostConfig renders an Nginx + Coraza >= v3.8.1 virtual host with Autodiscover & ActiveSync proxy support.
 func RenderNginxVhostConfig(req *agentv1.SyncVirtualHostRequest) (string, error) {
 	if req == nil {
-		return "", fmt.Errorf("sync virtual host request is nil")
+		return "", errors.New("sync virtual host request is nil")
 	}
 	if err := ValidateDomain(req.GetDomainName()); err != nil {
 		return "", err

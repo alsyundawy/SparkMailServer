@@ -125,7 +125,7 @@ func ManagePostfixQueue(ctx context.Context, action, queueID string) (*agentv1.M
 			out = out[:65536] + "\n... [truncated at 64KB for safety]"
 		}
 		resp.InspectOutput = out
-		resp.Message = fmt.Sprintf("inspected queue item %s", qid)
+		resp.Message = "inspected queue item " + qid
 		return resp, nil
 	}
 

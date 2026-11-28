@@ -4,6 +4,28 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${ROOT_DIR}/dist/packages"
 PKG_STAGE="${ROOT_DIR}/dist/deb-stage"
+VERSION="1.1.2"
+ARCH="amd64"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --version)
+      VERSION="$2"
+      shift 2
+      ;;
+    --arch)
+      ARCH="$2"
+      shift 2
+      ;;
+    --output)
+      OUT_DIR="$2"
+      shift 2
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
 
 rm -rf "${PKG_STAGE}"
 mkdir -p "${OUT_DIR}" "${PKG_STAGE}/DEBIAN" "${PKG_STAGE}/usr/local/bin" "${PKG_STAGE}/usr/share/sparkmail/frontend" "${PKG_STAGE}/etc/systemd/system"
@@ -25,7 +47,7 @@ fi
 cp "${ROOT_DIR}"/packaging/systemd/*.service "${PKG_STAGE}/etc/systemd/system/"
 
 if command -v dpkg-deb >/dev/null 2>&1; then
-  dpkg-deb --build --root-owner-group "${PKG_STAGE}" "${OUT_DIR}/sparkmailserver_1.0.0_amd64.deb"
+  dpkg-deb --build --root-owner-group "${PKG_STAGE}" "${OUT_DIR}/sparkmailserver_${VERSION}_${ARCH}.deb"
 else
   echo "Staged .deb root cleanly at ${PKG_STAGE} (dpkg-deb unavailable on host OS)"
 fi

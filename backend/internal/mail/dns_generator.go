@@ -32,7 +32,7 @@ func GenerateMailDNSRecords(domain, mailHost, dkimSelector, dkimRSA, dkimEd, ipv
 	if sel == "" {
 		sel = "default"
 	}
-	spf := fmt.Sprintf("v=spf1 mx a:%s", host)
+	spf := "v=spf1 mx a:" + host
 	if strings.TrimSpace(ipv4) != "" {
 		spf += " ip4:" + strings.TrimSpace(ipv4)
 	}
@@ -43,14 +43,14 @@ func GenerateMailDNSRecords(domain, mailHost, dkimSelector, dkimRSA, dkimEd, ipv
 		{Name: dom, Type: "TXT", Value: spf, TTL: 300},
 		{Name: "_dmarc." + dom, Type: "TXT", Value: fmt.Sprintf("v=DMARC1; p=quarantine; rua=mailto:dmarc-rua@%s; ruf=mailto:dmarc-ruf@%s; adkim=r; aspf=r; pct=100", dom, dom), TTL: 300},
 		{Name: "_mta-sts." + dom, Type: "TXT", Value: "v=STSv1; id=2026112701", TTL: 300},
-		{Name: "_smtp._tls." + dom, Type: "TXT", Value: fmt.Sprintf("v=TLSRPTv1; rua=mailto:tlsrpt@%s", dom), TTL: 300},
+		{Name: "_smtp._tls." + dom, Type: "TXT", Value: "v=TLSRPTv1; rua=mailto:tlsrpt@" + dom, TTL: 300},
 		{Name: "mta-sts." + dom, Type: "CNAME", Value: host, TTL: 300},
 		{Name: "autodiscover." + dom, Type: "CNAME", Value: host, TTL: 300},
-		{Name: "_imaps._tcp." + dom, Type: "SRV", Value: fmt.Sprintf("0 1 993 %s", host), TTL: 300},
-		{Name: "_submissions._tcp." + dom, Type: "SRV", Value: fmt.Sprintf("0 1 465 %s", host), TTL: 300},
-		{Name: "_jmap._tcp." + dom, Type: "SRV", Value: fmt.Sprintf("0 1 443 %s", host), TTL: 300},
-		{Name: "_caldavs._tcp." + dom, Type: "SRV", Value: fmt.Sprintf("0 1 443 %s", host), TTL: 300},
-		{Name: "_carddavs._tcp." + dom, Type: "SRV", Value: fmt.Sprintf("0 1 443 %s", host), TTL: 300},
+		{Name: "_imaps._tcp." + dom, Type: "SRV", Value: "0 1 993 " + host, TTL: 300},
+		{Name: "_submissions._tcp." + dom, Type: "SRV", Value: "0 1 465 " + host, TTL: 300},
+		{Name: "_jmap._tcp." + dom, Type: "SRV", Value: "0 1 443 " + host, TTL: 300},
+		{Name: "_caldavs._tcp." + dom, Type: "SRV", Value: "0 1 443 " + host, TTL: 300},
+		{Name: "_carddavs._tcp." + dom, Type: "SRV", Value: "0 1 443 " + host, TTL: 300},
 	}
 	if dkimRSA != "" {
 		recs = append(recs, ExpectedDNSRecord{Name: fmt.Sprintf("%s._domainkey.%s", sel, dom), Type: "TXT", Value: dkimRSA, TTL: 300})

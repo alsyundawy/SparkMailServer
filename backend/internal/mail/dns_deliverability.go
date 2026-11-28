@@ -10,9 +10,11 @@ package mail
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 )
@@ -132,7 +134,7 @@ func ValidateBIMIMediaURL(rawURL string) error {
 		return fmt.Errorf("BIMI asset URL must be a valid https:// URL (%q)", rawURL)
 	}
 	if strings.ContainsAny(trimmed, ";\r\n\x00\"") {
-		return fmt.Errorf("BIMI URL contains prohibited characters")
+		return errors.New("BIMI URL contains prohibited characters")
 	}
 	return nil
 }
@@ -348,7 +350,7 @@ func verifyFCrDNS(ctx context.Context, r DNSAuditResolver, mailHost, expectedIP 
 	}
 	ptrs, pErr := r.LookupAddr(ctx, targetIP)
 	if pErr != nil || len(ptrs) == 0 {
-		return false, fmt.Sprintf("missing PTR rDNS record for IP %s", targetIP)
+		return false, "missing PTR rDNS record for IP " + targetIP
 	}
 	ptrHost := strings.TrimSuffix(strings.ToLower(ptrs[0]), ".")
 	if ptrHost != mailHost {
@@ -358,10 +360,8 @@ func verifyFCrDNS(ctx context.Context, r DNSAuditResolver, mailHost, expectedIP 
 	if fErr != nil {
 		return false, fmt.Sprintf("PTR host %s fails forward A/AAAA lookup", ptrHost)
 	}
-	for _, fip := range fwdIPs {
-		if fip == targetIP {
-			return true, fmt.Sprintf("%s <-> %s verified", targetIP, ptrHost)
-		}
+	if slices.Contains(fwdIPs, targetIP) {
+		return true, fmt.Sprintf("%s <-> %s verified", targetIP, ptrHost)
 	}
 	return false, fmt.Sprintf("PTR %s resolves forward to %v instead of %s", ptrHost, fwdIPs, targetIP)
 }

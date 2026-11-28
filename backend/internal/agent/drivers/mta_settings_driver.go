@@ -10,6 +10,7 @@ package drivers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -27,7 +28,7 @@ var (
 // RenderMTAMainCFDirectives compiles Postfix main.cf directives from Zimbra-parity MTA configuration.
 func RenderMTAMainCFDirectives(req *agentv1.SyncMTAGlobalSettingsRequest) ([]string, error) {
 	if req == nil {
-		return nil, fmt.Errorf("nil sync mta request")
+		return nil, errors.New("nil sync mta request")
 	}
 
 	var directives []string
@@ -42,8 +43,8 @@ func RenderMTAMainCFDirectives(req *agentv1.SyncMTAGlobalSettingsRequest) ([]str
 		directives = append(directives,
 			"milter_default_action = accept",
 			"milter_protocol = 6",
-			fmt.Sprintf("smtpd_milters = %s", milterURL),
-			fmt.Sprintf("non_smtpd_milters = %s", milterURL),
+			"smtpd_milters = "+milterURL,
+			"non_smtpd_milters = "+milterURL,
 		)
 	} else {
 		directives = append(directives,
@@ -72,23 +73,23 @@ func RenderMTAMainCFDirectives(req *agentv1.SyncMTAGlobalSettingsRequest) ([]str
 	for _, rbl := range req.GetClientRbls() {
 		clean := strings.TrimSpace(rbl)
 		if clean != "" && validMTAHostRegex.MatchString(clean) {
-			clientRestrictions = append(clientRestrictions, fmt.Sprintf("reject_rbl_client %s", clean))
+			clientRestrictions = append(clientRestrictions, "reject_rbl_client "+clean)
 		}
 	}
 	for _, rhsbl := range req.GetClientRhsbls() {
 		clean := strings.TrimSpace(rhsbl)
 		if clean != "" && validMTAHostRegex.MatchString(clean) {
-			clientRestrictions = append(clientRestrictions, fmt.Sprintf("reject_rhsbl_client %s", clean))
+			clientRestrictions = append(clientRestrictions, "reject_rhsbl_client "+clean)
 		}
 	}
 	for _, rrhsbl := range req.GetReverseClientRhsbls() {
 		clean := strings.TrimSpace(rrhsbl)
 		if clean != "" && validMTAHostRegex.MatchString(clean) {
-			clientRestrictions = append(clientRestrictions, fmt.Sprintf("reject_rhsbl_reverse_client %s", clean))
+			clientRestrictions = append(clientRestrictions, "reject_rhsbl_reverse_client "+clean)
 		}
 	}
 	clientRestrictions = append(clientRestrictions, "permit")
-	directives = append(directives, fmt.Sprintf("smtpd_client_restrictions = %s", strings.Join(clientRestrictions, ", ")))
+	directives = append(directives, "smtpd_client_restrictions = "+strings.Join(clientRestrictions, ", "))
 
 	// 4. HELO Restrictions
 	var heloRestrictions []string
@@ -102,7 +103,7 @@ func RenderMTAMainCFDirectives(req *agentv1.SyncMTAGlobalSettingsRequest) ([]str
 		heloRestrictions = append(heloRestrictions, "reject_unknown_helo_hostname")
 	}
 	heloRestrictions = append(heloRestrictions, "permit")
-	directives = append(directives, fmt.Sprintf("smtpd_helo_restrictions = %s", strings.Join(heloRestrictions, ", ")))
+	directives = append(directives, "smtpd_helo_restrictions = "+strings.Join(heloRestrictions, ", "))
 
 	// 5. Sender Restrictions
 	var senderRestrictions []string
@@ -115,11 +116,11 @@ func RenderMTAMainCFDirectives(req *agentv1.SyncMTAGlobalSettingsRequest) ([]str
 	for _, srhsbl := range req.GetSenderRhsbls() {
 		clean := strings.TrimSpace(srhsbl)
 		if clean != "" && validMTAHostRegex.MatchString(clean) {
-			senderRestrictions = append(senderRestrictions, fmt.Sprintf("reject_rhsbl_sender %s", clean))
+			senderRestrictions = append(senderRestrictions, "reject_rhsbl_sender "+clean)
 		}
 	}
 	senderRestrictions = append(senderRestrictions, "permit")
-	directives = append(directives, fmt.Sprintf("smtpd_sender_restrictions = %s", strings.Join(senderRestrictions, ", ")))
+	directives = append(directives, "smtpd_sender_restrictions = "+strings.Join(senderRestrictions, ", "))
 
 	// 6. Policy Service Checks in smtpd_recipient_restrictions
 	var recipRestrictions []string
@@ -131,11 +132,11 @@ func RenderMTAMainCFDirectives(req *agentv1.SyncMTAGlobalSettingsRequest) ([]str
 	for _, pol := range req.GetPolicyServiceUrls() {
 		clean := strings.TrimSpace(pol)
 		if clean != "" && validPolicyURLRegex.MatchString(clean) {
-			recipRestrictions = append(recipRestrictions, fmt.Sprintf("check_policy_service %s", clean))
+			recipRestrictions = append(recipRestrictions, "check_policy_service "+clean)
 		}
 	}
 	recipRestrictions = append(recipRestrictions, "permit")
-	directives = append(directives, fmt.Sprintf("smtpd_recipient_restrictions = %s", strings.Join(recipRestrictions, ", ")))
+	directives = append(directives, "smtpd_recipient_restrictions = "+strings.Join(recipRestrictions, ", "))
 
 	return directives, nil
 }

@@ -13,6 +13,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/mail"
 	"strings"
@@ -90,7 +91,7 @@ func (r *Repo) CreateDistributionList(ctx context.Context, dl DistributionList, 
 
 func (r *Repo) UpdateDistributionList(ctx context.Context, dl DistributionList) (*DistributionList, error) {
 	if strings.TrimSpace(dl.ID) == "" {
-		return nil, fmt.Errorf("DL ID is required for update")
+		return nil, errors.New("DL ID is required for update")
 	}
 	if dl.ModerationMode == "" {
 		dl.ModerationMode = "none"

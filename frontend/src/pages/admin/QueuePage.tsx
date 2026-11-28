@@ -6,7 +6,13 @@
  * Licensed under the GNU General Public License v3.0 (GPL-3.0-or-later).
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -150,6 +156,26 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
   const [inspectQID, setInspectQID] = useState<string>("");
   const [inspectContent, setInspectContent] = useState<string>("");
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!inspectModalOpen) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setInspectModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [inspectModalOpen]);
 
   const loadQueue = useCallback(async () => {
     if (!apiEnabled) return;
@@ -205,7 +231,8 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
   }, [queueItems]);
 
   // Filtered rows for current tab
-  const currentTabDef = QUEUE_TABS.find((t) => t.key === activeTab)!;
+  const currentTabDef =
+    QUEUE_TABS.find((t) => t.key === activeTab) ?? QUEUE_TABS[0];
   const filteredRows = useMemo(() => {
     return queueItems.filter((item) => {
       const qname = (item.queue_name ?? "").toLowerCase();
@@ -228,6 +255,24 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
     });
   }, [queueItems, currentTabDef, searchFilter]);
 
+  const postQueueMutation = async (
+    endpoint: string,
+    payload: unknown,
+    successMsg: string,
+    fallbackErr: string,
+  ) => {
+    try {
+      await apiFetch(endpoint, {
+        method: "POST",
+        ...(payload !== undefined ? { body: JSON.stringify(payload) } : {}),
+      });
+      setFlashMsg(successMsg);
+      await loadQueue();
+    } catch (err) {
+      setErrorMsg(err instanceof APIError ? err.message : fallbackErr);
+    }
+  };
+
   // Queue actions
   const triggerItemAction = async (
     action: "hold" | "release" | "requeue" | "delete",
@@ -238,20 +283,12 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
       setFlashMsg(`Simulated ${action} on message ${qid}`);
       return;
     }
-    try {
-      await apiFetch(ADMIN_QUEUE_ENDPOINT, {
-        method: "POST",
-        body: JSON.stringify({ action, queue_id: qid }),
-      });
-      setFlashMsg(`Message ${qid} action '${action}' completed successfully.`);
-      await loadQueue();
-    } catch (err) {
-      setErrorMsg(
-        err instanceof APIError
-          ? err.message
-          : `Failed to execute ${action} on ${qid}`,
-      );
-    }
+    await postQueueMutation(
+      ADMIN_QUEUE_ENDPOINT,
+      { action, queue_id: qid },
+      `Message ${qid} action '${action}' completed successfully.`,
+      `Failed to execute ${action} on ${qid}`,
+    );
   };
 
   const triggerInspect = async (qid: string) => {
@@ -304,16 +341,12 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
       );
       return;
     }
-    try {
-      await apiFetch(ADMIN_QUEUE_ENDPOINT, {
-        method: "POST",
-        body: JSON.stringify({ action: "flush" }),
-      });
-      setFlashMsg("Triggered `postqueue -f` flush cleanly.");
-      await loadQueue();
-    } catch (err) {
-      setErrorMsg(err instanceof APIError ? err.message : "Queue flush failed");
-    }
+    await postQueueMutation(
+      ADMIN_QUEUE_ENDPOINT,
+      { action: "flush" },
+      "Triggered `postqueue -f` flush cleanly.",
+      "Queue flush failed",
+    );
   };
 
   const triggerRequeueAll = async () => {
@@ -322,16 +355,12 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
       setFlashMsg("Triggered `postsuper -r ALL` requeue across all messages.");
       return;
     }
-    try {
-      await apiFetch("/api/v1/admin/queue/bulk", {
-        method: "POST",
-        body: JSON.stringify({ action: "requeue_all" }),
-      });
-      setFlashMsg("Triggered `postsuper -r ALL` requeue successfully.");
-      await loadQueue();
-    } catch (err) {
-      setErrorMsg(err instanceof APIError ? err.message : "Requeue all failed");
-    }
+    await postQueueMutation(
+      "/api/v1/admin/queue/bulk",
+      { action: "requeue_all" },
+      "Triggered `postsuper -r ALL` requeue successfully.",
+      "Requeue all failed",
+    );
   };
 
   const triggerRepair = async () => {
@@ -340,17 +369,12 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
       setFlashMsg("Triggered `postsuper -s` structure repair cleanly.");
       return;
     }
-    try {
-      await apiFetch("/api/v1/admin/queue/repair", {
-        method: "POST",
-      });
-      setFlashMsg("Triggered Postfix queue structure check & repair cleanly.");
-      await loadQueue();
-    } catch (err) {
-      setErrorMsg(
-        err instanceof APIError ? err.message : "Queue repair failed",
-      );
-    }
+    await postQueueMutation(
+      "/api/v1/admin/queue/repair",
+      undefined,
+      "Triggered Postfix queue structure check & repair cleanly.",
+      "Queue repair failed",
+    );
   };
 
   const triggerBulk = async (
@@ -365,28 +389,27 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
       setFlashMsg(`Simulated bulk queue action: ${action}.`);
       return;
     }
-    try {
-      await apiFetch("/api/v1/admin/queue/bulk", {
-        method: "POST",
-        body: JSON.stringify({
-          action,
-          filter_value:
-            action === "delete_all" ? activeTab : domainFilter.trim(),
-        }),
-      });
-      setFlashMsg(`Completed bulk queue operation: ${action}.`);
-      await loadQueue();
-    } catch (err) {
-      setErrorMsg(
-        err instanceof APIError ? err.message : "Bulk queue action failed",
-      );
-    }
+    await postQueueMutation(
+      "/api/v1/admin/queue/bulk",
+      {
+        action,
+        filter_value: action === "delete_all" ? activeTab : domainFilter.trim(),
+      },
+      `Completed bulk queue operation: ${action}.`,
+      "Bulk queue action failed",
+    );
   };
 
   const copyToClipboard = () => {
     void navigator.clipboard.writeText(inspectContent);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 2000);
   };
 
   const columns: ReadonlyArray<DataColumn<PostfixQueueEntry>> = [
@@ -569,7 +592,8 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
           <button
             type="button"
             onClick={() => setErrorMsg(null)}
-            className="text-text-secondary hover:text-text-primary cursor-pointer"
+            aria-label="Dismiss error"
+            className="min-h-[24px] min-w-[24px] inline-flex items-center justify-center rounded text-text-secondary hover:text-text-primary cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -582,7 +606,8 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
           <button
             type="button"
             onClick={() => setFlashMsg(null)}
-            className="text-text-secondary hover:text-text-primary cursor-pointer"
+            aria-label="Dismiss notification"
+            className="min-h-[24px] min-w-[24px] inline-flex items-center justify-center rounded text-text-secondary hover:text-text-primary cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -609,7 +634,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
               <Icon className="h-3.5 w-3.5" />
               <span>{tab.label}</span>
               <span
-                className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono font-semibold ${
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-mono font-semibold ${
                   isActive
                     ? "bg-accent-primary/20 text-accent-primary"
                     : "bg-bg-elevated text-text-secondary"
@@ -676,11 +701,19 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
 
       {/* Inspect Envelope & Headers Modal */}
       {inspectModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="queue-inspect-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
           <div className="w-full max-w-3xl rounded-xl border border-border-subtle bg-bg-surface p-5 shadow-xl space-y-4 max-h-[85vh] flex flex-col">
             <div className="flex justify-between items-center border-b border-border-subtle pb-3">
               <div>
-                <h3 className="text-sm font-semibold text-text-primary flex items-center gap-1.5">
+                <h3
+                  id="queue-inspect-title"
+                  className="text-sm font-semibold text-text-primary flex items-center gap-1.5"
+                >
                   <FileText className="h-4 w-4 text-accent-primary" />
                   Inspect Message Envelope: {inspectQID}
                 </h3>
@@ -704,7 +737,8 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
                 <button
                   type="button"
                   onClick={() => setInspectModalOpen(false)}
-                  className="text-text-secondary hover:text-text-primary cursor-pointer"
+                  aria-label="Close message inspection modal"
+                  className="min-h-[24px] min-w-[24px] inline-flex items-center justify-center rounded text-text-secondary hover:text-text-primary cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>

@@ -3,7 +3,7 @@
 package server
 
 import (
-	"fmt"
+	"errors"
 	"net"
 
 	"golang.org/x/sys/unix"
@@ -25,7 +25,7 @@ func extractPeerCredentials(conn *net.UnixConn) (uid int, pid int, err error) {
 		return -1, -1, sockErr
 	}
 	if cred == nil {
-		return -1, -1, fmt.Errorf("nil peer xucred returned by kernel")
+		return -1, -1, errors.New("nil peer xucred returned by kernel")
 	}
 	return int(cred.Uid), 0, nil
 }

@@ -14,6 +14,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sync"
 
@@ -86,7 +87,7 @@ func (r *Repo) AppendAuditLog(ctx context.Context, in AuditEventInput) (*AuditEv
 	var prevSeq int64
 	var prevHash string
 	err := r.Store.QueryRow(ctx, `SELECT seq_num, entry_hash FROM audit_logs ORDER BY seq_num DESC LIMIT 1`).Scan(&prevSeq, &prevHash)
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		prevSeq = 0
 		prevHash = genesisAuditHash
 	} else if err != nil {
