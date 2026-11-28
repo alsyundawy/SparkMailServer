@@ -148,17 +148,13 @@ func (s *Server) handleLoginForPlane(plane string) http.HandlerFunc {
 		respondJSON(w, http.StatusOK, map[string]any{
 			"token":      tok,
 			"csrf_token": csrfToken,
-			"user": map[string]any{
-				"id":                   acc.ID,
-				"org_id":               acc.OrgID,
-				"domain_id":            acc.DomainID,
-				"email":                acc.Email,
-				"display_name":         acc.DisplayName,
-				"role":                 acc.Role,
-				"locale":               acc.Locale,
-				"theme":                acc.Theme,
-				"must_change_password": acc.MustChangePassword,
-			},
+			"user": s.buildAccountPayload(r, &core.ActorIdentity{
+				AccountID: acc.ID,
+				OrgID:     acc.OrgID,
+				DomainID:  acc.DomainID,
+				Email:     acc.Email,
+				Role:      acc.Role,
+			}, nil),
 		})
 	}
 }
@@ -188,6 +184,23 @@ func (s *Server) buildAccountPayload(r *http.Request, actor *core.ActorIdentity,
 	if sess != nil {
 		impID = sess.ImpersonatorID
 	}
+	pol, polErr := s.Repo.ResolveEffectiveMailboxPolicy(r.Context(), actor.AccountID)
+	var quotaMB, usedMB int64
+	var totpEnabled bool
+	var cosID, cosName string
+	if polErr == nil && pol != nil {
+		quotaMB = pol.QuotaMB
+		usedMB = pol.UsedMB
+		totpEnabled = pol.TOTPEnabled
+		cosID = pol.COSID
+		cosName = pol.COSName
+		if locale == "" {
+			locale = pol.LocaleDefault
+		}
+		if theme == "" {
+			theme = pol.ThemeDefault
+		}
+	}
 	return map[string]any{
 		"id":                   actor.AccountID,
 		"org_id":               actor.OrgID,
@@ -199,6 +212,12 @@ func (s *Server) buildAccountPayload(r *http.Request, actor *core.ActorIdentity,
 		"theme":                theme,
 		"impersonator_id":      impID,
 		"must_change_password": mustChange,
+		"quota_mb":             quotaMB,
+		"used_mb":              usedMB,
+		"totp_enabled":         totpEnabled,
+		"cos_id":               cosID,
+		"cos_name":             cosName,
+		"effective_policy":     pol,
 	}
 }
 
@@ -448,6 +467,78 @@ func (s *Server) handleIssueAppPassword(w http.ResponseWriter, r *http.Request) 
 	respondJSON(w, http.StatusCreated, map[string]any{"id": id, "token": tok, "scopes": req.Scopes})
 }
 
+func (s *Server) handleRevokeAppPassword(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	id := chi.URLParam(r, "id")
+	res, err := s.DB.Exec(r.Context(),
+		`UPDATE auth_devices SET revoked_at = ? WHERE id = ? AND account_id = ? AND kind = 'app_password' AND revoked_at IS NULL`,
+		time.Now().UTC(), id, actor.AccountID,
+	)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		respondError(w, http.StatusNotFound, "app password not found")
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (s *Server) handleListOwnSessions(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	sess, _ := sessionFromCtx(r.Context())
+	currentID := ""
+	if sess != nil {
+		currentID = sess.ID
+	}
+	rows, err := s.DB.Query(r.Context(),
+		`SELECT id, ip_address, user_agent, expires_at, created_at FROM user_sessions
+		 WHERE account_id = ? AND revoked_at IS NULL AND expires_at > ? ORDER BY created_at DESC`,
+		actor.AccountID, time.Now().UTC(),
+	)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer func() { _ = rows.Close() }()
+	list := make([]map[string]any, 0)
+	for rows.Next() {
+		var id, ip, ua string
+		var exp, created time.Time
+		if err := rows.Scan(&id, &ip, &ua, &exp, &created); err == nil {
+			list = append(list, map[string]any{
+				"id":         id,
+				"ip_address": ip,
+				"user_agent": ua,
+				"expires_at": exp,
+				"created_at": created,
+				"is_current": id == currentID,
+			})
+		}
+	}
+	_ = rows.Err()
+	respondJSON(w, http.StatusOK, map[string]any{"sessions": list})
+}
+
+func (s *Server) handleRevokeOwnSession(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	id := chi.URLParam(r, "id")
+	res, err := s.DB.Exec(r.Context(),
+		`UPDATE user_sessions SET revoked_at = ? WHERE id = ? AND account_id = ? AND revoked_at IS NULL`,
+		time.Now().UTC(), id, actor.AccountID,
+	)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		respondError(w, http.StatusNotFound, "session not found")
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
 func (s *Server) handleSetupTOTP(w http.ResponseWriter, r *http.Request) {
 	actor, _ := actorFromCtx(r.Context())
 	sec, uri, err := auth.GenerateTOTPSecret("SparkMailServer", actor.Email)
@@ -456,7 +547,8 @@ func (s *Server) handleSetupTOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, err = s.DB.Exec(r.Context(),
-		`INSERT INTO auth_devices (id, account_id, kind, name, secret_or_hash) VALUES (?, ?, 'totp', 'Authenticator', ?)`,
+		`INSERT INTO auth_devices (id, account_id, kind, name, secret_or_hash) VALUES (?, ?, 'totp', 'Authenticator', ?)
+		 ON CONFLICT(id) DO UPDATE SET secret_or_hash = excluded.secret_or_hash, revoked_at = NULL`,
 		core.RoleUser+"-"+actor.AccountID+"-totp", actor.AccountID, sec,
 	)
 	if err != nil {

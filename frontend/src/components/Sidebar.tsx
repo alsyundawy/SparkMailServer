@@ -23,6 +23,7 @@ import {
   Palette,
   Route,
   Server,
+  Settings,
   ShieldAlert,
   ShieldCheck,
   Sliders,
@@ -34,6 +35,11 @@ import {
 } from "lucide-react";
 import type { UserRole } from "../types";
 import { canAccessFeature, type FeatureKey } from "../hooks/useFeatureGate";
+import { useOptionalWebmail } from "../webmail/WebmailContext";
+import {
+  isWebmailNavAllowedByCos,
+  SidebarQuickSettings,
+} from "./SidebarQuickSettings";
 
 export interface NavItemDef {
   readonly id: string;
@@ -271,7 +277,7 @@ export const NAV_ITEMS: ReadonlyArray<NavItemDef> = [
   {
     id: "self-service",
     labelKey: "nav.self_service",
-    icon: KeyRound,
+    icon: Settings,
     feature: "self_service",
     mode: "webmail",
   },
@@ -284,6 +290,8 @@ interface SidebarProps {
   readonly workspaceMode: "admin" | "webmail";
   readonly accountEmail?: string;
   readonly accountName?: string;
+  readonly isDark?: boolean;
+  readonly onToggleTheme?: () => void;
   readonly isCollapsed?: boolean;
   readonly onToggleCollapse?: () => void;
   readonly isMobileOpen?: boolean;
@@ -297,12 +305,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   workspaceMode,
   accountEmail,
   accountName,
+  isDark = true,
+  onToggleTheme,
   isCollapsed = false,
   onToggleCollapse,
   isMobileOpen = false,
   onCloseMobile,
 }) => {
   const { t } = useTranslation();
+  const webmail = useOptionalWebmail();
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth < 768 : false,
   );
@@ -337,10 +348,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
     };
   }, [isMobileOpen, isMobileViewport, onCloseMobile]);
 
-  const visibleItems = NAV_ITEMS.filter(
-    (item) =>
-      item.mode === workspaceMode && canAccessFeature(role, item.feature),
-  );
+  const hiddenWebmailTabs = webmail?.hiddenSidebarTabs ?? [];
+  const effectivePolicy = webmail?.effectivePolicy ?? null;
+
+  const visibleItems = NAV_ITEMS.filter((item) => {
+    if (item.mode !== workspaceMode || !canAccessFeature(role, item.feature)) {
+      return false;
+    }
+    if (workspaceMode === "webmail") {
+      if (!isWebmailNavAllowedByCos(item.id, effectivePolicy)) {
+        return false;
+      }
+      if (hiddenWebmailTabs.includes(item.id) && item.id !== currentTab) {
+        return false;
+      }
+    }
+    return true;
+  });
   const drawerHidden = isMobileViewport && !isMobileOpen;
   const showLabels = !isCollapsed || isMobileOpen;
 
@@ -445,6 +469,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
             );
           })}
         </nav>
+
+        {workspaceMode === "webmail" && webmail && (
+          <SidebarQuickSettings
+            webmail={webmail}
+            showLabels={showLabels}
+            isDark={isDark}
+            onToggleTheme={onToggleTheme}
+            onOpenFullSettings={() => {
+              onSelectTab("self-service");
+              onCloseMobile?.();
+            }}
+          />
+        )}
 
         {onToggleCollapse && (
           <div className="hidden md:flex shrink-0 p-2 border-t border-border-subtle justify-end">

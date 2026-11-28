@@ -65,7 +65,12 @@
     "webmail_core": "Email & Kotak Masuk Bersama",
     "webmail_groupware": "Groupware & Portal",
     "collapse": "Ciutkan Sidebar",
-    "expand": "Bentangkan Sidebar"
+    "expand": "Bentangkan Sidebar",
+    "quick_settings": "Pengaturan Cepat",
+    "customize_menu": "Menu Sidebar",
+    "all_settings": "Semua Pengaturan",
+    "cos_locked": "COS Admin",
+    "reset_menu": "Reset"
   },
   "nav": {
     "overview": "Ringkasan Bento Admin",
@@ -105,7 +110,7 @@
     "tasks": "Tugas (VTODO)",
     "contacts": "Kontak & GAL Perusahaan",
     "briefcase": "Briefcase WebDAV",
-    "self_service": "Keamanan Pengguna & Sieve"
+    "self_service": "Pengaturan"
   },
   "admin": {
     "kpi_domains": "Domain Email",

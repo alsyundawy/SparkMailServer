@@ -9,6 +9,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -18,7 +19,10 @@ import (
 	"github.com/coder/websocket"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/auth"
 	"mail-hostname/backend/internal/collab"
+	"mail-hostname/backend/internal/core"
 	"mail-hostname/backend/internal/dav"
 	"mail-hostname/backend/internal/mail"
 	"mail-hostname/backend/internal/mail/sieve"
@@ -84,6 +88,41 @@ func (s *Server) handleMailSearch(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, http.StatusOK, map[string]any{"hits": hits})
 }
 
+const clientPrefsScriptName = "__sparkmail_client_prefs__"
+
+type webmailClientPrefs struct {
+	HiddenSidebarTabs []string `json:"hidden_sidebar_tabs"`
+	LayoutMode        string   `json:"layout_mode"`
+	ReadingPane       string   `json:"reading_pane"`
+	Density           string   `json:"density"`
+	ConversationsOn   bool     `json:"conversations_on"`
+	AutoLoadImages    bool     `json:"auto_load_images"`
+	RequestMDN        bool     `json:"request_mdn"`
+	DesktopAlerts     bool     `json:"desktop_alerts"`
+}
+
+func minPositiveInt64(a, b int64) int64 {
+	if a > 0 && b > 0 {
+		if a < b {
+			return a
+		}
+		return b
+	}
+	if a > 0 {
+		return a
+	}
+	return b
+}
+
+func (s *Server) queryMTAMaxMessageSizeKB(ctx context.Context) int64 {
+	var maxKB int64
+	_ = s.DB.QueryRow(ctx, `SELECT COALESCE(max_message_size_kb, 51200) FROM mta_global_settings WHERE id = 'default'`).Scan(&maxKB)
+	if maxKB <= 0 {
+		return 51200
+	}
+	return maxKB
+}
+
 func (s *Server) handleMailSend(w http.ResponseWriter, r *http.Request) {
 	actor, _ := actorFromCtx(r.Context())
 	var req struct {
@@ -99,6 +138,20 @@ func (s *Server) handleMailSend(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	pol, polErr := s.Repo.ResolveEffectiveMailboxPolicy(r.Context(), actor.AccountID)
+	if polErr == nil && pol != nil && pol.MaxRecipientsPerMsg > 0 && len(req.To) > pol.MaxRecipientsPerMsg {
+		respondError(w, http.StatusBadRequest, fmt.Sprintf("recipient count (%d) exceeds COS limit (%d)", len(req.To), pol.MaxRecipientsPerMsg))
+		return
+	}
+	var polMaxBytes int64
+	if polErr == nil && pol != nil {
+		polMaxBytes = pol.MaxMsgBytes
+	}
+	effectiveMax := minPositiveInt64(polMaxBytes, s.queryMTAMaxMessageSizeKB(r.Context())*1024)
+	if effectiveMax > 0 && int64(len(req.Body)+len(req.Subject)) > effectiveMax {
+		respondError(w, http.StatusRequestEntityTooLarge, fmt.Sprintf("message size exceeds policy limit (%d bytes)", effectiveMax))
+		return
+	}
 	msgID := uuid.NewString()
 	_, _ = s.DB.Exec(r.Context(),
 		`INSERT INTO mail_tracking_events (id, domain_id, queue_id, message_id, sender, recipient, status, detail)
@@ -108,8 +161,23 @@ func (s *Server) handleMailSend(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, http.StatusAccepted, map[string]any{"message_id": msgID, "status": "queued"})
 }
 
+func (s *Server) handleGetVisualSieve(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	name, rules, compiled := s.loadUserSieveRules(r.Context(), actor.AccountID)
+	respondJSON(w, http.StatusOK, map[string]any{
+		"name":           name,
+		"rules":          rules,
+		"compiled_sieve": compiled,
+	})
+}
+
 func (s *Server) handleVisualSieve(w http.ResponseWriter, r *http.Request) {
 	actor, _ := actorFromCtx(r.Context())
+	pol, polErr := s.Repo.ResolveEffectiveMailboxPolicy(r.Context(), actor.AccountID)
+	if polErr == nil && pol != nil && !pol.SieveEnabled {
+		respondError(w, http.StatusForbidden, "Sieve filtering is disabled by your mail administrator (COS policy)")
+		return
+	}
 	var req struct {
 		Name  string                `json:"name"`
 		Rules []sieve.FilterRuleAST `json:"rules"`
@@ -124,7 +192,7 @@ func (s *Server) handleVisualSieve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	astJSON, _ := json.Marshal(req.Rules)
-	if req.Name == "" {
+	if req.Name == "" || req.Name == clientPrefsScriptName {
 		req.Name = "sparkmail-rules"
 	}
 	_, err = s.DB.Exec(r.Context(),
@@ -137,7 +205,391 @@ func (s *Server) handleVisualSieve(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	respondJSON(w, http.StatusOK, map[string]any{"name": req.Name, "compiled_sieve": compiled})
+	respondJSON(w, http.StatusOK, map[string]any{"name": req.Name, "rules": req.Rules, "compiled_sieve": compiled})
+}
+
+func (s *Server) resolveDomainAndMailHost(ctx context.Context, actor *core.ActorIdentity) (string, string) {
+	var domName string
+	_ = s.DB.QueryRow(ctx, `SELECT domain_name FROM domains WHERE id = ?`, actor.DomainID).Scan(&domName)
+	if domName == "" {
+		if _, after, ok := strings.Cut(actor.Email, "@"); ok {
+			domName = after
+		}
+	}
+	if domName == "" {
+		domName = "localhost"
+	}
+	return domName, "mail." + domName
+}
+
+func defaultClientPrefs() webmailClientPrefs {
+	return webmailClientPrefs{
+		HiddenSidebarTabs: []string{},
+		LayoutMode:        "three-pane",
+		ReadingPane:       "right",
+		Density:           "comfortable",
+		ConversationsOn:   true,
+		AutoLoadImages:    false,
+		RequestMDN:        false,
+		DesktopAlerts:     true,
+	}
+}
+
+func sanitizeHiddenSidebarTabs(tabs []string) []string {
+	allowed := map[string]bool{
+		"shared-inbox": true,
+		"calendar":     true,
+		"tasks":        true,
+		"contacts":     true,
+		"briefcase":    true,
+	}
+	seen := make(map[string]bool)
+	out := make([]string, 0, len(tabs))
+	for _, tab := range tabs {
+		if allowed[tab] && !seen[tab] {
+			seen[tab] = true
+			out = append(out, tab)
+		}
+	}
+	return out
+}
+
+func (s *Server) loadClientPrefs(ctx context.Context, accountID string) webmailClientPrefs {
+	prefs := defaultClientPrefs()
+	var raw string
+	err := s.DB.QueryRow(ctx,
+		`SELECT ast_json FROM sieve_scripts WHERE account_id = ? AND name = ?`,
+		accountID, clientPrefsScriptName,
+	).Scan(&raw)
+	if err == nil && raw != "" {
+		_ = json.Unmarshal([]byte(raw), &prefs)
+	}
+	prefs.HiddenSidebarTabs = sanitizeHiddenSidebarTabs(prefs.HiddenSidebarTabs)
+	if prefs.LayoutMode == "" {
+		prefs.LayoutMode = "three-pane"
+	}
+	if prefs.ReadingPane == "" {
+		prefs.ReadingPane = "right"
+	}
+	if prefs.Density == "" {
+		prefs.Density = "comfortable"
+	}
+	return prefs
+}
+
+func (s *Server) loadUserSieveRules(ctx context.Context, accountID string) (string, []sieve.FilterRuleAST, string) {
+	var name, astRaw, compiled string
+	err := s.DB.QueryRow(ctx,
+		`SELECT name, ast_json, compiled_sieve FROM sieve_scripts
+		 WHERE account_id = ? AND name != ? ORDER BY updated_at DESC LIMIT 1`,
+		accountID, clientPrefsScriptName,
+	).Scan(&name, &astRaw, &compiled)
+	rules := make([]sieve.FilterRuleAST, 0)
+	if err != nil {
+		return "sparkmail-rules", rules, ""
+	}
+	if astRaw != "" {
+		_ = json.Unmarshal([]byte(astRaw), &rules)
+	}
+	return name, rules, compiled
+}
+
+func (s *Server) loadUserAutoresponder(ctx context.Context, accountID string) map[string]any {
+	var sub, body string
+	var days int
+	var en bool
+	err := s.DB.QueryRow(ctx, `SELECT subject, body_text, days_interval, enabled FROM vacations WHERE account_id = ?`, accountID).
+		Scan(&sub, &body, &days, &en)
+	if err != nil {
+		days = 7
+	}
+	if days <= 0 {
+		days = 7
+	}
+	return map[string]any{"subject": sub, "body_text": body, "days_interval": days, "enabled": en}
+}
+
+func (s *Server) loadUserIdentities(ctx context.Context, accountID string) []map[string]any {
+	rows, err := s.DB.Query(ctx,
+		`SELECT id, display_name, from_email, reply_to, signature_html, is_default
+		 FROM account_identities WHERE account_id = ? ORDER BY is_default DESC, created_at ASC`,
+		accountID,
+	)
+	list := make([]map[string]any, 0)
+	if err != nil {
+		return list
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var id, disp, fromEmail, replyTo, sig string
+		var isDef bool
+		if scanErr := rows.Scan(&id, &disp, &fromEmail, &replyTo, &sig, &isDef); scanErr == nil {
+			list = append(list, map[string]any{
+				"id":             id,
+				"display_name":   disp,
+				"from_email":     fromEmail,
+				"reply_to":       replyTo,
+				"signature_html": sig,
+				"is_default":     isDef,
+			})
+		}
+	}
+	_ = rows.Err()
+	return list
+}
+
+func (s *Server) loadUserAppPasswords(ctx context.Context, accountID string) []map[string]any {
+	rows, err := s.DB.Query(ctx,
+		`SELECT id, name, scopes_json, last_used_at, created_at FROM auth_devices
+		 WHERE account_id = ? AND kind = 'app_password' AND revoked_at IS NULL ORDER BY created_at DESC`,
+		accountID,
+	)
+	list := make([]map[string]any, 0)
+	if err != nil {
+		return list
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var id, name, scopesJSON string
+		var lastUsed *time.Time
+		var created time.Time
+		if scanErr := rows.Scan(&id, &name, &scopesJSON, &lastUsed, &created); scanErr == nil {
+			var scopes []string
+			_ = json.Unmarshal([]byte(scopesJSON), &scopes)
+			if scopes == nil {
+				scopes = []string{}
+			}
+			list = append(list, map[string]any{
+				"id":           id,
+				"name":         name,
+				"scopes":       scopes,
+				"last_used_at": lastUsed,
+				"created_at":   created,
+			})
+		}
+	}
+	_ = rows.Err()
+	return list
+}
+
+func (s *Server) buildClientConfigPayload(r *http.Request, actor *core.ActorIdentity, sess *auth.Session) map[string]any {
+	pol, _ := s.Repo.ResolveEffectiveMailboxPolicy(r.Context(), actor.AccountID)
+	domName, mailHost := s.resolveDomainAndMailHost(r.Context(), actor)
+	mtaMaxKB := s.queryMTAMaxMessageSizeKB(r.Context())
+	var polMaxBytes int64
+	if pol != nil {
+		polMaxBytes = pol.MaxMsgBytes
+	}
+	sieveName, sieveRules, compiledSieve := s.loadUserSieveRules(r.Context(), actor.AccountID)
+
+	currentSessID := ""
+	if sess != nil {
+		currentSessID = sess.ID
+	}
+	sessions := make([]map[string]any, 0)
+	if rows, err := s.DB.Query(r.Context(),
+		`SELECT id, ip_address, user_agent, expires_at, created_at FROM user_sessions
+		 WHERE account_id = ? AND revoked_at IS NULL AND expires_at > ? ORDER BY created_at DESC`,
+		actor.AccountID, time.Now().UTC(),
+	); err == nil {
+		defer func() { _ = rows.Close() }()
+		for rows.Next() {
+			var id, ip, ua string
+			var exp, created time.Time
+			if scanErr := rows.Scan(&id, &ip, &ua, &exp, &created); scanErr == nil {
+				sessions = append(sessions, map[string]any{
+					"id": id, "ip_address": ip, "user_agent": ua,
+					"expires_at": exp, "created_at": created, "is_current": id == currentSessID,
+				})
+			}
+		}
+		_ = rows.Err()
+	}
+
+	return map[string]any{
+		"account": s.buildAccountPayload(r, actor, sess),
+		"policy":  pol,
+		"server": map[string]any{
+			"host":                    mailHost,
+			"domain":                  domName,
+			"max_message_size_kb":     mtaMaxKB,
+			"effective_max_msg_bytes": minPositiveInt64(polMaxBytes, mtaMaxKB*1024),
+			"ports": map[string]int{
+				"imap":   993,
+				"pop3":   995,
+				"smtp":   587,
+				"jmap":   443,
+				"caldav": 443,
+			},
+		},
+		"preferences": s.loadClientPrefs(r.Context(), actor.AccountID),
+		"sieve": map[string]any{
+			"name":           sieveName,
+			"rules":          sieveRules,
+			"compiled_sieve": compiledSieve,
+		},
+		"autoresponder": s.loadUserAutoresponder(r.Context(), actor.AccountID),
+		"identities":    s.loadUserIdentities(r.Context(), actor.AccountID),
+		"app_passwords": s.loadUserAppPasswords(r.Context(), actor.AccountID),
+		"sessions":      sessions,
+	}
+}
+
+func (s *Server) handleGetClientConfig(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	sess, _ := sessionFromCtx(r.Context())
+	respondJSON(w, http.StatusOK, s.buildClientConfigPayload(r, actor, sess))
+}
+
+func (s *Server) handleSaveClientConfig(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	sess, _ := sessionFromCtx(r.Context())
+	var req struct {
+		Locale        string              `json:"locale"`
+		Theme         string              `json:"theme"`
+		SignatureHTML *string             `json:"signature_html"`
+		Preferences   *webmailClientPrefs `json:"preferences"`
+	}
+	if err := decodeJSONBody(w, r, &req, 32768); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid client configuration payload")
+		return
+	}
+	if req.Locale == "en" || req.Locale == "id" {
+		_, _ = s.DB.Exec(r.Context(), `UPDATE accounts SET locale = ? WHERE id = ?`, req.Locale, actor.AccountID)
+	}
+	if req.Theme == "dark" || req.Theme == "light" || req.Theme == "system" {
+		_, _ = s.DB.Exec(r.Context(), `UPDATE accounts SET theme = ? WHERE id = ?`, req.Theme, actor.AccountID)
+	}
+	if req.Preferences != nil {
+		req.Preferences.HiddenSidebarTabs = sanitizeHiddenSidebarTabs(req.Preferences.HiddenSidebarTabs)
+		prefsBytes, _ := json.Marshal(req.Preferences)
+		_, _ = s.DB.Exec(r.Context(),
+			`INSERT INTO sieve_scripts (id, account_id, name, ast_json, compiled_sieve, is_active, updated_at)
+			 VALUES (?, ?, ?, ?, '', ?, ?)
+			 ON CONFLICT(account_id, name) DO UPDATE SET ast_json = excluded.ast_json, updated_at = excluded.updated_at`,
+			uuid.NewString(), actor.AccountID, clientPrefsScriptName, string(prefsBytes), false, time.Now().UTC(),
+		)
+	}
+	if req.SignatureHTML != nil {
+		res, _ := s.DB.Exec(r.Context(),
+			`UPDATE account_identities SET signature_html = ? WHERE account_id = ? AND is_default = ?`,
+			*req.SignatureHTML, actor.AccountID, true,
+		)
+		if res != nil {
+			if n, _ := res.RowsAffected(); n == 0 {
+				var disp string
+				_ = s.DB.QueryRow(r.Context(), `SELECT display_name FROM accounts WHERE id = ?`, actor.AccountID).Scan(&disp)
+				if disp == "" {
+					disp = actor.Email
+				}
+				_, _ = s.DB.Exec(r.Context(),
+					`INSERT INTO account_identities (id, account_id, display_name, from_email, signature_html, is_default)
+					 VALUES (?, ?, ?, ?, ?, ?)`,
+					uuid.NewString(), actor.AccountID, disp, actor.Email, *req.SignatureHTML, true,
+				)
+			}
+		}
+	}
+	respondJSON(w, http.StatusOK, s.buildClientConfigPayload(r, actor, sess))
+}
+
+func (s *Server) handleOwnAutoresponder(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	if r.Method == http.MethodGet {
+		respondJSON(w, http.StatusOK, s.loadUserAutoresponder(r.Context(), actor.AccountID))
+		return
+	}
+	var req struct {
+		Subject      string `json:"subject"`
+		BodyText     string `json:"body_text"`
+		DaysInterval int    `json:"days_interval"`
+		Enabled      bool   `json:"enabled"`
+	}
+	if err := decodeJSONBody(w, r, &req, 32768); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid autoresponder payload")
+		return
+	}
+	if req.DaysInterval <= 0 || req.DaysInterval > 90 {
+		req.DaysInterval = 7
+	}
+	var domName, localPart string
+	_ = s.DB.QueryRow(r.Context(),
+		`SELECT d.domain_name, a.local_part FROM accounts a JOIN domains d ON d.id = a.domain_id WHERE a.id = ?`,
+		actor.AccountID,
+	).Scan(&domName, &localPart)
+
+	_, _ = s.DB.Exec(r.Context(),
+		`INSERT INTO vacations (id, account_id, subject, body_text, days_interval, enabled, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?)
+		 ON CONFLICT(account_id) DO UPDATE SET
+			subject = excluded.subject, body_text = excluded.body_text, days_interval = excluded.days_interval,
+			enabled = excluded.enabled, updated_at = excluded.updated_at`,
+		uuid.NewString(), actor.AccountID, req.Subject, req.BodyText, req.DaysInterval, req.Enabled, time.Now().UTC(),
+	)
+	if s.Agent != nil && domName != "" && localPart != "" {
+		if rpc, aErr := s.Agent.Service(); aErr == nil {
+			_, _ = rpc.ManageAutoresponder(r.Context(), &agentv1.ManageAutoresponderRequest{
+				DomainName: domName, LocalPart: localPart, Subject: req.Subject, BodyText: req.BodyText,
+				Enabled: req.Enabled, DaysInterval: uint32(min(req.DaysInterval, 90)), // #nosec G115 -- clamped [1,90]
+			})
+		}
+	}
+	respondJSON(w, http.StatusOK, s.loadUserAutoresponder(r.Context(), actor.AccountID))
+}
+
+func (s *Server) handleOwnIdentities(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	if r.Method == http.MethodDelete {
+		id := chi.URLParam(r, "id")
+		res, err := s.DB.Exec(r.Context(), `DELETE FROM account_identities WHERE id = ? AND account_id = ?`, id, actor.AccountID)
+		if err != nil {
+			respondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			respondError(w, http.StatusNotFound, "identity not found")
+			return
+		}
+		respondJSON(w, http.StatusOK, map[string]bool{"ok": true})
+		return
+	}
+	var req struct {
+		DisplayName   string `json:"display_name"`
+		FromEmail     string `json:"from_email"`
+		ReplyTo       string `json:"reply_to"`
+		SignatureHTML string `json:"signature_html"`
+		IsDefault     bool   `json:"is_default"`
+	}
+	if err := decodeJSONBody(w, r, &req, 32768); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid identity payload")
+		return
+	}
+	if strings.TrimSpace(req.DisplayName) == "" || !strings.Contains(req.FromEmail, "@") {
+		respondError(w, http.StatusBadRequest, "display_name and valid from_email are required")
+		return
+	}
+	if req.IsDefault {
+		_, _ = s.DB.Exec(r.Context(), `UPDATE account_identities SET is_default = ? WHERE account_id = ?`, false, actor.AccountID)
+	}
+	id := uuid.NewString()
+	_, err := s.DB.Exec(r.Context(),
+		`INSERT INTO account_identities (id, account_id, display_name, from_email, reply_to, signature_html, is_default)
+		 VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		id, actor.AccountID, strings.TrimSpace(req.DisplayName), strings.TrimSpace(req.FromEmail),
+		strings.TrimSpace(req.ReplyTo), req.SignatureHTML, req.IsDefault,
+	)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	respondJSON(w, http.StatusCreated, map[string]any{
+		"id":             id,
+		"display_name":   strings.TrimSpace(req.DisplayName),
+		"from_email":     strings.TrimSpace(req.FromEmail),
+		"reply_to":       strings.TrimSpace(req.ReplyTo),
+		"signature_html": req.SignatureHTML,
+		"is_default":     req.IsDefault,
+	})
 }
 
 func (s *Server) handleAutodiscoverXML(w http.ResponseWriter, r *http.Request) {

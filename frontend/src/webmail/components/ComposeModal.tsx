@@ -58,6 +58,10 @@ interface ComposeModalProps {
   readonly defaultSignature: string;
   readonly signatureEnabled: boolean;
   readonly isOnline?: boolean;
+  readonly smimeEnabled?: boolean;
+  readonly maxRecipients?: number;
+  readonly maxMsgBytes?: number;
+  readonly blockedExtensions?: ReadonlyArray<string>;
   readonly onClose: () => void;
   readonly onSaveTemplate?: (template: {
     title: string;
@@ -169,6 +173,10 @@ function ComposeModalInner({
   defaultSignature,
   signatureEnabled,
   isOnline = true,
+  smimeEnabled = true,
+  maxRecipients,
+  maxMsgBytes,
+  blockedExtensions,
   onClose,
   onSaveTemplate,
   onUpdateTemplate,
@@ -198,7 +206,7 @@ function ComposeModalInner({
   );
   const [priority, setPriority] = useState<MessagePriority>("normal");
   const [readReceipt, setReadReceipt] = useState(initState.readReceipt);
-  const [signedPgp, setSignedPgp] = useState(defaultPgp);
+  const [signedPgp, setSignedPgp] = useState(smimeEnabled && defaultPgp);
   const [showSchedule, setShowSchedule] = useState(false);
   const [scheduledAt, setScheduledAt] = useState("");
   const [showResponsesMenu, setShowResponsesMenu] = useState(false);
@@ -257,6 +265,10 @@ function ComposeModalInner({
       bcc: showBcc ? bcc : "",
       subject,
       body: derivedPlain,
+      attachments,
+      maxRecipients,
+      maxMsgBytes,
+      blockedExtensions,
     });
     if (!validation.valid) {
       setErrors(validation.errors);
@@ -656,10 +668,20 @@ function ComposeModalInner({
                   </select>
                 </label>
 
-                <label className="inline-flex items-center gap-2 cursor-pointer">
+                <label
+                  className={`inline-flex items-center gap-2 ${
+                    smimeEnabled ? "cursor-pointer" : "opacity-50 cursor-not-allowed"
+                  }`}
+                  title={
+                    smimeEnabled
+                      ? undefined
+                      : "S/MIME signing is disabled by Admin COS policy"
+                  }
+                >
                   <input
                     type="checkbox"
-                    checked={signedPgp}
+                    checked={smimeEnabled ? signedPgp : false}
+                    disabled={!smimeEnabled}
                     onChange={(e) => setSignedPgp(e.target.checked)}
                     className="w-4 h-4 rounded accent-blue-600"
                   />

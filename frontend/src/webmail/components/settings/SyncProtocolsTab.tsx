@@ -1,233 +1,356 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   CheckCircle2,
+  Lock,
   Moon,
   RefreshCw,
+  RotateCcw,
   Server,
   ShieldCheck,
+  Sliders,
   Sun,
   Wifi,
   WifiOff,
 } from "lucide-react";
-import type { SyncInterval, SyncSettings } from "../../types";
-import { validateSyncConfig } from "../../utils/webmailLogic";
+import {
+  isWebmailNavAllowedByCos,
+  OPTIONAL_WEBMAIL_MENU_ITEMS,
+} from "../../../components/SidebarQuickSettings";
+import type { MailDensity, MailLayoutMode } from "../../types";
 import { useWebmail } from "../../WebmailContext";
 import { PWAInstallButton } from "../PWAInstallButton";
-
-const INTERVAL_OPTIONS: Array<{ id: SyncInterval; label: string }> = [
-  { id: "push", label: "Real-Time Push (IMAP IDLE + WebSocket)" },
-  { id: "1m", label: "Every 1 Minute" },
-  { id: "5m", label: "Every 5 Minutes" },
-  { id: "15m", label: "Every 15 Minutes" },
-  { id: "manual", label: "Manual Only" },
-];
-
-const PROTOCOL_ITEMS: Array<{
-  key: keyof SyncSettings["protocols"];
-  title: string;
-  desc: string;
-}> = [
-  {
-    key: "websocketPush",
-    title: "WebSocket Push Real-Time",
-    desc: "Instant push notifications without reloading the workspace.",
-  },
-  {
-    key: "imapIdle",
-    title: "IMAP IDLE (RFC 2177)",
-    desc: "Keep mailbox folder connection synchronized with backend server.",
-  },
-  {
-    key: "caldav",
-    title: "CalDAV (Calendar Sync)",
-    desc: "Two-way calendar and event attendee synchronization.",
-  },
-  {
-    key: "carddav",
-    title: "CardDAV (Address Book & GAL)",
-    desc: "Synchronize personal contacts and corporate directory.",
-  },
-  {
-    key: "activeSync",
-    title: "Exchange ActiveSync (EAS Mobile)",
-    desc: "Mobile battery-optimized push for iOS and Android devices.",
-  },
-];
-
-const MODULE_ITEMS: Array<{
-  key: keyof SyncSettings["modules"];
-  label: string;
-}> = [
-  { key: "mail", label: "Mail & Labels" },
-  { key: "calendar", label: "Multi-Source Calendar" },
-  { key: "contacts", label: "Contacts & CardDAV" },
-  { key: "tasksBriefcase", label: "Tasks, Briefcase & Notes" },
-];
 
 const INPUT_CLS =
   "w-full min-h-[42px] px-3 py-2 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100";
 
+const SEGMENT_IDLE_CLS = "text-slate-500";
+const CARD_META_CLS =
+  "p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800";
+
+const LAYOUT_BUTTONS: ReadonlyArray<{ id: MailLayoutMode; label: string }> = [
+  { id: "right", label: "Right Pane" },
+  { id: "bottom", label: "Bottom Pane" },
+  { id: "list", label: "List Only" },
+];
+
 export function SyncProtocolsTab() {
+  const { t, i18n } = useTranslation();
   const ctx = useWebmail();
-  const { syncSettings, syncLogs, offlineQueue } = ctx.state;
+  const { syncSettings, syncLogs, offlineQueue, userProfile } = ctx.state;
+  const policy = ctx.effectivePolicy;
+  const server = ctx.serverConfig;
 
-  const [serverHost, setServerHost] = useState(syncSettings.serverHost);
-  const [imapPort, setImapPort] = useState(String(syncSettings.imapPort));
-  const [smtpPort, setSmtpPort] = useState(String(syncSettings.smtpPort));
-  const [encryption, setEncryption] = useState(syncSettings.encryption);
-  const [signatureText, setSignatureText] = useState(
-    syncSettings.signatureText,
+  const [signatureDraft, setSignatureDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const signatureText = signatureDraft ?? syncSettings.signatureText;
+
+  const activeLocale = i18n.language?.startsWith("id") ? "id" : "en";
+  const isDarkTheme = syncSettings.theme !== "light";
+
+  const maxMsgBytes =
+    server?.effective_max_msg_bytes || policy?.max_msg_bytes || 26214400;
+  const maxMsgMb = Math.max(1, Math.round(maxMsgBytes / (1024 * 1024)));
+  const serverHost = server?.host || syncSettings.serverHost;
+  const quotaTotalMb = Math.max(userProfile.quotaTotalMb, 1);
+  const quotaPct = Math.min(
+    100,
+    Math.round((userProfile.quotaUsedMb / quotaTotalMb) * 100),
   );
-  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
 
-  const toggleProtocol = (key: keyof SyncSettings["protocols"]) => {
-    ctx.setSyncSettings((prev) => ({
-      ...prev,
-      protocols: { ...prev.protocols, [key]: !prev.protocols[key] },
-    }));
-  };
+  const cosProtocols: ReadonlyArray<{
+    readonly label: string;
+    readonly enabled: boolean;
+  }> = [
+    { label: "IMAP (993)", enabled: policy?.imap_enabled ?? true },
+    { label: "POP3 (995)", enabled: policy?.pop3_enabled ?? false },
+    { label: "JMAP (443)", enabled: policy?.jmap_enabled ?? true },
+    { label: "CalDAV / CardDAV", enabled: policy?.dav_enabled ?? true },
+    { label: "Exchange ActiveSync", enabled: policy?.eas_enabled ?? true },
+    { label: "Sieve Rules", enabled: policy?.sieve_enabled ?? true },
+    { label: "S/MIME Signing", enabled: policy?.smime_enabled ?? true },
+  ];
 
-  const toggleModule = (key: keyof SyncSettings["modules"]) => {
-    ctx.setSyncSettings((prev) => ({
-      ...prev,
-      modules: { ...prev.modules, [key]: !prev.modules[key] },
-    }));
-  };
-
-  const handleSaveServerForm = (e: React.SyntheticEvent<HTMLFormElement>) => {
+  const handleSavePreferences = async (
+    e: React.SyntheticEvent<HTMLFormElement>,
+  ) => {
     e.preventDefault();
-    const parsedImap = Number(imapPort);
-    const parsedSmtp = Number(smtpPort);
-    const validation = validateSyncConfig({
-      serverHost,
-      imapPort: parsedImap,
-      smtpPort: parsedSmtp,
-    });
-    if (!validation.valid) {
-      setServerErrors(validation.errors);
-      return;
+    setSaving(true);
+    try {
+      await ctx.savePreferencesToServer({ signatureHtml: signatureText });
+      ctx.showToast("Preferences and signature synchronized with server.");
+    } finally {
+      setSaving(false);
     }
-    setServerErrors({});
-    ctx.setSyncSettings((prev) => ({
-      ...prev,
-      serverHost: serverHost.trim(),
-      imapPort: parsedImap,
-      smtpPort: parsedSmtp,
-      encryption,
-      signatureText,
-    }));
-    ctx.showToast("Server and signature preferences saved.");
   };
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <section className="lg:col-span-7 space-y-3">
-          <div>
-            <h2 className="text-base font-semibold">
-              Synchronization Protocols
-            </h2>
-            <p className="text-xs text-slate-500">
-              Enable real-time protocols for mail, calendar, and contacts.
-            </p>
+        <section className="lg:col-span-6 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-base font-semibold">
+              <Sliders className="w-4 h-4 text-blue-600" />
+              Sidebar Menu &amp; Workspace Preferences
+            </span>
+            <button
+              type="button"
+              onClick={ctx.resetSidebarTabs}
+              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Menu</span>
+            </button>
           </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
-            {PROTOCOL_ITEMS.map((item) => (
-              <label
-                key={item.key}
-                className="flex items-center justify-between gap-4 px-4 py-3 bg-white dark:bg-slate-950 cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">{item.title}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{item.desc}</p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={syncSettings.protocols[item.key]}
-                  onChange={() => toggleProtocol(item.key)}
-                  className="w-5 h-5 rounded accent-blue-600 shrink-0"
-                />
-              </label>
-            ))}
-          </div>
-        </section>
+          <p className="text-xs text-slate-500">
+            Toggle which modules appear in your Webmail sidebar. Modules locked
+            by your administrator Class of Service cannot be enabled here.
+          </p>
 
-        <section className="lg:col-span-5 space-y-4">
-          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-            <h2 className="text-base font-semibold">Interval &amp; Modules</h2>
-            <div>
-              <label
-                htmlFor="sync-interval-select"
-                className="block text-xs font-medium text-slate-500 mb-1"
-              >
-                Sync Frequency
-              </label>
-              <select
-                id="sync-interval-select"
-                value={syncSettings.interval}
-                onChange={(e) =>
-                  ctx.setSyncSettings((prev) => ({
-                    ...prev,
-                    interval: e.target.value as SyncInterval,
-                  }))
-                }
-                className={INPUT_CLS}
-              >
-                {INTERVAL_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl">
-              <button
-                type="button"
-                onClick={() =>
-                  ctx.setSyncSettings((prev) => ({ ...prev, theme: "light" }))
-                }
-                className={`min-h-[36px] text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 ${
-                  syncSettings.theme === "light"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-500"
-                }`}
-              >
-                <Sun className="w-3.5 h-3.5" />
-                <span>Light</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  ctx.setSyncSettings((prev) => ({ ...prev, theme: "dark" }))
-                }
-                className={`min-h-[36px] text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 ${
-                  syncSettings.theme === "dark"
-                    ? "bg-slate-800 text-white shadow-xs"
-                    : "text-slate-500"
-                }`}
-              >
-                <Moon className="w-3.5 h-3.5" />
-                <span>Dark</span>
-              </button>
-            </div>
-
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-              {MODULE_ITEMS.map((mod) => (
+          <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            {OPTIONAL_WEBMAIL_MENU_ITEMS.map((item) => {
+              const cosAllowed = isWebmailNavAllowedByCos(item.id, policy);
+              const visible =
+                cosAllowed && !ctx.hiddenSidebarTabs.includes(item.id);
+              return (
                 <label
-                  key={mod.key}
-                  className="flex items-center justify-between text-xs cursor-pointer"
+                  key={item.id}
+                  className={`flex items-center justify-between gap-3 px-3.5 py-2.5 bg-white dark:bg-slate-950 text-xs ${
+                    cosAllowed
+                      ? "cursor-pointer"
+                      : "opacity-60 cursor-not-allowed"
+                  }`}
                 >
-                  <span>{mod.label}</span>
+                  <span className="font-medium flex items-center gap-2">
+                    <span>{t(item.labelKey)}</span>
+                    {!cosAllowed && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold text-[10px]">
+                        <Lock className="w-3 h-3" />
+                        Disabled by Admin COS
+                      </span>
+                    )}
+                  </span>
                   <input
                     type="checkbox"
-                    checked={syncSettings.modules[mod.key]}
-                    onChange={() => toggleModule(mod.key)}
+                    checked={visible}
+                    disabled={!cosAllowed}
+                    onChange={() => ctx.toggleSidebarTab(item.id)}
                     className="w-4 h-4 rounded accent-blue-600"
                   />
                 </label>
-              ))}
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div className="space-y-1">
+              <span className="block text-xs font-medium text-slate-500">
+                Theme Mode
+              </span>
+              <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void ctx
+                      .savePreferencesToServer({ theme: "light" })
+                      .catch(() => undefined)
+                  }
+                  className={`min-h-[34px] text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 ${
+                    isDarkTheme
+                      ? SEGMENT_IDLE_CLS
+                      : "bg-white text-slate-900 shadow-xs"
+                  }`}
+                >
+                  <Sun className="w-3.5 h-3.5" />
+                  <span>Light</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void ctx
+                      .savePreferencesToServer({ theme: "dark" })
+                      .catch(() => undefined)
+                  }
+                  className={`min-h-[34px] text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 ${
+                    isDarkTheme
+                      ? "bg-slate-800 text-white shadow-xs"
+                      : SEGMENT_IDLE_CLS
+                  }`}
+                >
+                  <Moon className="w-3.5 h-3.5" />
+                  <span>Dark</span>
+                </button>
+              </div>
             </div>
+
+            <div className="space-y-1">
+              <span className="block text-xs font-medium text-slate-500">
+                Language
+              </span>
+              <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void ctx
+                      .savePreferencesToServer({ locale: "en" })
+                      .catch(() => undefined)
+                  }
+                  className={`min-h-[34px] text-xs font-semibold rounded-lg ${
+                    activeLocale === "en"
+                      ? "bg-blue-600 text-white"
+                      : SEGMENT_IDLE_CLS
+                  }`}
+                >
+                  English
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void ctx
+                      .savePreferencesToServer({ locale: "id" })
+                      .catch(() => undefined)
+                  }
+                  className={`min-h-[34px] text-xs font-semibold rounded-lg ${
+                    activeLocale === "id"
+                      ? "bg-blue-600 text-white"
+                      : SEGMENT_IDLE_CLS
+                  }`}
+                >
+                  Indonesia
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <span className="block text-xs font-medium text-slate-500">
+                Reading Layout
+              </span>
+              <div className="flex gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl">
+                {LAYOUT_BUTTONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      ctx.updateWorkspacePrefs({ layoutMode: opt.id });
+                      void ctx
+                        .savePreferencesToServer({
+                          layout_mode: opt.id,
+                          reading_pane: opt.id,
+                        })
+                        .catch(() => undefined);
+                    }}
+                    className={`flex-1 min-h-[32px] text-[11px] font-medium rounded-lg ${
+                      ctx.workspacePrefs.layoutMode === opt.id
+                        ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
+                        : SEGMENT_IDLE_CLS
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label
+                htmlFor="density-select"
+                className="block text-xs font-medium text-slate-500"
+              >
+                Message List Density
+              </label>
+              <select
+                id="density-select"
+                value={ctx.workspacePrefs.density}
+                onChange={(e) => {
+                  const nextDensity = e.target.value as MailDensity;
+                  ctx.updateWorkspacePrefs({ density: nextDensity });
+                  void ctx
+                    .savePreferencesToServer({ density: nextDensity })
+                    .catch(() => undefined);
+                }}
+                className={INPUT_CLS}
+              >
+                <option value="comfortable">Comfortable</option>
+                <option value="compact">Compact</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section className="lg:col-span-6 space-y-4">
+          <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-2 text-base font-semibold">
+                <Server className="w-4 h-4 text-blue-600" />
+                Mail Server &amp; Admin COS Policy
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                {policy?.cos_name || "Default COS"}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+              <div className={CARD_META_CLS}>
+                <span className="text-slate-500 block">Server Host</span>
+                <span className="font-mono font-semibold truncate block mt-0.5">
+                  {serverHost}
+                </span>
+              </div>
+              <div className={CARD_META_CLS}>
+                <span className="text-slate-500 block">Mailbox Quota</span>
+                <span className="font-mono font-semibold block mt-0.5">
+                  {userProfile.quotaUsedMb} / {userProfile.quotaTotalMb} MB (
+                  {quotaPct}%)
+                </span>
+              </div>
+              <div className={CARD_META_CLS}>
+                <span className="text-slate-500 block">Send Limits</span>
+                <span className="font-mono font-semibold block mt-0.5">
+                  {maxMsgMb} MB · {policy?.max_recipients_per_msg ?? 100} rcpt
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 text-xs">
+              <span className="font-medium text-slate-500 block">
+                Authoritative Protocols (Controlled by Mail Administrator)
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {cosProtocols.map((p) => (
+                  <span
+                    key={p.label}
+                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${
+                      p.enabled
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                        : "border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-slate-400 line-through"
+                    }`}
+                  >
+                    {p.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {Boolean(policy?.blocked_extensions?.length) && (
+              <div className="text-xs space-y-1">
+                <span className="font-medium text-slate-500 block">
+                  Blocked Attachment Extensions
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  {policy?.blocked_extensions.map((ext) => (
+                    <span
+                      key={ext}
+                      className="px-2 py-0.5 rounded bg-red-500/10 text-red-600 dark:text-red-400 font-mono text-[11px]"
+                    >
+                      {ext}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div
@@ -258,105 +381,22 @@ export function SyncProtocolsTab() {
       </div>
 
       <form
-        onSubmit={handleSaveServerForm}
+        onSubmit={(e) => void handleSavePreferences(e)}
         noValidate
         className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4"
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 text-sm font-semibold">
-            <Server className="w-4 h-4 text-blue-600" />
-            Mail Gateway Server &amp; Signature
-          </span>
-          <span className="inline-flex items-center gap-1 text-xs text-emerald-600">
-            <ShieldCheck className="w-4 h-4" />
-            TLS 1.3 Verified
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <div className="sm:col-span-5">
-            <label
-              htmlFor="cfg-host"
-              className="block text-xs text-slate-500 mb-1"
-            >
-              Server Hostname
-            </label>
-            <input
-              id="cfg-host"
-              type="text"
-              value={serverHost}
-              onChange={(e) => setServerHost(e.target.value)}
-              className={`${INPUT_CLS} font-mono`}
-            />
-            {serverErrors.serverHost && (
-              <p role="alert" className="text-xs text-red-600 mt-1">
-                {serverErrors.serverHost}
-              </p>
-            )}
-          </div>
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="cfg-imap"
-              className="block text-xs text-slate-500 mb-1"
-            >
-              IMAP Port
-            </label>
-            <input
-              id="cfg-imap"
-              type="number"
-              value={imapPort}
-              onChange={(e) => setImapPort(e.target.value)}
-              className={`${INPUT_CLS} font-mono`}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="cfg-smtp"
-              className="block text-xs text-slate-500 mb-1"
-            >
-              SMTP Port
-            </label>
-            <input
-              id="cfg-smtp"
-              type="number"
-              value={smtpPort}
-              onChange={(e) => setSmtpPort(e.target.value)}
-              className={`${INPUT_CLS} font-mono`}
-            />
-          </div>
-          <div className="sm:col-span-3">
-            <label
-              htmlFor="cfg-enc"
-              className="block text-xs text-slate-500 mb-1"
-            >
-              Encryption
-            </label>
-            <select
-              id="cfg-enc"
-              value={encryption}
-              onChange={(e) =>
-                setEncryption(e.target.value as SyncSettings["encryption"])
-              }
-              className={INPUT_CLS}
-            >
-              <option value="SSL/TLS">SSL/TLS</option>
-              <option value="STARTTLS">STARTTLS</option>
-            </select>
-          </div>
-        </div>
-
         <div>
           <label
             htmlFor="cfg-sig"
-            className="block text-xs text-slate-500 mb-1"
+            className="block text-xs font-medium text-slate-500 mb-1"
           >
-            Default Signature
+            Default Email Signature
           </label>
           <textarea
             id="cfg-sig"
             rows={2}
             value={signatureText}
-            onChange={(e) => setSignatureText(e.target.value)}
+            onChange={(e) => setSignatureDraft(e.target.value)}
             className={INPUT_CLS}
           />
         </div>
@@ -375,9 +415,10 @@ export function SyncProtocolsTab() {
           </button>
           <button
             type="submit"
-            className="min-h-[38px] px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
+            disabled={saving}
+            className="min-h-[38px] px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl disabled:opacity-60"
           >
-            Save Configuration
+            Save Preferences
           </button>
         </div>
       </form>

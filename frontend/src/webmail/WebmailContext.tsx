@@ -10,7 +10,14 @@ import React, {
 import { CheckCircle2, X } from "lucide-react";
 import {
   createCalendarEventViaApi,
+  createIdentityViaApi,
+  deleteIdentityViaApi,
+  fetchClientConfigViaApi,
   loadRemoteBootstrap,
+  revokeAppPasswordViaApi,
+  revokeOwnSessionViaApi,
+  saveAutoresponderViaApi,
+  saveClientConfigViaApi,
   saveSieveRulesViaApi,
   sendMailViaApi,
   uploadBriefcaseFileViaApi,
@@ -38,7 +45,13 @@ import {
   INITIAL_USER_PROFILE,
   INITIAL_CANNED_RESPONSES,
 } from "./data/seedData";
-import type { MailboxAccount } from "../types";
+import type {
+  EffectiveMailboxPolicy,
+  MailboxAccount,
+  MailClientConfigResponse,
+  MailServerRuntimeInfo,
+  WebmailClientPreferences,
+} from "../types";
 import { useOnlineStatus } from "./hooks/useOnlineStatus";
 import type {
   ActiveSessionDevice,
@@ -162,6 +175,140 @@ interface PersistedWebmailState {
   syncLogs: SyncLogEntry[];
   offlineQueue: OfflineQueuedAction[];
   userProfile: UserProfile;
+  hiddenSidebarTabs?: string[];
+}
+
+function mapPollingSecToInterval(
+  pollingSec: number | undefined,
+  fallback: SyncSettings["interval"],
+): SyncSettings["interval"] {
+  if (!pollingSec || pollingSec <= 0) return fallback;
+  if (pollingSec <= 30) return "push";
+  if (pollingSec <= 90) return "1m";
+  if (pollingSec <= 450) return "5m";
+  return "15m";
+}
+
+function mapRemoteSieveRules(
+  cfg: MailClientConfigResponse,
+  fallback: SieveFilterRule[],
+): SieveFilterRule[] {
+  const remote = cfg.sieve?.rules;
+  if (!remote || remote.length === 0) return fallback;
+  return remote.map((r, idx) => {
+    const hdr = (r.conditions?.[0]?.header ?? "subject").toLowerCase();
+    let field: SieveFilterRule["field"] = "subject";
+    if (hdr === "from") field = "sender";
+    let actionType: SieveFilterRule["actionType"] = "mark_read";
+    if (r.action === "fileinto") actionType = "move_folder";
+    return {
+      id: `sieve-remote-${idx}-${r.name}`,
+      name: r.name || `Rule ${idx + 1}`,
+      enabled: true,
+      field,
+      contains: r.conditions?.[0]?.value ?? "",
+      actionType,
+      actionValue: r.action_arg || undefined,
+    };
+  });
+}
+
+function mergeClientConfigIntoPersistedState(
+  prev: PersistedWebmailState,
+  cfg: MailClientConfigResponse,
+): PersistedWebmailState {
+  const pol = cfg.policy;
+  const srv = cfg.server;
+  const ooo = cfg.autoresponder;
+  const acctTheme: "light" | "dark" =
+    cfg.account?.theme === "light" ? "light" : "dark";
+  const mappedIdentities: SenderIdentity[] =
+    cfg.identities && cfg.identities.length > 0
+      ? cfg.identities.map((it) => ({
+          id: it.id,
+          label: it.is_default ? "Primary Identity" : "Alias",
+          displayName: it.display_name || prev.userProfile.name,
+          email: it.from_email,
+          replyTo: it.reply_to || undefined,
+          organization:
+            it.from_email.split("@")[1] ?? prev.userProfile.organization,
+          signature: it.signature_html || "",
+          isDefault: Boolean(it.is_default),
+        }))
+      : prev.identities;
+  const defaultSig = mappedIdentities.find((i) => i.isDefault)?.signature;
+
+  return {
+    ...prev,
+    hiddenSidebarTabs: cfg.preferences?.hidden_sidebar_tabs ?? [],
+    userProfile: {
+      ...prev.userProfile,
+      quotaUsedMb: pol?.used_mb ?? cfg.account?.used_mb ?? prev.userProfile.quotaUsedMb,
+      quotaTotalMb: pol?.quota_mb ?? cfg.account?.quota_mb ?? prev.userProfile.quotaTotalMb,
+    },
+    identities: mappedIdentities,
+    sieveRules: mapRemoteSieveRules(cfg, prev.sieveRules),
+    appPasswords:
+      cfg.app_passwords?.map((ap) => ({
+        id: ap.id,
+        label: ap.name,
+        protocol: ap.scopes?.join(" / ") || "IMAP / SMTP",
+        maskedToken: "••••••••",
+        createdAt: ap.created_at
+          ? new Date(ap.created_at).toLocaleDateString("id-ID")
+          : "",
+        lastUsed: ap.last_used_at
+          ? new Date(ap.last_used_at).toLocaleDateString("id-ID")
+          : "Never",
+      })) ?? prev.appPasswords,
+    activeSessions:
+      cfg.sessions?.map((s) => ({
+        id: s.id,
+        device: s.user_agent || "Browser Session",
+        protocol: "HTTPS Session",
+        location: "Active Session",
+        ipAddress: s.ip_address || "127.0.0.1",
+        lastActive: s.created_at
+          ? new Date(s.created_at).toLocaleString("id-ID")
+          : "Active",
+        current: s.is_current,
+      })) ?? prev.activeSessions,
+    syncSettings: {
+      ...prev.syncSettings,
+      serverHost: srv?.host || prev.syncSettings.serverHost,
+      imapPort: srv?.ports?.imap ?? prev.syncSettings.imapPort,
+      smtpPort: srv?.ports?.smtp ?? prev.syncSettings.smtpPort,
+      interval: mapPollingSecToInterval(
+        pol?.polling_interval_sec,
+        prev.syncSettings.interval,
+      ),
+      twoFactorEnabled: pol?.totp_enabled ?? prev.syncSettings.twoFactorEnabled,
+      signatureText: defaultSig ?? prev.syncSettings.signatureText,
+      theme: acctTheme,
+      outOfOfficeEnabled: ooo?.enabled ?? prev.syncSettings.outOfOfficeEnabled,
+      outOfOfficeSubject:
+        ooo?.subject || prev.syncSettings.outOfOfficeSubject,
+      outOfOfficeMessage:
+        ooo?.body_text || prev.syncSettings.outOfOfficeMessage,
+      protocols: {
+        ...prev.syncSettings.protocols,
+        imapIdle: pol?.imap_enabled ?? prev.syncSettings.protocols.imapIdle,
+        caldav: pol?.dav_enabled ?? prev.syncSettings.protocols.caldav,
+        carddav: pol?.dav_enabled ?? prev.syncSettings.protocols.carddav,
+        activeSync: pol?.eas_enabled ?? prev.syncSettings.protocols.activeSync,
+      },
+      modules: {
+        ...prev.syncSettings.modules,
+        calendar: pol?.calendar_enabled ?? prev.syncSettings.modules.calendar,
+        contacts: pol?.contacts_enabled ?? prev.syncSettings.modules.contacts,
+        tasksBriefcase: Boolean(
+          (pol?.tasks_enabled ?? true) ||
+            (pol?.briefcase_enabled ?? true) ||
+            (pol?.notes_enabled ?? true),
+        ),
+      },
+    },
+  };
 }
 
 function buildAccountIdentityDefaults(account?: MailboxAccount | null): {
@@ -348,10 +495,15 @@ export interface SaveDraftPayload {
   draftId?: string;
 }
 
+export type ThemePrefChoice = "dark" | "light" | "system";
+
 export interface WebmailContextValue {
   readonly state: PersistedWebmailState;
   readonly isOnline: boolean;
   readonly isSyncing: boolean;
+  readonly effectivePolicy: EffectiveMailboxPolicy | null;
+  readonly serverConfig: MailServerRuntimeInfo | null;
+  readonly hiddenSidebarTabs: string[];
   readonly workspacePrefs: WorkspacePrefs;
   readonly shortcutConfig: ShortcutConfig;
   readonly searchHistory: SearchHistoryEntry[];
@@ -367,6 +519,27 @@ export interface WebmailContextValue {
   readonly updateState: (
     updater: (prev: PersistedWebmailState) => PersistedWebmailState,
   ) => void;
+  readonly toggleSidebarTab: (tabId: string) => void;
+  readonly resetSidebarTabs: () => void;
+  readonly savePreferencesToServer: (
+    patch?: Partial<WebmailClientPreferences> & {
+      theme?: ThemePrefChoice;
+      locale?: "en" | "id";
+      signatureHtml?: string;
+    },
+  ) => Promise<void>;
+  readonly saveAutoresponderConfig: (cfg: {
+    enabled: boolean;
+    startDate: string;
+    endDate: string;
+    subject: string;
+    onlyContacts: boolean;
+    message: string;
+  }) => Promise<void>;
+  readonly addIdentity: (
+    ident: Omit<SenderIdentity, "id" | "isDefault">,
+  ) => Promise<void>;
+  readonly deleteIdentity: (id: string) => Promise<void>;
   readonly toggleShortcutEnabled: () => void;
   readonly rebindShortcut: (
     actionId: ShortcutActionId,
@@ -444,6 +617,10 @@ export interface WebmailContextValue {
 
 const WebmailContext = createContext<WebmailContextValue | null>(null);
 
+export function useOptionalWebmail(): WebmailContextValue | null {
+  return useContext(WebmailContext);
+}
+
 export function useWebmail(): WebmailContextValue {
   const ctx = useContext(WebmailContext);
   if (!ctx) {
@@ -456,16 +633,26 @@ export function WebmailProvider({
   children,
   account = null,
   initialMessages,
+  onThemeChange,
+  onLocaleChange,
 }: {
   readonly children: React.ReactNode;
   readonly account?: MailboxAccount | null;
   readonly initialMessages?: MailMessage[];
+  readonly onThemeChange?: (dark: boolean) => void;
+  readonly onLocaleChange?: (locale: "en" | "id") => void;
 }) {
   const storageKey = resolveStorageKey(account?.email);
   const { isOnline } = useOnlineStatus();
   const [state, setState] = useState<PersistedWebmailState>(() =>
     loadInitialPersistedState(account, initialMessages),
   );
+  const [effectivePolicy, setEffectivePolicy] =
+    useState<EffectiveMailboxPolicy | null>(
+      () => account?.effective_policy ?? null,
+    );
+  const [serverConfig, setServerConfig] =
+    useState<MailServerRuntimeInfo | null>(null);
   const [workspacePrefs, setWorkspacePrefs] = useState<WorkspacePrefs>(() =>
     loadInitialWorkspacePrefs(),
   );
@@ -502,6 +689,9 @@ export function WebmailProvider({
     };
   }, []);
 
+  const resolvedEffectivePolicy =
+    effectivePolicy ?? account?.effective_policy ?? null;
+
   useEffect(() => {
     let active = true;
     if (initialMessages && initialMessages.length > 0) {
@@ -513,7 +703,27 @@ export function WebmailProvider({
       const idbSnapshot =
         await loadMailboxSnapshotFromIdb<Partial<PersistedWebmailState>>();
       const remote = await loadRemoteBootstrap(account?.email);
+      const clientCfg = await fetchClientConfigViaApi();
       if (!active) return;
+      if (clientCfg?.policy) {
+        setEffectivePolicy(clientCfg.policy);
+      }
+      if (clientCfg?.server) {
+        setServerConfig(clientCfg.server);
+      }
+      if (clientCfg?.account?.theme === "light") {
+        onThemeChange?.(false);
+      } else if (clientCfg?.account?.theme === "dark") {
+        onThemeChange?.(true);
+      } else {
+        // Keep current theme when backend returns system default
+      }
+      if (
+        clientCfg?.account?.locale === "en" ||
+        clientCfg?.account?.locale === "id"
+      ) {
+        onLocaleChange?.(clientCfg.account.locale);
+      }
       setState((prev) => {
         let mergedMessages = prev.messages;
         if (remote.live) {
@@ -527,20 +737,23 @@ export function WebmailProvider({
         ) {
           mergedMessages = idbSnapshot.messages;
         } else {
-          // Keep initial empty template state
+          // Keep current state when backend & snapshot empty
         }
         const mergedEvents = remote.live ? remote.mappedEvents : prev.events;
-        return {
+        const baseState: PersistedWebmailState = {
           ...prev,
           messages: mergedMessages,
           events: mergedEvents,
         };
+        return clientCfg
+          ? mergeClientConfigIntoPersistedState(baseState, clientCfg)
+          : baseState;
       });
     })();
     return () => {
       active = false;
     };
-  }, [account?.email, initialMessages]);
+  }, [account?.email, initialMessages, onLocaleChange, onThemeChange]);
 
   useEffect(() => {
     if (initialMessages && initialMessages.length > 0) return;
@@ -845,11 +1058,17 @@ export function WebmailProvider({
 
   const saveSieveRules = useCallback(
     (rules: SieveFilterRule[]) => {
+      if (resolvedEffectivePolicy && !resolvedEffectivePolicy.sieve_enabled) {
+        showToast("Sieve filters are disabled by administrator COS policy.");
+        return;
+      }
       setState((prev) => ({ ...prev, sieveRules: rules }));
-      void saveSieveRulesViaApi("default", rules).catch(() => undefined);
+      void saveSieveRulesViaApi("sparkmail-rules", rules).catch(
+        () => undefined,
+      );
       showToast("Sieve filter rules updated.");
     },
-    [showToast],
+    [resolvedEffectivePolicy, showToast],
   );
 
   const addCustomFolder = useCallback(
@@ -1209,6 +1428,7 @@ export function WebmailProvider({
         ...prev,
         appPasswords: prev.appPasswords.filter((p) => p.id !== id),
       }));
+      void revokeAppPasswordViaApi(id).catch(() => undefined);
       showToast("App password revoked.");
     },
     [showToast],
@@ -1220,7 +1440,175 @@ export function WebmailProvider({
         ...prev,
         activeSessions: prev.activeSessions.filter((s) => s.id !== id),
       }));
+      void revokeOwnSessionViaApi(id).catch(() => undefined);
       showToast("Session disconnected.");
+    },
+    [showToast],
+  );
+
+  const hiddenSidebarTabs = useMemo(
+    () => state.hiddenSidebarTabs ?? [],
+    [state.hiddenSidebarTabs],
+  );
+
+  const persistPreferencesSnapshot = useCallback(
+    (
+      nextHidden: string[],
+      extra?: {
+        theme?: ThemePrefChoice;
+        locale?: "en" | "id";
+        signatureHtml?: string;
+        preferences?: Partial<WebmailClientPreferences>;
+      },
+    ) => {
+      void saveClientConfigViaApi({
+        locale: extra?.locale,
+        theme: extra?.theme,
+        signature_html: extra?.signatureHtml,
+        preferences: {
+          hidden_sidebar_tabs: nextHidden,
+          layout_mode: workspacePrefs.layoutMode,
+          reading_pane: workspacePrefs.layoutMode,
+          density: workspacePrefs.density,
+          conversations_on: workspacePrefs.threadMode,
+          ...extra?.preferences,
+        },
+      }).catch(() => undefined);
+    },
+    [workspacePrefs.density, workspacePrefs.layoutMode, workspacePrefs.threadMode],
+  );
+
+  const toggleSidebarTab = useCallback(
+    (tabId: string) => {
+      setState((prev) => {
+        const current = prev.hiddenSidebarTabs ?? [];
+        const nextHidden = current.includes(tabId)
+          ? current.filter((t) => t !== tabId)
+          : [...current, tabId];
+        persistPreferencesSnapshot(nextHidden);
+        return { ...prev, hiddenSidebarTabs: nextHidden };
+      });
+    },
+    [persistPreferencesSnapshot],
+  );
+
+  const resetSidebarTabs = useCallback(() => {
+    setState((prev) => ({ ...prev, hiddenSidebarTabs: [] }));
+    persistPreferencesSnapshot([]);
+    showToast("Sidebar navigation reset to administrator defaults.");
+  }, [persistPreferencesSnapshot, showToast]);
+
+  const savePreferencesToServer = useCallback(
+    async (
+      patch?: Partial<WebmailClientPreferences> & {
+        theme?: ThemePrefChoice;
+        locale?: "en" | "id";
+        signatureHtml?: string;
+      },
+    ) => {
+      if (patch?.theme === "light") onThemeChange?.(false);
+      if (patch?.theme === "dark") onThemeChange?.(true);
+      if (patch?.locale === "en" || patch?.locale === "id") {
+        onLocaleChange?.(patch.locale);
+      }
+      setState((prev) => ({
+        ...prev,
+        syncSettings: {
+          ...prev.syncSettings,
+          theme:
+            patch?.theme === "light" || patch?.theme === "dark"
+              ? patch.theme
+              : prev.syncSettings.theme,
+          signatureText: patch?.signatureHtml ?? prev.syncSettings.signatureText,
+        },
+      }));
+      await saveClientConfigViaApi({
+        locale: patch?.locale,
+        theme: patch?.theme,
+        signature_html: patch?.signatureHtml,
+        preferences: {
+          hidden_sidebar_tabs: hiddenSidebarTabs,
+          layout_mode: workspacePrefs.layoutMode,
+          reading_pane: workspacePrefs.layoutMode,
+          density: workspacePrefs.density,
+          conversations_on: workspacePrefs.threadMode,
+          ...patch,
+        },
+      }).catch(() => undefined);
+    },
+    [
+      hiddenSidebarTabs,
+      onLocaleChange,
+      onThemeChange,
+      workspacePrefs.density,
+      workspacePrefs.layoutMode,
+      workspacePrefs.threadMode,
+    ],
+  );
+
+  const saveAutoresponderConfig = useCallback(
+    async (cfg: {
+      enabled: boolean;
+      startDate: string;
+      endDate: string;
+      subject: string;
+      onlyContacts: boolean;
+      message: string;
+    }) => {
+      setState((prev) => ({
+        ...prev,
+        syncSettings: {
+          ...prev.syncSettings,
+          outOfOfficeEnabled: cfg.enabled,
+          outOfOfficeStartDate: cfg.startDate,
+          outOfOfficeEndDate: cfg.endDate,
+          outOfOfficeSubject: cfg.subject,
+          outOfOfficeOnlyContacts: cfg.onlyContacts,
+          outOfOfficeMessage: cfg.message,
+        },
+      }));
+      await saveAutoresponderViaApi({
+        subject: cfg.subject,
+        body_text: cfg.message,
+        days_interval: 7,
+        enabled: cfg.enabled,
+      }).catch(() => undefined);
+      showToast("Out-of-Office responder synchronized with server.");
+    },
+    [showToast],
+  );
+
+  const addIdentity = useCallback(
+    async (ident: Omit<SenderIdentity, "id" | "isDefault">) => {
+      const created = await createIdentityViaApi({
+        display_name: ident.displayName,
+        from_email: ident.email,
+        reply_to: ident.replyTo,
+        signature_html: ident.signature,
+        is_default: false,
+      }).catch(() => null);
+      const nextIdent: SenderIdentity = created ?? {
+        ...ident,
+        id: `id-${Date.now()}`,
+        isDefault: false,
+      };
+      setState((prev) => ({
+        ...prev,
+        identities: [...prev.identities, nextIdent],
+      }));
+      showToast("Sender identity saved.");
+    },
+    [showToast],
+  );
+
+  const deleteIdentity = useCallback(
+    async (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        identities: prev.identities.filter((i) => i.id !== id),
+      }));
+      await deleteIdentityViaApi(id).catch(() => undefined);
+      showToast("Sender identity removed.");
     },
     [showToast],
   );
@@ -1305,6 +1693,9 @@ export function WebmailProvider({
       state,
       isOnline,
       isSyncing,
+      effectivePolicy: resolvedEffectivePolicy,
+      serverConfig,
+      hiddenSidebarTabs,
       workspacePrefs,
       shortcutConfig,
       searchHistory,
@@ -1316,6 +1707,12 @@ export function WebmailProvider({
       updateWorkspacePrefs,
       setSyncSettings,
       updateState,
+      toggleSidebarTab,
+      resetSidebarTabs,
+      savePreferencesToServer,
+      saveAutoresponderConfig,
+      addIdentity,
+      deleteIdentity,
       toggleShortcutEnabled,
       rebindShortcut,
       resetShortcuts,
@@ -1371,6 +1768,9 @@ export function WebmailProvider({
       state,
       isOnline,
       isSyncing,
+      resolvedEffectivePolicy,
+      serverConfig,
+      hiddenSidebarTabs,
       workspacePrefs,
       shortcutConfig,
       searchHistory,
@@ -1382,6 +1782,12 @@ export function WebmailProvider({
       updateWorkspacePrefs,
       setSyncSettings,
       updateState,
+      toggleSidebarTab,
+      resetSidebarTabs,
+      savePreferencesToServer,
+      saveAutoresponderConfig,
+      addIdentity,
+      deleteIdentity,
       toggleShortcutEnabled,
       rebindShortcut,
       resetShortcuts,
@@ -1448,6 +1854,13 @@ export function WebmailProvider({
         defaultSignature={state.syncSettings.signatureText}
         signatureEnabled={state.syncSettings.signatureEnabled}
         isOnline={isOnline}
+        smimeEnabled={resolvedEffectivePolicy?.smime_enabled ?? true}
+        maxRecipients={resolvedEffectivePolicy?.max_recipients_per_msg}
+        maxMsgBytes={
+          serverConfig?.effective_max_msg_bytes ??
+          resolvedEffectivePolicy?.max_msg_bytes
+        }
+        blockedExtensions={resolvedEffectivePolicy?.blocked_extensions}
         onClose={closeCompose}
         onSaveTemplate={addTemplate}
         onUpdateTemplate={updateTemplate}
