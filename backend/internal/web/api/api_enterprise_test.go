@@ -337,3 +337,110 @@ func TestEnterpriseRBLRPZDeliverabilityAndAdminParity(t *testing.T) {
 		t.Fatalf("expected 400 Bad Request on empty queue id, got %d", qInspEmpty.Code)
 	}
 }
+
+func TestWebmailClientConfigCOSEnforcementAndIdentities(t *testing.T) {
+	srv, _, adminTok, userTok, _ := setupEnterpriseAPIServer(t)
+	webHandler := srv.WebHandler()
+	adminHandler := srv.AdminHandler()
+
+	// Create strict COS with sieve disabled & low max_recipients_per_msg=1, then assign to bob
+	var cosID string
+	_ = srv.DB.QueryRow(context.Background(), `SELECT id FROM organizations LIMIT 1`).Scan(&cosID)
+	if cosID != "" {
+		strictRes := doJSONReq(t, adminHandler, http.MethodPost, "/api/v1/admin/cos", adminTok, map[string]any{
+			"org_id":                 cosID,
+			"name":                   "Restricted Mobile",
+			"quota_mb":               2048,
+			"max_send_hour":          50,
+			"max_msg_bytes":          5242880,
+			"imap_enabled":           true,
+			"jmap_enabled":           true,
+			"dav_enabled":            true,
+			"sieve_enabled":          false,
+			"smime_enabled":          false,
+			"contacts_enabled":       false,
+			"calendar_enabled":       true,
+			"tasks_enabled":          true,
+			"briefcase_enabled":      true,
+			"notes_enabled":          true,
+			"max_recipients_per_msg": 1,
+			"blocked_extensions":     []string{".exe", ".bat"},
+		})
+		if strictRes.Code != http.StatusCreated && strictRes.Code != http.StatusOK {
+			t.Fatalf("create restricted COS failed: %d %s", strictRes.Code, strictRes.Body.String())
+		}
+		var createdCOS struct {
+			ID string `json:"id"`
+		}
+		_ = json.Unmarshal(strictRes.Body.Bytes(), &createdCOS)
+		var bobID string
+		_ = srv.DB.QueryRow(context.Background(), `SELECT id FROM accounts WHERE local_part = 'bob' LIMIT 1`).Scan(&bobID)
+		if createdCOS.ID != "" && bobID != "" {
+			_, _ = srv.DB.Exec(context.Background(), `UPDATE accounts SET cos_id = ? WHERE id = ?`, createdCOS.ID, bobID)
+		}
+	}
+
+	// 1. User fetches authoritative client-config from webmail plane
+	cfgRec := doJSONReq(t, webHandler, http.MethodGet, "/api/v1/mail/client-config", userTok, nil)
+	if cfgRec.Code != http.StatusOK || !strings.Contains(cfgRec.Body.String(), `"sieve_enabled":false`) {
+		t.Fatalf("client-config missing COS enforcement: %d %s", cfgRec.Code, cfgRec.Body.String())
+	}
+
+	// 2. Save sidebar visibility & theme preferences (preserving non-mail tabs)
+	saveCfg := doJSONReq(t, webHandler, http.MethodPut, "/api/v1/mail/client-config", userTok, map[string]any{
+		"locale": "id",
+		"theme":  "light",
+		"preferences": map[string]any{
+			"hidden_sidebar_tabs": []string{"briefcase", "tasks"},
+			"layout_mode":         "bottom",
+			"reading_pane":        "bottom",
+			"density":             "compact",
+		},
+	})
+	if saveCfg.Code != http.StatusOK || !strings.Contains(saveCfg.Body.String(), `"briefcase"`) {
+		t.Fatalf("save client-config failed: %d %s", saveCfg.Code, saveCfg.Body.String())
+	}
+
+	// 3. Enforce COS sieve_enabled=false (returns 403 Forbidden)
+	sievePut := doJSONReq(t, webHandler, http.MethodPut, "/api/v1/mail/sieve", userTok, map[string]any{
+		"name":  "sparkmail-rules",
+		"rules": []any{},
+	})
+	if sievePut.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 when COS disables Sieve, got %d", sievePut.Code)
+	}
+
+	// 4. Enforce COS max_recipients_per_msg=1 on /api/v1/mail/send
+	sendOver := doJSONReq(t, webHandler, http.MethodPost, "/api/v1/mail/send", userTok, map[string]any{
+		"to":      []string{"a@example.com", "b@example.com"},
+		"subject": "Too many rcpts",
+		"body":    "Hello",
+	})
+	if sendOver.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 when recipients exceed COS cap, got %d %s", sendOver.Code, sendOver.Body.String())
+	}
+
+	// 5. Reject CRLF header injection in identities and test valid create + delete
+	badIdent := doJSONReq(t, webHandler, http.MethodPost, "/api/v1/mail/identities", userTok, map[string]any{
+		"display_name": "Evil\r\nBcc: trap@evil.example",
+		"from_email":   "bob@corp.example",
+	})
+	if badIdent.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on CRLF display_name, got %d", badIdent.Code)
+	}
+	goodIdent := doJSONReq(t, webHandler, http.MethodPost, "/api/v1/mail/identities", userTok, map[string]any{
+		"display_name": "Bob Alias",
+		"from_email":   "bob+support@corp.example",
+	})
+	if goodIdent.Code != http.StatusCreated {
+		t.Fatalf("expected 201 creating valid identity, got %d %s", goodIdent.Code, goodIdent.Body.String())
+	}
+	var identOut struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(goodIdent.Body.Bytes(), &identOut)
+	delIdent := doJSONReq(t, webHandler, http.MethodDelete, "/api/v1/mail/identities/"+identOut.ID, userTok, nil)
+	if delIdent.Code != http.StatusOK {
+		t.Fatalf("expected 200 deleting non-default identity, got %d %s", delIdent.Code, delIdent.Body.String())
+	}
+}

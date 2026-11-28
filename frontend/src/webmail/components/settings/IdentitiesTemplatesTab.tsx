@@ -148,7 +148,7 @@ export function IdentitiesTemplatesTab() {
                     onClick={() =>
                       void ctx.deleteIdentity(ident.id).catch(() => undefined)
                     }
-                    className="p-1 text-slate-400 hover:text-red-600 rounded"
+                    className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center text-slate-400 hover:text-red-600 rounded"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

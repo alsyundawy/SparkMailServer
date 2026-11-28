@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	netmail "net/mail"
 	"strings"
 	"time"
 
@@ -541,13 +542,13 @@ func (s *Server) handleOwnIdentities(w http.ResponseWriter, r *http.Request) {
 	actor, _ := actorFromCtx(r.Context())
 	if r.Method == http.MethodDelete {
 		id := chi.URLParam(r, "id")
-		res, err := s.DB.Exec(r.Context(), `DELETE FROM account_identities WHERE id = ? AND account_id = ?`, id, actor.AccountID)
+		res, err := s.DB.Exec(r.Context(), `DELETE FROM account_identities WHERE id = ? AND account_id = ? AND is_default = ?`, id, actor.AccountID, false)
 		if err != nil {
 			respondError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
-			respondError(w, http.StatusNotFound, "identity not found")
+			respondError(w, http.StatusNotFound, "identity not found or cannot delete default identity")
 			return
 		}
 		respondJSON(w, http.StatusOK, map[string]bool{"ok": true})
@@ -564,9 +565,26 @@ func (s *Server) handleOwnIdentities(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, "invalid identity payload")
 		return
 	}
-	if strings.TrimSpace(req.DisplayName) == "" || !strings.Contains(req.FromEmail, "@") {
-		respondError(w, http.StatusBadRequest, "display_name and valid from_email are required")
+	disp := strings.TrimSpace(req.DisplayName)
+	rawFrom := strings.TrimSpace(req.FromEmail)
+	rawReply := strings.TrimSpace(req.ReplyTo)
+	if disp == "" || strings.ContainsAny(disp, "\r\n\x00") {
+		respondError(w, http.StatusBadRequest, "valid display_name is required")
 		return
+	}
+	parsedFrom, pErr := netmail.ParseAddress(rawFrom)
+	if pErr != nil || parsedFrom.Address == "" || strings.ContainsAny(parsedFrom.Address, "\r\n\t \x00") {
+		respondError(w, http.StatusBadRequest, "valid from_email is required")
+		return
+	}
+	replyEmail := ""
+	if rawReply != "" {
+		parsedReply, rErr := netmail.ParseAddress(rawReply)
+		if rErr != nil || parsedReply.Address == "" || strings.ContainsAny(parsedReply.Address, "\r\n\t \x00") {
+			respondError(w, http.StatusBadRequest, "invalid reply_to email")
+			return
+		}
+		replyEmail = parsedReply.Address
 	}
 	if req.IsDefault {
 		_, _ = s.DB.Exec(r.Context(), `UPDATE account_identities SET is_default = ? WHERE account_id = ?`, false, actor.AccountID)
@@ -575,8 +593,8 @@ func (s *Server) handleOwnIdentities(w http.ResponseWriter, r *http.Request) {
 	_, err := s.DB.Exec(r.Context(),
 		`INSERT INTO account_identities (id, account_id, display_name, from_email, reply_to, signature_html, is_default)
 		 VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		id, actor.AccountID, strings.TrimSpace(req.DisplayName), strings.TrimSpace(req.FromEmail),
-		strings.TrimSpace(req.ReplyTo), req.SignatureHTML, req.IsDefault,
+		id, actor.AccountID, disp, strings.ToLower(parsedFrom.Address),
+		strings.ToLower(replyEmail), req.SignatureHTML, req.IsDefault,
 	)
 	if err != nil {
 		respondError(w, http.StatusInternalServerError, err.Error())
@@ -584,9 +602,9 @@ func (s *Server) handleOwnIdentities(w http.ResponseWriter, r *http.Request) {
 	}
 	respondJSON(w, http.StatusCreated, map[string]any{
 		"id":             id,
-		"display_name":   strings.TrimSpace(req.DisplayName),
-		"from_email":     strings.TrimSpace(req.FromEmail),
-		"reply_to":       strings.TrimSpace(req.ReplyTo),
+		"display_name":   disp,
+		"from_email":     strings.ToLower(parsedFrom.Address),
+		"reply_to":       strings.ToLower(replyEmail),
 		"signature_html": req.SignatureHTML,
 		"is_default":     req.IsDefault,
 	})

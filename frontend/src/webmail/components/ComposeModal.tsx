@@ -331,7 +331,7 @@ function ComposeModalInner({
       aria-modal="true"
       aria-labelledby="compose-modal-title"
     >
-      <div className="w-full sm:max-w-2xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[94vh] overflow-hidden">
+      <div className="w-full sm:max-w-2xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[94vh] max-h-[94dvh] landscape-scroll-safe overflow-hidden">
         <div className="sm:hidden pt-3 pb-1 flex justify-center">
           <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
         </div>
@@ -408,7 +408,7 @@ function ComposeModalInner({
                     <button
                       type="button"
                       onClick={() => setShowCc(true)}
-                      className="text-xs font-medium text-blue-600 dark:text-blue-400 px-1.5 py-0.5"
+                      className="min-h-[24px] text-xs font-medium text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded"
                     >
                       + CC
                     </button>
@@ -417,7 +417,7 @@ function ComposeModalInner({
                     <button
                       type="button"
                       onClick={() => setShowBcc(true)}
-                      className="text-xs font-medium text-blue-600 dark:text-blue-400 px-1.5 py-0.5"
+                      className="min-h-[24px] text-xs font-medium text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded"
                     >
                       + BCC
                     </button>
@@ -670,7 +670,9 @@ function ComposeModalInner({
 
                 <label
                   className={`inline-flex items-center gap-2 ${
-                    smimeEnabled ? "cursor-pointer" : "opacity-50 cursor-not-allowed"
+                    smimeEnabled
+                      ? "cursor-pointer"
+                      : "opacity-50 cursor-not-allowed"
                   }`}
                   title={
                     smimeEnabled
@@ -781,7 +783,7 @@ function ComposeModalInner({
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90 pb-safe">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90 pb-safe">
             <button
               type="button"
               onClick={handleSaveDraftClick}

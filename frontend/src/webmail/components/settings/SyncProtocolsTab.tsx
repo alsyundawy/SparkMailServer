@@ -97,7 +97,7 @@ export function SyncProtocolsTab() {
             <button
               type="button"
               onClick={ctx.resetSidebarTabs}
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline"
+              className="min-h-[28px] px-1.5 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline rounded"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Menu</span>
