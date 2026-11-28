@@ -23,13 +23,24 @@ import (
 const systemctlBin = "/usr/bin/systemctl"
 
 var allowedServiceUnits = map[string]string{
+	"sparkmail-dnscache":        "SparkMail Unbound DNSCache",
+	"sparkmail-mta":             "SparkMail Postfix MTA",
+	"sparkmail-store":           "SparkMail Dovecot Store",
+	"sparkmail-antispam":        "SparkMail Rspamd Antispam",
+	"sparkmail-antivirus":       "SparkMail ClamAV Scanner",
+	"sparkmail-cache":           "SparkMail Redis/Valkey Cache",
+	"sparkmail-proxy":           "SparkMail Nginx Coraza Proxy",
+	"sparkmail-agent":           "SparkMail Privileged Agent",
+	"sparkmail-web":             "SparkMail Web & Admin Plane",
+	"sparkmail-worker":          "SparkMail Milter & Worker",
+	"sparkmail-eas":             "SparkMail ActiveSync Bridge",
 	"postfix":                   "Postfix MTA",
 	"dovecot":                   "Dovecot IMAP/Sieve",
 	"rspamd":                    "Rspamd Antispam",
 	"clamav-daemon":             "ClamAV Scanner",
 	"clamd@scan":                "ClamAV Scanner",
 	"nginx":                     "Nginx Coraza Edge",
-	"pdns":                      "PowerDNS Authoritative",
+	"unbound":                   "Unbound DNSCache",
 	"mariadb":                   "MariaDB",
 	"postgresql":                "PostgreSQL",
 	"redis-server":              "Redis Cache",
@@ -39,15 +50,29 @@ var allowedServiceUnits = map[string]string{
 	"crowdsec-firewall-bouncer": "CrowdSec Bouncer",
 	"nftables":                  "nftables Firewall",
 	"firewalld":                 "firewalld",
-	"sparkmail-web":             "SparkMail Web",
-	"sparkmail-worker":          "SparkMail Worker",
 	"sparkmail-eas-bridge":      "SparkMail EAS Bridge",
 }
 
-// ResolveDistroServiceUnit maps logical service names to distro-specific systemd unit names (SMS-104).
+// ResolveDistroServiceUnit maps logical service names to Zimbra-style sparkmail-* or distro systemd unit names (SMS-104).
 func ResolveDistroServiceUnit(profile config.DistroProfile, logicalUnit string) (string, error) {
 	u := strings.ToLower(strings.TrimSpace(logicalUnit))
 	switch u {
+	case "dnscache", "unbound":
+		return "sparkmail-dnscache", nil
+	case "mta":
+		return "sparkmail-mta", nil
+	case "store", "imap":
+		return "sparkmail-store", nil
+	case "antispam":
+		return "sparkmail-antispam", nil
+	case "antivirus":
+		return "sparkmail-antivirus", nil
+	case "proxy":
+		return "sparkmail-proxy", nil
+	case "cache":
+		return "sparkmail-cache", nil
+	case "eas":
+		return "sparkmail-eas", nil
 	case "redis":
 		return profile.RedisServiceUnit, nil
 	case "firewall":
@@ -62,6 +87,21 @@ func ResolveDistroServiceUnit(profile config.DistroProfile, logicalUnit string) 
 		return "", fmt.Errorf("service unit %q is not in allowlist", logicalUnit)
 	}
 	return u, nil
+}
+
+func reloadPreferredServiceUnit(ctx context.Context, units ...string) error {
+	var lastErr error
+	for _, u := range units {
+		if _, ok := allowedServiceUnits[u]; !ok {
+			continue
+		}
+		if _, err := execsafe.RunDirect(ctx, 10*time.Second, systemctlBin, actionReload, u); err == nil {
+			return nil
+		} else {
+			lastErr = err
+		}
+	}
+	return lastErr
 }
 
 func isSystemdUnitActive(ctx context.Context, unit string) bool {

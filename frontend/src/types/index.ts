@@ -152,7 +152,7 @@ export interface OverviewMetrics {
 export interface SecurityPostureReport {
   score: number;
   grade: "A+" | "A" | "B" | "C" | "D";
-  powerdns_version: string;
+  unbound_version: string;
   coraza_version: string;
   dovecot_version: string;
   postfix_version: string;

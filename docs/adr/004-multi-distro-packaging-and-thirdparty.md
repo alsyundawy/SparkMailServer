@@ -19,7 +19,7 @@ Accepted
 ## Decision
 
 1. **OS Abstraction (`internal/config/distro_profile.go`):** Replace all hardcoded Debian paths and unit names with an explicit `DistroProfile` supporting Debian `12`/`13`, Ubuntu `24.04`/`26.04 LTS`, and EL `9`/`10`.
-2. **Pinned `thirdparty/` Stage:** Provide reproducible, SHA-256-verified build manifests and CycloneDX SBOM generation for **Postfix `3.11.8`**, **Dovecot `2.4.5`**, **Rspamd `4.3.0`**, **ClamAV `1.5.5`**, **PowerDNS `>= 5.1.7`**, **Coraza WAF `>= v3.8.1`**, and **Restic `>= 0.20.0`**, guaranteeing uniform Dovecot `2.4.5` across all 6 distros.
+2. **Pinned `thirdparty/` Stage:** Provide reproducible, SHA-256-verified source builds (`scripts/check_upstream_versions.py`, `thirdparty/build_sources.sh`) and CycloneDX SBOM generation for **Postfix `3.11.8`**, **Dovecot `2.4.5`**, **Rspamd `4.3.1`**, **ClamAV `1.5.5`**, **Unbound `>= 1.26.2`** (`sparkmail-dnscache`), **Nginx `1.30.8` + Coraza WAF `>= v3.8.1`**, and **Restic `>= 0.20.0`**, guaranteeing uniform runtime versions across all 6 distros.
 3. **Native Packages & MAC Profiles:** Ship native `.deb` (`packaging/deb/` + AppArmor) and `.rpm` (`packaging/rpm/sparkmailserver.spec`, `GOAMD64=v3` for EL10, compiled `sparkmail.pp` SELinux module enforcing zero AVC denials) with disk-backed `/var/sparkmail/tmp` staging (`RSK-005`).
 
 ## Alternatives Considered

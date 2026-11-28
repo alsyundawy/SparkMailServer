@@ -1,0 +1,19 @@
+[Unit]
+Description=SparkMailServer MTA (Postfix)
+After=network-online.target sparkmail-dnscache.service
+Wants=sparkmail-dnscache.service
+Conflicts=postfix.service postfix@-.service
+
+[Service]
+Type=simple
+Environment=MAIL_CONFIG=/etc/postfix
+ExecStartPre=+/usr/sbin/postfix check
+ExecStart=/usr/sbin/postfix start-fg
+ExecReload=/usr/sbin/postfix reload
+ExecStop=/usr/sbin/postfix stop
+Restart=on-failure
+RestartSec=5s
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

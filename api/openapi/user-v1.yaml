@@ -6,7 +6,7 @@ info:
     End-user REST, JMAP (RFC 8620/8621), VAPID Web Push, Shared Inbox collaboration,
     Visual Sieve, CalDAV/CardDAV/Tasks/Briefcase, and User Self-Service endpoints.
 servers:
-  - url: https://mail.example.com:2083/api/user/v1
+  - url: https://mail.example.com/api/user/v1
 security:
   - sessionCookie: []
     csrfHeader: []

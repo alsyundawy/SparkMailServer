@@ -19,7 +19,7 @@ import (
 
 const certbotBin = "/usr/bin/certbot"
 
-// IssueSSLCertificate provisions ACME TLS certificates for HTTP-01 webroot or DNS-01 PowerDNS wildcards.
+// IssueSSLCertificate provisions ACME TLS certificates for HTTP-01 webroot or DNS-01 webhook wildcards.
 func IssueSSLCertificate(ctx context.Context, domainName, challengeType string, wildcard bool) error {
 	if err := ValidateDomain(domainName); err != nil {
 		return err
@@ -35,7 +35,7 @@ func IssueSSLCertificate(ctx context.Context, domainName, challengeType string, 
 		"--non-interactive",
 		"--agree-tos",
 		"--keep-until-expiring",
-		"--deploy-hook", "/usr/bin/systemctl reload nginx postfix dovecot",
+		"--deploy-hook", "/usr/bin/systemctl reload sparkmail-proxy sparkmail-mta sparkmail-store || /usr/bin/systemctl reload nginx postfix dovecot",
 		"-d", dom,
 	}
 	if wildcard {
@@ -48,8 +48,8 @@ func IssueSSLCertificate(ctx context.Context, domainName, challengeType string, 
 		args = append(args, "--webroot", "-w", "/var/www/sparkmail-acme")
 	case "dns-01":
 		args = append(args, "--manual", "--preferred-challenges", "dns",
-			"--manual-auth-hook", "/usr/libexec/sparkmail/certbot-pdns-auth",
-			"--manual-cleanup-hook", "/usr/libexec/sparkmail/certbot-pdns-cleanup")
+			"--manual-auth-hook", "/usr/libexec/sparkmail/certbot-dns-auth",
+			"--manual-cleanup-hook", "/usr/libexec/sparkmail/certbot-dns-cleanup")
 	default:
 		return fmt.Errorf("unsupported ACME challenge type %q", challengeType)
 	}

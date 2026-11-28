@@ -4659,7 +4659,7 @@ type GetSecurityPostureFactsResponse struct {
 	BouncerActive              bool                   `protobuf:"varint,3,opt,name=bouncer_active,json=bouncerActive,proto3" json:"bouncer_active,omitempty"`
 	CorazaInstalled            bool                   `protobuf:"varint,4,opt,name=coraza_installed,json=corazaInstalled,proto3" json:"coraza_installed,omitempty"`
 	CorazaVersion              string                 `protobuf:"bytes,5,opt,name=coraza_version,json=corazaVersion,proto3" json:"coraza_version,omitempty"`
-	PowerdnsVersion            string                 `protobuf:"bytes,6,opt,name=powerdns_version,json=powerdnsVersion,proto3" json:"powerdns_version,omitempty"`
+	UnboundVersion             string                 `protobuf:"bytes,6,opt,name=unbound_version,json=unboundVersion,proto3" json:"unbound_version,omitempty"`
 	DovecotVersion             string                 `protobuf:"bytes,7,opt,name=dovecot_version,json=dovecotVersion,proto3" json:"dovecot_version,omitempty"`
 	PostfixVersion             string                 `protobuf:"bytes,8,opt,name=postfix_version,json=postfixVersion,proto3" json:"postfix_version,omitempty"`
 	RspamdVersion              string                 `protobuf:"bytes,9,opt,name=rspamd_version,json=rspamdVersion,proto3" json:"rspamd_version,omitempty"`
@@ -4739,9 +4739,9 @@ func (x *GetSecurityPostureFactsResponse) GetCorazaVersion() string {
 	return ""
 }
 
-func (x *GetSecurityPostureFactsResponse) GetPowerdnsVersion() string {
+func (x *GetSecurityPostureFactsResponse) GetUnboundVersion() string {
 	if x != nil {
-		return x.PowerdnsVersion
+		return x.UnboundVersion
 	}
 	return ""
 }
@@ -5803,14 +5803,14 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12\x1f\n" +
 	"\vjson_result\x18\x03 \x01(\tR\n" +
 	"jsonResult\" \n" +
-	"\x1eGetSecurityPostureFactsRequest\"\xea\x05\n" +
+	"\x1eGetSecurityPostureFactsRequest\"\xe8\x05\n" +
 	"\x1fGetSecurityPostureFactsResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12'\n" +
 	"\x0fcrowdsec_active\x18\x02 \x01(\bR\x0ecrowdsecActive\x12%\n" +
 	"\x0ebouncer_active\x18\x03 \x01(\bR\rbouncerActive\x12)\n" +
 	"\x10coraza_installed\x18\x04 \x01(\bR\x0fcorazaInstalled\x12%\n" +
-	"\x0ecoraza_version\x18\x05 \x01(\tR\rcorazaVersion\x12)\n" +
-	"\x10powerdns_version\x18\x06 \x01(\tR\x0fpowerdnsVersion\x12'\n" +
+	"\x0ecoraza_version\x18\x05 \x01(\tR\rcorazaVersion\x12'\n" +
+	"\x0funbound_version\x18\x06 \x01(\tR\x0eunboundVersion\x12'\n" +
 	"\x0fdovecot_version\x18\a \x01(\tR\x0edovecotVersion\x12'\n" +
 	"\x0fpostfix_version\x18\b \x01(\tR\x0epostfixVersion\x12%\n" +
 	"\x0erspamd_version\x18\t \x01(\tR\rrspamdVersion\x12%\n" +

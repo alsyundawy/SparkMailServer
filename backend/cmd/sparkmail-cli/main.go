@@ -17,7 +17,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"strings"
+	"time"
 
 	"github.com/alsyundawy/SparkMailServer/backend/internal/auth"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
@@ -108,6 +110,82 @@ func runProvCLI(ctx context.Context, repo *core.Repo, args []string, stdout io.W
 	}
 }
 
+var zimbraStyleServices = []string{
+	"sparkmail-dnscache",
+	"sparkmail-mta",
+	"sparkmail-store",
+	"sparkmail-antispam",
+	"sparkmail-antivirus",
+	"sparkmail-cache",
+	"sparkmail-proxy",
+	"sparkmail-agent",
+	"sparkmail-web",
+	"sparkmail-worker",
+	"sparkmail-eas",
+}
+
+func resolveServiceUnitArg(name string) (string, error) {
+	u := strings.ToLower(strings.TrimSpace(name))
+	if u == "" || u == "all" {
+		return "all", nil
+	}
+	if !strings.HasPrefix(u, "sparkmail-") {
+		u = "sparkmail-" + u
+	}
+	for _, svc := range zimbraStyleServices {
+		if svc == u {
+			return svc, nil
+		}
+	}
+	return "", fmt.Errorf("unknown SparkMail service %q", name)
+}
+
+func runCtlCLI(args []string, stdout io.Writer) error {
+	if len(args) < 1 {
+		return fmt.Errorf("usage: ctl <status|start|stop|restart|reload> [service|all]")
+	}
+	act := strings.ToLower(strings.TrimSpace(args[0]))
+	switch act {
+	case "status", "start", "stop", "restart", "reload":
+	default:
+		return fmt.Errorf("unsupported ctl action %q", act)
+	}
+	target := "all"
+	if len(args) >= 2 {
+		var err error
+		target, err = resolveServiceUnitArg(args[1])
+		if err != nil {
+			return err
+		}
+	}
+	units := zimbraStyleServices
+	if target != "all" {
+		units = []string{target}
+	}
+	sysAct := act
+	if act == "status" {
+		sysAct = "is-active"
+	}
+	results := make([]map[string]string, 0, len(units))
+	for _, unit := range units {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		cmd := exec.CommandContext(ctx, "/usr/bin/systemctl", sysAct, unit) // #nosec G204 -- strictly allowlisted action and sparkmail-* systemd unit
+		out, err := cmd.CombinedOutput()
+		cancel()
+		state := strings.TrimSpace(string(out))
+		if err != nil && state == "" {
+			state = err.Error()
+		}
+		if act == "status" && state == "" {
+			state = "inactive"
+		} else if act != "status" && err == nil {
+			state = "ok"
+		}
+		results = append(results, map[string]string{"service": unit, "action": act, "status": state})
+	}
+	return json.NewEncoder(stdout).Encode(map[string]any{"services": results})
+}
+
 func runCLI(args []string, stdout io.Writer) error {
 	fs := flag.NewFlagSet("sparkmail-cli", flag.ContinueOnError)
 	fs.SetOutput(stdout)
@@ -118,8 +196,11 @@ func runCLI(args []string, stdout io.Writer) error {
 	}
 	rest := fs.Args()
 	if len(rest) == 0 {
-		_, _ = fmt.Fprintln(stdout, "Usage: sparkmail-cli [--db DSN] <prov|audit|migrate> ...")
+		_, _ = fmt.Fprintln(stdout, "Usage: sparkmail-cli [--db DSN] <prov|ctl|audit|migrate> ...")
 		return nil
+	}
+	if strings.EqualFold(rest[0], "ctl") {
+		return runCtlCLI(rest[1:], stdout)
 	}
 
 	cfg, _ := config.LoadFromFile(*cfgPath)

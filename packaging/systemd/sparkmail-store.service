@@ -1,0 +1,19 @@
+[Unit]
+Description=SparkMailServer Mail Store & IMAP/POP3/LMTP/Sieve (Dovecot)
+After=network-online.target sparkmail-dnscache.service
+Wants=sparkmail-dnscache.service
+Conflicts=dovecot.service
+
+[Service]
+Type=notify
+ExecStartPre=/usr/bin/doveconf -n
+ExecStart=/usr/sbin/dovecot -F
+ExecReload=/usr/bin/doveadm reload
+ExecStop=/usr/bin/doveadm stop
+NonBlocking=yes
+Restart=on-failure
+RestartSec=5s
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

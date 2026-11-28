@@ -28,9 +28,9 @@ const (
 	cscliBin       = "/usr/bin/cscli"
 )
 
-// RequiredMailFirewallPorts enumerates every mail, webmail, anti-mainstream admin (19443), DNS, and ManageSieve (4190) port.
+// RequiredMailFirewallPorts enumerates every external mail, webmail (80/443), ManageSieve (4190), and Admin Console (19443) port.
 var RequiredMailFirewallPorts = []uint32{
-	25, 465, 587, 143, 993, 110, 995, 4190, 53, 80, 443, 2083, 19443,
+	25, 465, 587, 143, 993, 110, 995, 4190, 80, 443, 19443,
 }
 
 // ValidateCIDROrIP ensures strict IPv4/IPv6 or CIDR syntax with zero shell/nft command injection tokens.

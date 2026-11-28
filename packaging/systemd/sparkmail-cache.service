@@ -1,0 +1,17 @@
+[Unit]
+Description=SparkMailServer In-Memory Cache & Session Store (Redis/Valkey)
+After=network-online.target
+Conflicts=redis-server.service redis.service valkey.service
+
+[Service]
+Type=notify
+User=redis
+Group=redis
+RuntimeDirectory=redis
+RuntimeDirectoryMode=2755
+ExecStart=/usr/bin/redis-server /etc/redis/redis.conf --supervised systemd --daemonize no
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=multi-user.target

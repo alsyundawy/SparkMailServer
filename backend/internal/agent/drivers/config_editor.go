@@ -42,10 +42,10 @@ func ResolveServiceConfigRoot(profile config.DistroProfile, service string) (Ser
 		return ServiceConfigSpec{RootDir: "/etc/dovecot", DefaultFile: "conf.d/99-sparkmail.conf"}, nil
 	case "rspamd":
 		return ServiceConfigSpec{RootDir: "/etc/rspamd", DefaultFile: "local.d/worker-proxy.inc"}, nil
-	case "powerdns":
-		return ServiceConfigSpec{RootDir: filepath.Dir(profile.PowerDNSConfPath), DefaultFile: filepath.Base(profile.PowerDNSConfPath)}, nil
+	case "unbound", "dnscache", "sparkmail-dnscache":
+		return ServiceConfigSpec{RootDir: filepath.Dir(profile.UnboundConfPath), DefaultFile: filepath.Base(profile.UnboundConfPath)}, nil
 	case "nginx":
-		return ServiceConfigSpec{RootDir: filepath.Dir(profile.NginxConfDir), DefaultFile: "nginx.conf"}, nil
+		return ServiceConfigSpec{RootDir: filepath.Dir(profile.NginxConfDir), DefaultFile: "sites-available/sparkmail"}, nil
 	case "mariadb":
 		return ServiceConfigSpec{RootDir: filepath.Dir(profile.MariaDBConfPath), DefaultFile: filepath.Base(profile.MariaDBConfPath)}, nil
 	default:
@@ -99,24 +99,29 @@ func ReadServiceConfig(profile config.DistroProfile, service, subPath string) (s
 // DefaultConfigValidator runs the authoritative daemon configuration syntax checker before reload.
 func DefaultConfigValidator(ctx context.Context, service string, _ string) error {
 	switch strings.ToLower(strings.TrimSpace(service)) {
-	case "postfix":
-		_, err := execsafe.RunDirect(ctx, 15*time.Second, "/usr/sbin/postfix", "check")
+	case "postfix", "sparkmail-mta":
+		bin := firstAllowedBinary("/opt/sparkmail/postfix/sbin/postfix", "/usr/sbin/postfix")
+		_, err := execsafe.RunDirect(ctx, 15*time.Second, bin, "check")
 		return err
-	case "dovecot":
-		_, err := execsafe.RunDirect(ctx, 15*time.Second, "/usr/bin/doveconf", "-n")
+	case "dovecot", "sparkmail-store":
+		bin := firstAllowedBinary("/opt/sparkmail/dovecot/bin/doveconf", "/usr/bin/doveconf")
+		_, err := execsafe.RunDirect(ctx, 15*time.Second, bin, "-n")
 		return err
-	case "rspamd":
+	case "rspamd", "sparkmail-antispam":
 		_, err := execsafe.RunDirect(ctx, 15*time.Second, "/usr/bin/rspamadm", "configtest")
 		return err
-	case "nginx":
-		bin := "/usr/sbin/nginx"
-		if _, statErr := os.Stat(bin); statErr != nil {
-			bin = "/usr/local/bin/nginx"
-		}
+	case "nginx", "sparkmail-proxy":
+		bin := firstAllowedBinary("/usr/sbin/nginx", "/usr/local/bin/nginx")
 		_, err := execsafe.RunDirect(ctx, 15*time.Second, bin, "-t")
 		return err
-	case "powerdns":
-		_, err := execsafe.RunDirect(ctx, 15*time.Second, "/usr/bin/pdnsutil", "check-all-zones")
+	case "unbound", "dnscache", "sparkmail-dnscache":
+		bin := firstAllowedBinary("/opt/sparkmail/unbound/sbin/unbound-checkconf", "/usr/sbin/unbound-checkconf")
+		conf := "/etc/sparkmail/unbound/unbound.conf"
+		if _, statErr := os.Stat(conf); statErr == nil {
+			_, err := execsafe.RunDirect(ctx, 15*time.Second, bin, conf)
+			return err
+		}
+		_, err := execsafe.RunDirect(ctx, 15*time.Second, bin)
 		return err
 	case "mariadb":
 		_, err := execsafe.RunDirect(ctx, 15*time.Second, "/usr/sbin/mariadbd", "--validate-config")

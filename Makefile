@@ -74,14 +74,20 @@ build-all: proto build-agent build-web build-cli build-worker build-eas build-fr
 check-i18n: ## Verify 100% key parity across en.json and id.json
 	python3 scripts/check_i18n_parity.py
 
+check-upstream: ## Verify official upstream Postfix, Dovecot, Unbound, Rspamd, ClamAV & Nginx versions
+	python3 scripts/check_upstream_versions.py --check
+
+update-upstream: ## Update thirdparty/versions.lock to latest official stable upstream versions
+	python3 scripts/check_upstream_versions.py --update
+
 lint: ## Run full repository linter suite
 	npm run lint
 	npm run typecheck
 	python3 scripts/check_i18n_parity.py
 	cd $(GO_DIR) && golangci-lint run ./... && staticcheck ./...
 	cd api/proto && buf lint
-	shellcheck -s bash installer/install.sh installer/dovecot/*.sh scripts/*.sh tests/security/*.sh
-	shfmt -d -i 2 -ci installer/install.sh installer/dovecot/*.sh scripts/*.sh tests/security/*.sh
+	shellcheck -s bash installer/install.sh installer/dovecot/*.sh scripts/*.sh scripts/sparkmail-ctl thirdparty/build_sources.sh tests/security/*.sh
+	shfmt -d -i 2 -ci installer/install.sh installer/dovecot/*.sh scripts/*.sh scripts/sparkmail-ctl thirdparty/build_sources.sh tests/security/*.sh
 	actionlint
 	markdownlint-cli2 "**/*.md" "#.trunk/**" "#node_modules/**" "#frontend/node_modules/**" "#dist/**" "#test-results/**" "#playwright-report/**"
 

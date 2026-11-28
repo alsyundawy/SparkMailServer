@@ -169,7 +169,7 @@ func TestSMSAud04ConfigEditorValidationRollbackAndEscapeGuard(t *testing.T) {
 
 func TestSMSAud06PostureFloorsAndHeaders(t *testing.T) {
 	badResp := EvaluateSecurityPostureFacts(PostureObservedFacts{
-		PowerDNSVersion:  "4.7.3",
+		UnboundVersion:   "1.19.0",
 		CorazaVersion:    "3.6.0",
 		ResticVersion:    "0.16.4",
 		DovecotVersion:   "2.3.21",
@@ -189,10 +189,10 @@ func TestSMSAud06PostureFloorsAndHeaders(t *testing.T) {
 		BouncerActive:           true,
 		CorazaInstalled:         true,
 		CorazaVersion:           "3.8.1",
-		PowerDNSVersion:         "5.1.7",
+		UnboundVersion:          "1.26.2",
 		DovecotVersion:          "2.4.5",
 		PostfixVersion:          "3.11.8",
-		RspamdVersion:           "4.3.0",
+		RspamdVersion:           "4.3.1",
 		ResticVersion:           "0.20.0",
 		DovecotMainConf:         "dovecot_config_version = 2.4.0\ndovecot_storage_version = 2.4.0\n",
 		PostfixMasterCF:         "127.0.0.1:10025 inet n - n - - smtpd\n  -o receive_override_options=no_milters,no_header_body_checks\n",
@@ -225,7 +225,7 @@ func TestSMSAud08DatabaseScriptUsesStdinNeverCLIArgs(t *testing.T) {
 func TestRenderNginxAndTransportMaps(t *testing.T) {
 	vhost, err := RenderNginxVhostConfig(&agentv1.SyncVirtualHostRequest{
 		DomainName:     "mail.example.com",
-		ProxyPort:      2083,
+		ProxyPort:      12080,
 		SslEnabled:     true,
 		ForceHttps:     true,
 		WafMode:        "enforcing",
@@ -234,15 +234,15 @@ func TestRenderNginxAndTransportMaps(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RenderNginxVhostConfig failed: %v", err)
 	}
-	if !strings.Contains(vhost, "coraza on;") || !strings.Contains(vhost, "proxy_read_timeout 3600s;") {
-		t.Fatalf("missing Coraza or ActiveSync long-poll timeout in rendered nginx vhost")
+	if !strings.Contains(vhost, "coraza on;") || !strings.Contains(vhost, "proxy_read_timeout 3600s;") || !strings.Contains(vhost, "listen 19443 ssl;") {
+		t.Fatalf("missing Coraza, ActiveSync timeout, or isolated 19443 admin listener in rendered nginx vhost")
 	}
 
-	patch, err := BuildPDNSZonePatch("example.com", []*agentv1.DNSRecord{
+	localLines, err := BuildUnboundLocalData("example.com", []*agentv1.DNSRecord{
 		{Name: "example.com", Type: "MX", Content: "mail.example.com", Priority: 10, Ttl: 300},
 		{Name: "example.com", Type: "TXT", Content: "v=spf1 mx -all", Ttl: 300},
 	})
-	if err != nil || len(patch.RRSets) != 2 {
-		t.Fatalf("BuildPDNSZonePatch unexpected result: patch=%+v err=%v", patch, err)
+	if err != nil || len(localLines) != 3 {
+		t.Fatalf("BuildUnboundLocalData unexpected result: lines=%+v err=%v", localLines, err)
 	}
 }

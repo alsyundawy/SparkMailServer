@@ -25,6 +25,21 @@ type DNSCheckStatus struct {
 	MXHosts   []string `json:"mx_hosts"`
 }
 
+func localOrDefaultResolver() *net.Resolver {
+	conn, err := net.DialTimeout("udp", "127.0.0.1:53", 120*time.Millisecond)
+	if err != nil {
+		return net.DefaultResolver
+	}
+	_ = conn.Close()
+	dialer := &net.Dialer{Timeout: 2 * time.Second}
+	return &net.Resolver{
+		PreferGo: true,
+		Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
+			return dialer.DialContext(ctx, network, "127.0.0.1:53")
+		},
+	}
+}
+
 func hasMatchingTXT(ctx context.Context, resolver *net.Resolver, name string, matchFn func(string) bool) bool {
 	txts, err := resolver.LookupTXT(ctx, name)
 	if err != nil {
@@ -40,7 +55,7 @@ func VerifyDomainDNSRecords(ctx context.Context, domain string) DNSCheckStatus {
 	c, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 
-	resolver := net.DefaultResolver
+	resolver := localOrDefaultResolver()
 	if mxs, err := resolver.LookupMX(c, dom); err == nil && len(mxs) > 0 {
 		res.HasMX = true
 		for _, m := range mxs {

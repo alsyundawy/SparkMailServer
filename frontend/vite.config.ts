@@ -8,20 +8,20 @@ export default defineConfig({
     port: 3000,
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:19443",
+        target: "http://127.0.0.1:19440",
         changeOrigin: true,
         ws: true,
       },
       "/jmap": {
-        target: "http://127.0.0.1:2083",
+        target: "http://127.0.0.1:12080",
         changeOrigin: true,
       },
       "/dav": {
-        target: "http://127.0.0.1:2083",
+        target: "http://127.0.0.1:12080",
         changeOrigin: true,
       },
       "/ws": {
-        target: "http://127.0.0.1:2083",
+        target: "http://127.0.0.1:12080",
         changeOrigin: true,
         ws: true,
       },

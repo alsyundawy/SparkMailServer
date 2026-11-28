@@ -90,6 +90,9 @@ func TestDistroProfileMatrix(t *testing.T) {
 			if p.NginxSitesDir != tc.wantNginxDir {
 				t.Fatalf("nginx sites dir mismatch: got %q want %q", p.NginxSitesDir, tc.wantNginxDir)
 			}
+			if p.UnboundConfPath != "/etc/sparkmail/unbound/unbound.conf" {
+				t.Fatalf("unbound conf path mismatch: got %q", p.UnboundConfPath)
+			}
 			if p.NeedsThirdparty != tc.wantThirdparty {
 				t.Fatalf("thirdparty mismatch: got %v want %v", p.NeedsThirdparty, tc.wantThirdparty)
 			}

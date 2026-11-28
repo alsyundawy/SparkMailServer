@@ -28,7 +28,7 @@ make sbom
 sudo bash installer/install.sh
 ```
 
-During `deploy_configs_and_services`, the installer copies compiled `dist/bin/sparkmail-*` binaries into `/usr/local/bin/`, syncs compiled SPA assets (`dist/web` or `frontend/dist`) into `/usr/share/sparkmail/frontend/dist/`, installs the Postfix `master.cf` release fragment (`127.0.0.1:10025`, `no_milters`) directly into `/etc/postfix/master.cf`, initializes `/etc/dovecot/users` and `/etc/sparkmail/sparkmail.yaml` (`listen_admin_addr: 0.0.0.0:19443`, `listen_web_addr: 0.0.0.0:2083`) if missing, configures hardened `systemd` units (`sparkmail-agent`, `sparkmail-web`, `sparkmail-worker`, `sparkmail-eas-bridge`), applies `99-sparkmail.conf` kernel sysctl tuning, loads `nftables`/`firewalld` rules (including ManageSieve `4190`, SSH `1688/22`, Webmail `2083`, and Admin `19443`), enforces native version floors, and initializes the dual SQLite/PostgreSQL schema. See [FIREWALL_PORT_MATRIX.md](../security/FIREWALL_PORT_MATRIX.md) for complete Zimbra-style firewall documentation.
+During `deploy_configs_and_services`, the installer copies compiled `dist/bin/sparkmail-*` binaries and `sparkmail-ctl` into `/usr/local/bin/`, compiles latest official **Unbound (`>= 1.26.2`)** into `/opt/sparkmail/unbound` (`scripts/build_dnscache.sh`), syncs compiled SPA assets (`dist/web` or `frontend/dist`) into `/usr/share/sparkmail/frontend/dist/`, installs the Postfix `master.cf` release fragment (`127.0.0.1:10025`, `no_milters`) directly into `/etc/postfix/master.cf`, initializes `/etc/dovecot/users` and `/etc/sparkmail/sparkmail.yaml` (`listen_admin_addr: 127.0.0.1:19440`, `listen_web_addr: 127.0.0.1:12080`), configures hardened Zimbra-style `systemd` units (`sparkmail-dnscache`, `sparkmail-mta`, `sparkmail-store`, `sparkmail-antispam`, `sparkmail-antivirus`, `sparkmail-cache`, `sparkmail-proxy`, `sparkmail-agent`, `sparkmail-web`, `sparkmail-worker`, `sparkmail-eas`), applies `99-sparkmail.conf` kernel sysctl tuning, loads `nftables`/`firewalld` rules (including ManageSieve `4190`, SSH `1688/22`, Webmail `80/443`, and Admin `19443`), enforces native version floors, and initializes the dual SQLite/PostgreSQL schema. See [FIREWALL_PORT_MATRIX.md](../security/FIREWALL_PORT_MATRIX.md) for complete Zimbra-style firewall documentation.
 
 ## Staging VM Automation
 
@@ -37,7 +37,7 @@ Copy `.env.vm.example` to gitignored `.env.vm` (`VM_HOST`, `VM_USER`, `VM_PORT` 
 ```bash
 make vm-deploy   # Full build + rsync + remote installer run
 make vm-sync     # Fast binary sync + systemd restart
-make vm-status   # Check service units & /run/sparkmail/agent.sock
-make vm-verify   # Probe local :19443 and :2083 HTTPS/HTTP health endpoints
+make vm-status   # Check sparkmail-* Zimbra-style service units & /run/sparkmail/agent.sock
+make vm-verify   # Probe local Webmail :443 and Admin :19443 HTTPS health endpoints
 make vm-logs     # Tail journald output for sparkmail-agent & sparkmail-web
 ```

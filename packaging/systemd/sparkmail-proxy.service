@@ -1,0 +1,17 @@
+[Unit]
+Description=SparkMailServer Edge Reverse Proxy & Coraza WAF (Nginx)
+After=network-online.target sparkmail-web.service
+Wants=network-online.target sparkmail-web.service
+Conflicts=nginx.service
+
+[Service]
+Type=simple
+ExecStartPre=/usr/sbin/nginx -t -q
+ExecStart=/usr/sbin/nginx -g 'daemon off; master_process on;'
+ExecReload=/usr/sbin/nginx -s reload
+ExecStop=/usr/sbin/nginx -s quit
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=multi-user.target

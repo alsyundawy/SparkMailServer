@@ -37,9 +37,8 @@ table inet sparkmail {
         icmp type { echo-request, destination-unreachable, time-exceeded } limit rate 10/second accept
         icmpv6 type { echo-request, nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } limit rate 10/second accept
 
-        # SSH (22, 1688), DNS (53), HTTP/HTTPS (80, 443), Webmail (:2083), Admin (:19443)
-        tcp dport { 22, 1688, 53, 80, 443, 2083, 19443 } accept
-        udp dport 53 accept
+        # SSH (22, 1688), Webmail HTTP/HTTPS (80, 443), Isolated Admin Console (:19443)
+        tcp dport { 22, 1688, 80, 443, 19443 } accept
 
         # Enterprise Mail Ports: SMTP (25, 465, 587), IMAP (143, 993), POP3 (110, 995), ManageSieve (4190)
         tcp dport { 25, 110, 143, 465, 587, 993, 995, 4190 } accept

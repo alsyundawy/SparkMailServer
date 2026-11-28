@@ -10,6 +10,7 @@ import { useHotkeys } from "./hooks/useHotkeys";
 import {
   apiFetch,
   clearAuthSession,
+  getWorkspacePlane,
   hasAuthSession,
   isLiveBackendExpected,
   probeLiveBackend,
@@ -92,6 +93,7 @@ const DEFAULT_ACCOUNT: MailboxAccount = {
 export function App(): React.ReactElement {
   const { t } = useTranslation();
   const { isDark, toggleDarkMode } = useDarkMode(true);
+  const workspacePlane = useMemo(() => getWorkspacePlane(), []);
   const [apiEnabled, setApiEnabled] = useState(false);
   const [authStatus, setAuthStatus] = useState<
     "preview" | "checking" | "unauthenticated" | "authenticated"
@@ -101,9 +103,11 @@ export function App(): React.ReactElement {
     null,
   );
   const [workspaceMode, setWorkspaceMode] = useState<"admin" | "webmail">(
-    "admin",
+    workspacePlane === "webmail" ? "webmail" : "admin",
   );
-  const [currentTab, setCurrentTab] = useState("overview");
+  const [currentTab, setCurrentTab] = useState(
+    workspacePlane === "webmail" ? "webmail" : "overview",
+  );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -175,7 +179,11 @@ export function App(): React.ReactElement {
   }, []);
 
   useEffect(() => {
-    if (!apiEnabled || authStatus !== "authenticated") {
+    if (
+      !apiEnabled ||
+      authStatus !== "authenticated" ||
+      workspacePlane === "webmail"
+    ) {
       return undefined;
     }
     let active = true;
@@ -187,7 +195,7 @@ export function App(): React.ReactElement {
     return () => {
       active = false;
     };
-  }, [apiEnabled, authStatus]);
+  }, [apiEnabled, authStatus, workspacePlane]);
 
   const notifications = useMemo<NotificationItem[]>(() => {
     const items: NotificationItem[] = [];
@@ -231,6 +239,7 @@ export function App(): React.ReactElement {
   if (apiEnabled && authStatus === "unauthenticated") {
     return (
       <LoginScreen
+        workspacePlane={workspacePlane}
         onAuthenticated={(acc) => {
           setAccount(acc);
           setAuthStatus("authenticated");
@@ -240,7 +249,8 @@ export function App(): React.ReactElement {
   }
 
   const ActivePage = ROUTE_COMPONENTS[currentTab] ?? ROUTE_COMPONENTS.overview;
-  const canAccessAdmin = account.role !== "user";
+  const canAccessAdmin =
+    workspacePlane !== "webmail" && account.role !== "user";
 
   return (
     <div className="min-h-dvh bg-bg-canvas text-text-primary flex flex-col">
@@ -251,10 +261,15 @@ export function App(): React.ReactElement {
       <Navbar
         account={account}
         workspaceMode={workspaceMode}
-        onSwitchWorkspace={(mode) => {
-          setWorkspaceMode(mode);
-          setCurrentTab(mode === "admin" ? "overview" : "webmail");
-        }}
+        workspacePlane={workspacePlane}
+        onSwitchWorkspace={
+          workspacePlane
+            ? undefined
+            : (mode) => {
+                setWorkspaceMode(mode);
+                setCurrentTab(mode === "admin" ? "overview" : "webmail");
+              }
+        }
         onLogout={() => {
           if (apiEnabled) {
             void apiFetch("/api/v1/auth/logout", { method: "POST" }).catch(
@@ -328,6 +343,7 @@ export function App(): React.ReactElement {
         isOpen={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         role={account.role}
+        workspacePlane={workspacePlane}
         onSelectTab={(tab) => {
           const isWebmailTab = [
             "webmail",
@@ -338,6 +354,8 @@ export function App(): React.ReactElement {
             "briefcase",
             "self-service",
           ].includes(tab);
+          if (workspacePlane === "webmail" && !isWebmailTab) return;
+          if (workspacePlane === "admin" && isWebmailTab) return;
           setWorkspaceMode(isWebmailTab ? "webmail" : "admin");
           setCurrentTab(tab);
         }}

@@ -9,5 +9,5 @@ require {
   class unix_stream_socket connectto;
 }
 
-# Permit Nginx / Coraza WAF proxy to ActiveSync (2084), Webmail (2083), and Admin (19443) loopback listeners
+# Permit Nginx / Coraza WAF proxy to ActiveSync (2084), Webmail (12080), and Admin (19440/19443) loopback listeners
 allow httpd_t unreserved_port_t:tcp_socket name_connect;

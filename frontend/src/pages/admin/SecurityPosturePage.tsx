@@ -11,11 +11,11 @@ import { StatusBadge } from "../../components/ui/StatusBadge";
 const DEFAULT_REPORT: SecurityPostureReport = {
   score: 100,
   grade: "A+",
-  powerdns_version: "5.1.7",
+  unbound_version: "1.26.2",
   coraza_version: "3.8.1",
   dovecot_version: "2.4.5",
   postfix_version: "3.11.8",
-  rspamd_version: "4.3.0",
+  rspamd_version: "4.3.1",
   restic_version: "0.20.0",
   checks: [
     {
@@ -78,11 +78,11 @@ export const SecurityPosturePage: React.FC<SecurityPosturePageProps> = ({
   const engineFloors = [
     { label: "Postfix", ver: report.postfix_version, req: ">= 3.11.8" },
     { label: "Dovecot", ver: report.dovecot_version, req: ">= 2.4.5" },
-    { label: "Rspamd", ver: report.rspamd_version, req: ">= 4.3.0" },
+    { label: "Rspamd", ver: report.rspamd_version, req: ">= 4.3.1" },
     {
-      label: "PowerDNS",
-      ver: report.powerdns_version,
-      req: ">= 5.1.7",
+      label: "Unbound DNSCache",
+      ver: report.unbound_version,
+      req: ">= 1.26.2",
     },
     {
       label: "Coraza WAF",

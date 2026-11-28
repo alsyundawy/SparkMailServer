@@ -21,10 +21,12 @@ interface LoginResponse {
 
 interface LoginScreenProps {
   readonly onAuthenticated: (account: MailboxAccount) => void;
+  readonly workspacePlane?: "admin" | "webmail" | null;
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({
   onAuthenticated,
+  workspacePlane = null,
 }) => {
   const { t, i18n } = useTranslation();
   const [email, setEmail] = useState("");
@@ -82,6 +84,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     }
   };
 
+  const subtitleKeyMap = {
+    webmail: "app.mode_webmail",
+    admin: "app.mode_admin",
+  } as const;
+  const subtitleText = workspacePlane
+    ? t(subtitleKeyMap[workspacePlane])
+    : t("auth.sign_in_subtitle");
+
   return (
     <main className="min-h-dvh flex items-center justify-center bg-bg-canvas px-4 py-8 text-text-primary">
       <div className="w-full max-w-md rounded-2xl border border-border-subtle bg-bg-card p-6 sm:p-8 shadow-xl space-y-5">
@@ -93,9 +103,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <h1 className="text-lg font-bold text-text-primary">
               {t("auth.sign_in_title")}
             </h1>
-            <p className="text-xs text-text-secondary">
-              {t("auth.sign_in_subtitle")}
-            </p>
+            <p className="text-xs text-text-secondary">{subtitleText}</p>
           </div>
         </div>
 

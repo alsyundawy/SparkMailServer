@@ -26,7 +26,7 @@ type DistroProfile struct {
 	NginxSitesDir    string
 	RedisServiceUnit string
 	MariaDBConfPath  string
-	PowerDNSConfPath string
+	UnboundConfPath  string
 	PostfixMainCF    string
 	DovecotDropIn    string
 	RspamdLocalDir   string
@@ -40,7 +40,7 @@ var knownProfiles = map[string]DistroProfile{
 		PackageFormat: "deb", FirewallEngine: "nftables", MACEngine: "apparmor",
 		NginxConfDir: "/etc/nginx/conf.d", NginxSitesDir: "/etc/nginx/sites-enabled",
 		RedisServiceUnit: "redis-server", MariaDBConfPath: "/etc/mysql/mariadb.conf.d/50-server.cnf",
-		PowerDNSConfPath: "/etc/powerdns/pdns.conf", PostfixMainCF: "/etc/postfix/main.cf",
+		UnboundConfPath: "/etc/sparkmail/unbound/unbound.conf", PostfixMainCF: "/etc/postfix/main.cf",
 		DovecotDropIn: "/etc/dovecot/conf.d/99-sparkmail.conf", RspamdLocalDir: "/etc/rspamd/local.d",
 		StagingTmpDir: "/var/sparkmail/tmp", NeedsThirdparty: true,
 	},
@@ -49,7 +49,7 @@ var knownProfiles = map[string]DistroProfile{
 		PackageFormat: "deb", FirewallEngine: "nftables", MACEngine: "apparmor",
 		NginxConfDir: "/etc/nginx/conf.d", NginxSitesDir: "/etc/nginx/sites-enabled",
 		RedisServiceUnit: "redis-server", MariaDBConfPath: "/etc/mysql/mariadb.conf.d/50-server.cnf",
-		PowerDNSConfPath: "/etc/powerdns/pdns.conf", PostfixMainCF: "/etc/postfix/main.cf",
+		UnboundConfPath: "/etc/sparkmail/unbound/unbound.conf", PostfixMainCF: "/etc/postfix/main.cf",
 		DovecotDropIn: "/etc/dovecot/conf.d/99-sparkmail.conf", RspamdLocalDir: "/etc/rspamd/local.d",
 		StagingTmpDir: "/var/sparkmail/tmp", NeedsThirdparty: false,
 	},
@@ -58,7 +58,7 @@ var knownProfiles = map[string]DistroProfile{
 		PackageFormat: "deb", FirewallEngine: "nftables", MACEngine: "apparmor",
 		NginxConfDir: "/etc/nginx/conf.d", NginxSitesDir: "/etc/nginx/sites-enabled",
 		RedisServiceUnit: "redis-server", MariaDBConfPath: "/etc/mysql/mariadb.conf.d/50-server.cnf",
-		PowerDNSConfPath: "/etc/powerdns/pdns.conf", PostfixMainCF: "/etc/postfix/main.cf",
+		UnboundConfPath: "/etc/sparkmail/unbound/unbound.conf", PostfixMainCF: "/etc/postfix/main.cf",
 		DovecotDropIn: "/etc/dovecot/conf.d/99-sparkmail.conf", RspamdLocalDir: "/etc/rspamd/local.d",
 		StagingTmpDir: "/var/sparkmail/tmp", NeedsThirdparty: true,
 	},
@@ -67,7 +67,7 @@ var knownProfiles = map[string]DistroProfile{
 		PackageFormat: "deb", FirewallEngine: "nftables", MACEngine: "apparmor",
 		NginxConfDir: "/etc/nginx/conf.d", NginxSitesDir: "/etc/nginx/sites-enabled",
 		RedisServiceUnit: "redis-server", MariaDBConfPath: "/etc/mysql/mariadb.conf.d/50-server.cnf",
-		PowerDNSConfPath: "/etc/powerdns/pdns.conf", PostfixMainCF: "/etc/postfix/main.cf",
+		UnboundConfPath: "/etc/sparkmail/unbound/unbound.conf", PostfixMainCF: "/etc/postfix/main.cf",
 		DovecotDropIn: "/etc/dovecot/conf.d/99-sparkmail.conf", RspamdLocalDir: "/etc/rspamd/local.d",
 		StagingTmpDir: "/var/sparkmail/tmp", NeedsThirdparty: false,
 	},
@@ -76,7 +76,7 @@ var knownProfiles = map[string]DistroProfile{
 		PackageFormat: "rpm", FirewallEngine: "firewalld", MACEngine: "selinux",
 		NginxConfDir: "/etc/nginx/conf.d", NginxSitesDir: "/etc/nginx/conf.d",
 		RedisServiceUnit: "redis", MariaDBConfPath: "/etc/my.cnf.d/mariadb-server.cnf",
-		PowerDNSConfPath: "/etc/pdns/pdns.conf", PostfixMainCF: "/etc/postfix/main.cf",
+		UnboundConfPath: "/etc/sparkmail/unbound/unbound.conf", PostfixMainCF: "/etc/postfix/main.cf",
 		DovecotDropIn: "/etc/dovecot/conf.d/99-sparkmail.conf", RspamdLocalDir: "/etc/rspamd/local.d",
 		StagingTmpDir: "/var/sparkmail/tmp", NeedsThirdparty: true,
 	},
@@ -85,7 +85,7 @@ var knownProfiles = map[string]DistroProfile{
 		PackageFormat: "rpm", FirewallEngine: "firewalld", MACEngine: "selinux",
 		NginxConfDir: "/etc/nginx/conf.d", NginxSitesDir: "/etc/nginx/conf.d",
 		RedisServiceUnit: "valkey", MariaDBConfPath: "/etc/my.cnf.d/mariadb-server.cnf",
-		PowerDNSConfPath: "/etc/pdns/pdns.conf", PostfixMainCF: "/etc/postfix/main.cf",
+		UnboundConfPath: "/etc/sparkmail/unbound/unbound.conf", PostfixMainCF: "/etc/postfix/main.cf",
 		DovecotDropIn: "/etc/dovecot/conf.d/99-sparkmail.conf", RspamdLocalDir: "/etc/rspamd/local.d",
 		StagingTmpDir: "/var/sparkmail/tmp", NeedsThirdparty: false,
 	},

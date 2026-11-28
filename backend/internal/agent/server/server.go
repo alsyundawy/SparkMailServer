@@ -13,7 +13,9 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/user"
 	"path/filepath"
+	"strconv"
 	"sync"
 
 	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
@@ -60,6 +62,14 @@ func ListenAndServeUnix(socketPath string, allowedUIDs []int, srv *AgentServer) 
 	if err := os.Chmod(cleanPath, 0660); err != nil { // #nosec G302 -- group access needed by sparkmail-web with SO_PEERCRED enforcement
 		_ = lis.Close()
 		return nil, nil, err
+	}
+	if os.Geteuid() == 0 {
+		if grp, gErr := user.LookupGroup("sparkmail"); gErr == nil {
+			if gid, pErr := strconv.Atoi(grp.Gid); pErr == nil && gid >= 0 {
+				_ = os.Chown(filepath.Dir(cleanPath), -1, gid)
+				_ = os.Chown(cleanPath, -1, gid)
+			}
+		}
 	}
 
 	grpcServer := grpc.NewServer(grpc.Creds(NewPeerCreds(allowedUIDs...)))

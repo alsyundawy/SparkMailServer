@@ -1,6 +1,6 @@
 /* global __ENV */
 // SparkMailServer Control Plane & JMAP Load Baseline (`k6`)
-// Usage: k6 run tests/load/k6_baseline.js -e BASE_URL=https://127.0.0.1:2083
+// Usage: k6 run tests/load/k6_baseline.js -e BASE_URL=https://127.0.0.1
 import http from "k6/http";
 import { check, sleep } from "k6";
 
@@ -16,7 +16,7 @@ export const options = {
   },
 };
 
-const BASE_URL = __ENV.BASE_URL || "http://127.0.0.1:2083";
+const BASE_URL = __ENV.BASE_URL || "http://127.0.0.1:12080";
 
 export default function () {
   const res = http.get(`${BASE_URL}/healthz`);

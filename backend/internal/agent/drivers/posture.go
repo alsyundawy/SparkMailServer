@@ -24,12 +24,12 @@ import (
 
 // EngineMinimumFloors enforces security baseline versions across every core engine (SMS-AUD-06).
 var EngineMinimumFloors = map[string]string{
-	"powerdns": "5.1.7",
-	"coraza":   "3.8.1",
-	"restic":   "0.20.0",
-	"dovecot":  "2.4.5",
-	"postfix":  "3.11.8",
-	"rspamd":   "4.3.0",
+	"unbound": "1.26.2",
+	"coraza":  "3.8.1",
+	"restic":  "0.20.0",
+	"dovecot": "2.4.5",
+	"postfix": "3.11.8",
+	"rspamd":  "4.3.1",
 }
 
 var semVerExtractRegex = regexp.MustCompile(`(\d+\.\d+(?:\.\d+)?)`)
@@ -40,7 +40,7 @@ type PostureObservedFacts struct {
 	BouncerActive           bool
 	CorazaInstalled         bool
 	CorazaVersion           string
-	PowerDNSVersion         string
+	UnboundVersion          string
 	DovecotVersion          string
 	PostfixVersion          string
 	RspamdVersion           string
@@ -133,7 +133,7 @@ func EvaluateSecurityPostureFacts(facts PostureObservedFacts) *agentv1.GetSecuri
 		BouncerActive:              facts.BouncerActive,
 		CorazaInstalled:            facts.CorazaInstalled,
 		CorazaVersion:              facts.CorazaVersion,
-		PowerdnsVersion:            facts.PowerDNSVersion,
+		UnboundVersion:             facts.UnboundVersion,
 		DovecotVersion:             facts.DovecotVersion,
 		PostfixVersion:             facts.PostfixVersion,
 		RspamdVersion:              facts.RspamdVersion,
@@ -149,7 +149,7 @@ func EvaluateSecurityPostureFacts(facts PostureObservedFacts) *agentv1.GetSecuri
 		name string
 		ver  string
 	}{
-		{"powerdns", facts.PowerDNSVersion},
+		{"unbound", facts.UnboundVersion},
 		{"coraza", facts.CorazaVersion},
 		{"restic", facts.ResticVersion},
 		{"dovecot", facts.DovecotVersion},
@@ -185,25 +185,30 @@ func CollectSecurityPostureFacts(ctx context.Context, profile config.DistroProfi
 		}
 		return string(raw)
 	}
-	probeVer := func(bin string, args ...string) string {
-		if !execsafe.IsBinaryAllowlisted(bin) {
-			return ""
+	probeVer := func(candidates []string, args ...string) string {
+		for _, bin := range candidates {
+			if !execsafe.IsBinaryAllowlisted(bin) {
+				continue
+			}
+			out, err := execsafe.RunDirect(ctx, 5*time.Second, bin, args...)
+			if err == nil && strings.TrimSpace(out) != "" {
+				if ver := semVerExtractRegex.FindString(out); ver != "" {
+					return ver
+				}
+				return strings.TrimSpace(out)
+			}
 		}
-		out, err := execsafe.RunDirect(ctx, 5*time.Second, bin, args...)
-		if err != nil {
-			return ""
-		}
-		return strings.TrimSpace(out)
+		return ""
 	}
 
 	facts := PostureObservedFacts{
 		CrowdSecActive:   isSystemdUnitActive(ctx, "crowdsec"),
 		BouncerActive:    isSystemdUnitActive(ctx, "crowdsec-firewall-bouncer"),
-		PowerDNSVersion:  probeVer("/usr/sbin/pdns_server", "--version"),
-		DovecotVersion:   probeVer("/usr/bin/doveconf", "--version"),
-		PostfixVersion:   probeVer("/usr/sbin/postconf", "-h", "mail_version"),
-		RspamdVersion:    probeVer("/usr/bin/rspamadm", "--version"),
-		ResticVersion:    probeVer("/usr/bin/restic", "version"),
+		UnboundVersion:   probeVer([]string{"/opt/sparkmail/unbound/sbin/unbound", "/usr/sbin/unbound"}, "-V"),
+		DovecotVersion:   probeVer([]string{"/opt/sparkmail/dovecot/sbin/dovecot", "/usr/sbin/dovecot"}, "--version"),
+		PostfixVersion:   probeVer([]string{"/opt/sparkmail/postfix/sbin/postconf", "/usr/sbin/postconf"}, "-h", "mail_version"),
+		RspamdVersion:    probeVer([]string{"/usr/bin/rspamadm"}, "--version"),
+		ResticVersion:    probeVer([]string{"/usr/bin/restic"}, "version"),
 		DovecotMainConf:  readOpt(profile.DovecotDropIn),
 		PostfixMasterCF:  readOpt("/etc/postfix/master.cf"),
 		RspamdWorkerConf: readOpt(filepath.Join(profile.RspamdLocalDir, "worker-controller.inc")),
