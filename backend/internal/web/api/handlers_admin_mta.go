@@ -416,11 +416,11 @@ func (s *Server) handleTelemetryCharts(w http.ResponseWriter, r *http.Request) {
 		SecurityActivity: ChartGroup{
 			Labels: labels,
 			Datasets: []ChartDataset{
-				{Label: "RBL Rejections", Data: rblD, BorderColor: "#ef4444"},
-				{Label: "Postscreen Drops", Data: psD, BorderColor: "#f97316"},
-				{Label: "Spam Flagged", Data: spamD, BorderColor: "#eab308"},
-				{Label: "Policyd Defers", Data: polD, BorderColor: "#a855f7"},
-				{Label: "Virus Blocked", Data: virD, BorderColor: "#dc2626"},
+				{Label: "RBL Rejections", Data: rblD, BorderColor: "#ef4444", BackgroundColor: "rgba(239, 68, 68, 0.78)"},
+				{Label: "Postscreen Drops", Data: psD, BorderColor: "#f97316", BackgroundColor: "rgba(249, 115, 22, 0.78)"},
+				{Label: "Spam Flagged", Data: spamD, BorderColor: "#eab308", BackgroundColor: "rgba(234, 179, 8, 0.78)"},
+				{Label: "Policyd Defers", Data: polD, BorderColor: "#a855f7", BackgroundColor: "rgba(168, 85, 247, 0.78)"},
+				{Label: "Virus Blocked", Data: virD, BorderColor: "#dc2626", BackgroundColor: "rgba(220, 38, 38, 0.78)"},
 			},
 		},
 		ServerStats: ChartGroup{
@@ -434,12 +434,12 @@ func (s *Server) handleTelemetryCharts(w http.ResponseWriter, r *http.Request) {
 		AdvancedStats: ChartGroup{
 			Labels: labels,
 			Datasets: []ChartDataset{
-				{Label: "Incoming Queue", Data: qIncD, BorderColor: "#3b82f6"},
-				{Label: "Active Queue", Data: qActD, BorderColor: "#10b981"},
-				{Label: "Deferred Queue", Data: qDefD, BorderColor: "#f59e0b"},
-				{Label: "Outgoing (Maildrop)", Data: qOutD, BorderColor: "#8b5cf6"},
-				{Label: "Held Queue", Data: qHeldD, BorderColor: "#64748b"},
-				{Label: "Corrupt Queue", Data: qCorrD, BorderColor: "#ef4444"},
+				{Label: "Incoming Queue", Data: qIncD, BorderColor: "#3b82f6", BackgroundColor: "rgba(59, 130, 246, 0.78)"},
+				{Label: "Active Queue", Data: qActD, BorderColor: "#10b981", BackgroundColor: "rgba(16, 185, 129, 0.78)"},
+				{Label: "Deferred Queue", Data: qDefD, BorderColor: "#f59e0b", BackgroundColor: "rgba(245, 158, 11, 0.78)"},
+				{Label: "Outgoing (Maildrop)", Data: qOutD, BorderColor: "#8b5cf6", BackgroundColor: "rgba(139, 92, 246, 0.78)"},
+				{Label: "Held Queue", Data: qHeldD, BorderColor: "#64748b", BackgroundColor: "rgba(100, 116, 139, 0.78)"},
+				{Label: "Corrupt Queue", Data: qCorrD, BorderColor: "#ef4444", BackgroundColor: "rgba(239, 68, 68, 0.78)"},
 			},
 		},
 	}

@@ -62,3 +62,8 @@ make vm-sync     # Sinkronisasi cepat biner dan restart layanan systemd
 make vm-status   # Periksa status systemd & soket /run/sparkmail/agent.sock
 make vm-verify   # Uji endpoint Webmail :443 dan Admin :19443 (HTTPS)
 ```
+
+### Audit & UI/UX Update Notes (`General & Navigation` / Security)
+
+- **Webmail Settings Tab:** Tab pertama pada Settings Self-Service dinamai **General & Navigation** (`SettingsPortalPage` / `SyncProtocolsTab`) dan mensinkronkan langsung indikator Light/Dark serta visibilitas tab topbar dengan profil COS pengguna.
+- **Keamanan & Aksesibilitas:** Seluruh kontrol interaktif Webmail dan Admin mematuhi ukuran target minimum `24x24px` (`WCAG 2.2 SC 2.5.8`), grafik Telemetri Mode Gelap menggunakan palet bar kontras tinggi, kebijakan CORS hanya mengizinkan origin loopback pengembangan atau hostname HTTPS yang sama, dan endpoint WebSocket Terminal memeriksa origin (`ValidateWSOrigin`) sebelum upgrade koneksi.

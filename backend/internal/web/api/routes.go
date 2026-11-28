@@ -226,7 +226,7 @@ func (s *Server) registerAdminControlRoutes(authed chi.Router) {
 func (s *Server) buildRouter(plane string, staticHandler http.Handler) http.Handler {
 	r := chi.NewRouter()
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{"https://*", "http://localhost:*", "http://127.0.0.1:*"},
+		AllowOriginFunc:  IsAllowedCORSOrigin,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Requested-With"},
 		AllowCredentials: true,

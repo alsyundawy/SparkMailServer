@@ -397,7 +397,7 @@ export function MailThreadList(props: MailThreadListProps) {
                 }
               }}
               onChange={(e) => props.onSearchQueryChange(e.target.value)}
-              placeholder="Search mail or from:sender has:attachment is:starred..."
+              placeholder="Search mail (from:, has:attachment, is:starred)..."
               aria-label="Search mailbox"
               className="w-full min-h-[38px] pl-9 pr-3 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100"
             />
@@ -460,7 +460,7 @@ export function MailThreadList(props: MailThreadListProps) {
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {(["all", "unread", "attachments"] as const).map((mode) => (
             <button
               key={mode}

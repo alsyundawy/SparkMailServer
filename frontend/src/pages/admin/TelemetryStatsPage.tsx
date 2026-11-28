@@ -102,6 +102,17 @@ const CHART_OPTIONS = {
   },
 };
 
+function withBarFillColors(group: ChartGroup): ChartGroup {
+  return {
+    ...group,
+    datasets: group.datasets.map((ds) => ({
+      ...ds,
+      backgroundColor: ds.backgroundColor ?? ds.borderColor,
+      borderWidth: 1,
+    })),
+  };
+}
+
 interface TelemetryStatsPageProps {
   readonly apiEnabled?: boolean;
 }
@@ -176,26 +187,31 @@ export const TelemetryStatsPage: React.FC<TelemetryStatsPageProps> = ({
           label: "RBL Rejections",
           data: [18, 25, 42, 55, 38, 22],
           borderColor: "#ef4444",
+          backgroundColor: "rgba(239, 68, 68, 0.78)",
         },
         {
           label: "Postscreen Drops",
           data: [12, 18, 30, 40, 28, 15],
           borderColor: "#f97316",
+          backgroundColor: "rgba(249, 115, 22, 0.78)",
         },
         {
           label: "Spam Flagged",
           data: [8, 14, 26, 32, 22, 11],
           borderColor: "#eab308",
+          backgroundColor: "rgba(234, 179, 8, 0.78)",
         },
         {
           label: "Policyd Defers",
           data: [3, 5, 10, 8, 6, 2],
           borderColor: "#a855f7",
+          backgroundColor: "rgba(168, 85, 247, 0.78)",
         },
         {
           label: "Virus Blocked",
           data: [0, 1, 2, 1, 0, 0],
           borderColor: "#dc2626",
+          backgroundColor: "rgba(220, 38, 38, 0.78)",
         },
       ],
     },
@@ -226,31 +242,37 @@ export const TelemetryStatsPage: React.FC<TelemetryStatsPageProps> = ({
           label: "Incoming Queue",
           data: [2, 4, 8, 12, 7, 3],
           borderColor: "#3b82f6",
+          backgroundColor: "rgba(59, 130, 246, 0.78)",
         },
         {
           label: "Active Queue",
           data: [1, 2, 5, 8, 4, 2],
           borderColor: "#10b981",
+          backgroundColor: "rgba(16, 185, 129, 0.78)",
         },
         {
           label: "Deferred Queue",
           data: [4, 6, 11, 9, 7, 3],
           borderColor: "#f59e0b",
+          backgroundColor: "rgba(245, 158, 11, 0.78)",
         },
         {
           label: "Outgoing (Maildrop)",
           data: [1, 2, 3, 4, 2, 1],
           borderColor: "#8b5cf6",
+          backgroundColor: "rgba(139, 92, 246, 0.78)",
         },
         {
           label: "Held Queue",
           data: [0, 1, 1, 0, 0, 0],
           borderColor: "#64748b",
+          backgroundColor: "rgba(100, 116, 139, 0.78)",
         },
         {
           label: "Corrupt Queue",
           data: [0, 0, 0, 0, 0, 0],
           borderColor: "#ef4444",
+          backgroundColor: "rgba(239, 68, 68, 0.78)",
         },
       ],
     },
@@ -436,7 +458,9 @@ export const TelemetryStatsPage: React.FC<TelemetryStatsPageProps> = ({
         >
           <div className="h-64 w-full">
             <Bar
-              data={charts.security_activity || DEFAULT_CHART_GROUP}
+              data={withBarFillColors(
+                charts.security_activity || DEFAULT_CHART_GROUP,
+              )}
               options={CHART_OPTIONS}
             />
           </div>
@@ -465,7 +489,9 @@ export const TelemetryStatsPage: React.FC<TelemetryStatsPageProps> = ({
       >
         <div className="h-72 w-full">
           <Bar
-            data={charts.advanced_stats || DEFAULT_CHART_GROUP}
+            data={withBarFillColors(
+              charts.advanced_stats || DEFAULT_CHART_GROUP,
+            )}
             options={CHART_OPTIONS}
           />
         </div>

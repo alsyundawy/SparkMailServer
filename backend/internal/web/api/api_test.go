@@ -170,7 +170,7 @@ func TestFullHTTPAPIRBACEndpointsAuditAndWSOrigin(t *testing.T) {
 		t.Fatalf("audit verify endpoint failed: %d %s", verifyRec.Code, verifyRec.Body.String())
 	}
 
-	// 4. WebSocket CSWSH Origin Guard (SMS-AUD-08)
+	// 4. WebSocket CSWSH Origin Guard & Strict CORS CWE-942 Verification
 	wsReq := httptest.NewRequest(http.MethodGet, "/ws/presence", nil)
 	wsReq.Host = "mail.example.com"
 	wsReq.Header.Set("Origin", "https://evil-attacker.example")
@@ -179,6 +179,27 @@ func TestFullHTTPAPIRBACEndpointsAuditAndWSOrigin(t *testing.T) {
 	handler.ServeHTTP(wsRec, wsReq)
 	if wsRec.Code != http.StatusForbidden {
 		t.Fatalf("expected HTTP 403 CSWSH Origin rejection, got %d", wsRec.Code)
+	}
+	termWSReq := httptest.NewRequest(http.MethodGet, "/api/v1/terminal/ws", nil)
+	termWSReq.Host = "mail.example.com:19443"
+	termWSReq.Header.Set("Origin", "https://evil-attacker.example")
+	termWSReq.Header.Set("Authorization", "Bearer "+loginPayload.Token)
+	termWSRec := httptest.NewRecorder()
+	handler.ServeHTTP(termWSRec, termWSReq)
+	if termWSRec.Code != http.StatusForbidden {
+		t.Fatalf("expected HTTP 403 terminal CSWSH Origin rejection, got %d", termWSRec.Code)
+	}
+	if gotACAO := termWSRec.Header().Get("Access-Control-Allow-Origin"); gotACAO != "" {
+		t.Fatalf("expected untrusted HTTPS origin not to receive CORS allow-origin header, got %q", gotACAO)
+	}
+	sameHostReq := httptest.NewRequest(http.MethodGet, "/api/v1/overview", nil)
+	sameHostReq.Host = "mail.example.com:19443"
+	sameHostReq.Header.Set("Origin", "https://mail.example.com")
+	sameHostReq.Header.Set("Authorization", "Bearer "+loginPayload.Token)
+	sameHostRec := httptest.NewRecorder()
+	handler.ServeHTTP(sameHostRec, sameHostReq)
+	if sameHostRec.Header().Get("Access-Control-Allow-Origin") != "https://mail.example.com" {
+		t.Fatalf("expected same-hostname HTTPS origin CORS header, got %q", sameHostRec.Header().Get("Access-Control-Allow-Origin"))
 	}
 
 	// 5. Strict Webmail (:80/:443) vs Admin (:19443) listener plane isolation

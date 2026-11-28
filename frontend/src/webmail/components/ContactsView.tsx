@@ -250,7 +250,7 @@ export function ContactsView() {
               type="button"
               onClick={() => setCreatingGroup((v) => !v)}
               data-testid="open-create-contact-group"
-              className="text-xs font-semibold text-blue-600 flex items-center gap-1"
+              className="min-h-[26px] px-2 rounded-lg text-xs font-semibold text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 flex items-center gap-1"
             >
               <FolderPlus className="w-3.5 h-3.5" />
               <span>New</span>
@@ -331,7 +331,7 @@ export function ContactsView() {
                   }));
                 }}
                 aria-label={`Remove ${cg.name}`}
-                className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-500"
+                className="opacity-0 group-hover:opacity-100 min-h-[24px] min-w-[24px] inline-flex items-center justify-center rounded text-slate-400 hover:text-red-500"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -371,6 +371,7 @@ export function ContactsView() {
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
+              aria-label="Search contacts"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search name, email, organization..."

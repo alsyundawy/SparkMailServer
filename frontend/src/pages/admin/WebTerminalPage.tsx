@@ -22,14 +22,16 @@ interface WebTerminalPageProps extends WorkspaceRouteProps {
 }
 
 export const WebTerminalPage: React.FC<WebTerminalPageProps> = ({
+  apiEnabled = false,
   demoMode = false,
 }) => {
+  const isSimulation = demoMode || !apiEnabled;
   const { t } = useTranslation();
   const terminalRef = useRef<HTMLDivElement>(null);
   const termInstanceRef = useRef<XTerm | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
-  const [connected, setConnected] = useState(demoMode);
+  const [connected, setConnected] = useState(isSimulation);
   const [sessionSeq, setSessionSeq] = useState(0);
 
   useEffect(() => {
@@ -70,7 +72,7 @@ export const WebTerminalPage: React.FC<WebTerminalPageProps> = ({
       "\x1b[1;34m==============================================================\x1b[0m\r\n",
     );
 
-    if (demoMode) {
+    if (isSimulation) {
       term.writeln(
         "\x1b[1;33m  [Preview Mode] Interactive root PTY simulation active.\x1b[0m",
       );
@@ -179,7 +181,7 @@ export const WebTerminalPage: React.FC<WebTerminalPageProps> = ({
       }
       term.dispose();
     };
-  }, [sessionSeq, demoMode]);
+  }, [sessionSeq, isSimulation]);
 
   const sendQuickKey = (key: string) => {
     if (!termInstanceRef.current) return;
@@ -248,7 +250,7 @@ export const WebTerminalPage: React.FC<WebTerminalPageProps> = ({
                 key={item.label}
                 type="button"
                 onClick={() => sendQuickKey(item.key)}
-                className="rounded border border-border-subtle bg-bg-elevated px-2 py-0.5 font-mono text-[11px] text-text-primary active:bg-accent-primary active:text-white"
+                className="min-h-[28px] inline-flex items-center rounded border border-border-subtle bg-bg-elevated px-2 py-1 font-mono text-[11px] text-text-primary active:bg-accent-primary active:text-white"
               >
                 {item.label}
               </button>
