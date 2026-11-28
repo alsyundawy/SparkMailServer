@@ -1,13 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ArrowRight,
-  Lock,
-  Moon,
-  RotateCcw,
-  Sliders,
-  Sun,
-} from "lucide-react";
+import { ArrowRight, Lock, Moon, RotateCcw, Sliders, Sun } from "lucide-react";
 import type { EffectiveMailboxPolicy } from "../types";
 import type { MailLayoutMode } from "../webmail/types";
 import type { WebmailContextValue } from "../webmail/WebmailContext";
@@ -95,10 +88,10 @@ export const SidebarQuickSettings: React.FC<SidebarQuickSettingsProps> = ({
       {open && (
         <div
           data-testid="sidebar-quick-settings-panel"
-          className={`rounded-xl border border-border-subtle bg-bg-elevated p-2.5 space-y-2.5 text-xs shadow-lg ${
+          className={`rounded-xl border border-border-subtle bg-bg-elevated p-2.5 space-y-2.5 text-xs shadow-lg overflow-y-auto overscroll-y-contain landscape-scroll-safe ${
             showLabels
-              ? "mb-2"
-              : "md:fixed md:left-16 md:bottom-14 md:w-64 md:z-50"
+              ? "mb-2 max-h-[min(22rem,55dvh)]"
+              : "md:fixed md:left-16 md:bottom-14 md:w-64 md:z-50 md:max-h-[70dvh]"
           }`}
         >
           <div className="flex items-center justify-between gap-2">
@@ -108,12 +101,10 @@ export const SidebarQuickSettings: React.FC<SidebarQuickSettingsProps> = ({
             <button
               type="button"
               onClick={webmail.resetSidebarTabs}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-accent-text hover:underline"
+              className="min-h-[24px] px-1 inline-flex items-center gap-1 text-[11px] font-medium text-accent-text hover:underline"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
-              <span>
-                {t("sidebar.reset_menu", { defaultValue: "Reset" })}
-              </span>
+              <span>{t("sidebar.reset_menu", { defaultValue: "Reset" })}</span>
             </button>
           </div>
 

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Eye, EyeOff, KeyRound, Mail } from "lucide-react";
-import type { MailboxAccount } from "../types";
+import type { EffectiveMailboxPolicy, MailboxAccount } from "../types";
 import { apiFetch, APIError, setAuthSession } from "../lib/api";
 
 interface LoginResponse {
@@ -11,11 +11,17 @@ interface LoginResponse {
     id: string;
     org_id?: string;
     domain_id?: string;
+    cos_id?: string;
+    cos_name?: string;
     email: string;
     display_name?: string;
     role: MailboxAccount["role"];
     locale?: MailboxAccount["locale"];
     theme?: MailboxAccount["theme"];
+    quota_mb?: number;
+    used_mb?: number;
+    totp_enabled?: boolean;
+    effective_policy?: EffectiveMailboxPolicy;
     must_change_password?: boolean;
   };
 }
@@ -58,6 +64,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         id: res.user.id,
         org_id: res.user.org_id || "org-default",
         domain_id: res.user.domain_id || "dom-default",
+        cos_id: res.user.cos_id,
+        cos_name: res.user.cos_name,
         email: res.user.email,
         local_part: res.user.email.split("@")[0] ?? "user",
         display_name: res.user.display_name || res.user.email,
@@ -68,11 +76,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             ? res.user.theme
             : "dark",
         status: "active",
-        quota_mb: 10240,
-        used_mb: 0,
-        outbound_limit_hour: 500,
+        quota_mb: res.user.quota_mb ?? 5120,
+        used_mb: res.user.used_mb ?? 0,
+        outbound_limit_hour: res.user.effective_policy?.max_send_hour ?? 500,
         must_change_password: Boolean(res.user.must_change_password),
-        totp_enabled: Boolean(totpCode.trim()),
+        totp_enabled: res.user.totp_enabled ?? Boolean(totpCode.trim()),
+        effective_policy: res.user.effective_policy,
         litigation_hold: false,
         created_at: new Date().toISOString(),
       });
@@ -96,7 +105,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     : t("auth.sign_in_subtitle");
 
   return (
-    <main className="min-h-dvh flex items-center justify-center bg-bg-canvas px-4 py-8 text-text-primary">
+    <main className="min-h-dvh app-shell-height flex items-center justify-center bg-bg-canvas px-4 py-8 text-text-primary">
       <div className="w-full max-w-md rounded-2xl border border-border-subtle bg-bg-card p-6 sm:p-8 shadow-xl space-y-5">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-primary text-white">

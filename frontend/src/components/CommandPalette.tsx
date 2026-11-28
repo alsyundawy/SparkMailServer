@@ -3,7 +3,9 @@ import { useTranslation } from "react-i18next";
 import { Search, X } from "lucide-react";
 import type { UserRole } from "../types";
 import { canAccessFeature } from "../hooks/useFeatureGate";
+import { useOptionalWebmail } from "../webmail/WebmailContext";
 import { NAV_ITEMS } from "./Sidebar";
+import { isWebmailNavAllowedByCos } from "./SidebarQuickSettings";
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -23,6 +25,7 @@ export const CommandPalette: React.FC<Readonly<CommandPaletteProps>> = ({
   workspacePlane = null,
 }) => {
   const { t } = useTranslation();
+  const webmail = useOptionalWebmail();
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -51,6 +54,8 @@ export const CommandPalette: React.FC<Readonly<CommandPaletteProps>> = ({
     (item) =>
       (!workspacePlane || item.mode === workspacePlane) &&
       canAccessFeature(role, item.feature) &&
+      (item.mode !== "webmail" ||
+        isWebmailNavAllowedByCos(item.id, webmail?.effectivePolicy)) &&
       t(item.labelKey).toLowerCase().includes(normalized),
   );
   const placeholderText = t(COMMAND_PLACEHOLDER_KEY);
@@ -67,7 +72,7 @@ export const CommandPalette: React.FC<Readonly<CommandPaletteProps>> = ({
       }}
       className="fixed inset-0 z-50 m-0 h-screen h-dvh w-full max-h-none max-w-none flex items-start justify-center pt-[min(6rem,8dvh)] bg-black/60 backdrop-blur-sm border-0 p-3 sm:p-4 text-text-primary"
     >
-      <div className="w-full max-w-lg rounded-xl border border-border-subtle bg-bg-card shadow-2xl overflow-hidden">
+      <div className="w-full max-w-lg max-h-[84dvh] landscape-scroll-safe flex flex-col rounded-xl border border-border-subtle bg-bg-card shadow-2xl overflow-hidden">
         <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-3 bg-bg-elevated">
           <Search
             className="h-4 w-4 text-text-secondary shrink-0"

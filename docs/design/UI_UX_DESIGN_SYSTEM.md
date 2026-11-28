@@ -49,14 +49,16 @@
   - Feature-queried (`@supports (min-height: 100svh)` / `100dvh`) viewport sizing (`100vh` fallback) so mobile address bars never clip bottom composers or action bars without Stylelint duplicate-property conflicts.
   - `overflow-x: clip` and `overscroll-behavior-x: none` on `html, body` (`scrollWidth <= clientWidth` enforced across all `21` viewports x `4` browsers).
   - `env(safe-area-inset-top|right|bottom|left)` padding for notch/punch-hole and Xiaomi HyperOS/MIUI gesture bars.
-  - Minimum `24px x 24px` hit targets (`SC 2.5.8`, `h-9 w-9` / `min-h-8` on compact action buttons, `48px` on mobile touch drawers), `inert` + scroll-lock on open mobile drawers, and `<meta name="theme-color">` synchronization on dark/light toggle.
+  - Minimum `24px x 24px` hit targets (`SC 2.5.8`, `h-9 w-9` / `min-h-[28px]` on compact action buttons, `48px` on mobile touch drawers), `inert` + scroll-lock on open mobile drawers, `.app-shell-height` (`--app-height` VisualViewport sync), `.landscape-scroll-safe` on overlays/`SidebarQuickSettings`, and `<meta name="theme-color">` synchronization on dark/light toggle.
 
 ## 3. Canonical Dual-Language (`en` / `id`) Glossary
 
-Every string in `frontend/src/i18n/locales/en.json` and `id.json` MUST maintain 100% key parity (`scripts/check_i18n_parity.py`, `223` keys matched) using consistent domain terminology:
+Every string in `frontend/src/i18n/locales/en.json` and `id.json` MUST maintain 100% key parity (`scripts/check_i18n_parity.py`, `228` keys matched) using consistent domain terminology:
 
 | Key Concept             | English (`en`)                     | Bahasa Indonesia (`id`)                | Notes                                |
 | :---------------------- | :--------------------------------- | :------------------------------------- | :----------------------------------- |
+| Quick Settings          | Quick Settings                     | Pengaturan Cepat                       | Sidebar COS-gated quick popover      |
+| Settings                | Settings                           | Pengaturan                             | User portal & sidebar menu toggle    |
 | Quarantine              | Quarantine                         | Karantina                              | Mail held by Rspamd/ClamAV/PMG       |
 | Release from Quarantine | Release Message                    | Lepaskan Pesan                         | POST-confirmed non-milter delivery   |
 | Train Spam / Ham        | Mark as Spam / Not Spam            | Tandai Spam / Bukan Spam               | `vmail` IMAPSieve Bayes action       |

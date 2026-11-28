@@ -282,11 +282,34 @@ test.describe("SparkMailServer Cross-Device & Xiaomi Redmi/POCO Responsive Matri
     await assertNoHorizontalOverflow(page, "desktop briefcase");
 
     await page
-      .getByRole("button", { name: /(Settings|Pengaturan|User Security & Sieve)/i })
+      .getByRole("button", {
+        name: /(Settings|Pengaturan|User Security & Sieve)/i,
+      })
       .first()
       .click();
     await expect(page.locator("main h1")).toBeVisible();
     await assertNoHorizontalOverflow(page, "desktop settings portal");
+
+    // Verify Quick Settings popover fits inside Xiaomi POCO landscape mobile drawer without cut-off
+    await page.setViewportSize({ width: 851, height: 393 });
+    await page
+      .getByRole("button", { name: /sidebar|Collapse|Expand/i })
+      .first()
+      .click();
+    const qsBtn = page.getByTestId("sidebar-quick-settings-btn");
+    await expect(qsBtn).toBeVisible();
+    await qsBtn.click();
+    const qsPanel = page.getByTestId("sidebar-quick-settings-panel");
+    await expect(qsPanel).toBeVisible();
+    const qsBox = await qsPanel.boundingBox();
+    expect(qsBox).not.toBeNull();
+    if (qsBox) {
+      expect(qsBox.y).toBeGreaterThanOrEqual(0);
+      expect(qsBox.y + qsBox.height).toBeLessThanOrEqual(394);
+      expect(qsBox.x + qsBox.width).toBeLessThanOrEqual(852);
+    }
+    await assertNoHorizontalOverflow(page, "poco-landscape quick settings");
+    await page.keyboard.press("Escape");
 
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);

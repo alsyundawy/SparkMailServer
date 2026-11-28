@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { useTranslation } from "react-i18next";
 import type {
+  EffectiveMailboxPolicy,
   MailboxAccount,
   NotificationItem,
   OverviewMetrics,
@@ -169,7 +170,7 @@ export function App(): React.ReactElement {
             quota_mb?: number;
             used_mb?: number;
             totp_enabled?: boolean;
-            effective_policy?: MailboxAccount["effective_policy"];
+            effective_policy?: EffectiveMailboxPolicy;
             impersonator_id?: string;
             must_change_password?: boolean;
           };
@@ -314,6 +315,13 @@ export function App(): React.ReactElement {
       <LoginScreen
         workspacePlane={workspacePlane}
         onAuthenticated={(acc) => {
+          if (acc.theme === "light") {
+            setDarkMode(false);
+          } else if (acc.theme === "dark") {
+            setDarkMode(true);
+          } else {
+            // Keep current theme preference on system default
+          }
           setAccount(acc);
           setAuthStatus("authenticated");
         }}
@@ -375,7 +383,7 @@ export function App(): React.ReactElement {
       onThemeChange={handleThemeSync}
       onLocaleChange={handleLocaleChange}
     >
-      <div className="min-h-dvh bg-bg-canvas text-text-primary flex flex-col">
+      <div className="min-h-dvh app-shell-height bg-bg-canvas text-text-primary flex flex-col">
         <ForcePasswordResetModal
           open={
             apiEnabled &&
