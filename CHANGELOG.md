@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Security
 
+- **Quarantine Digest CSPRNG HMAC Key (`backend/internal/web/api/server.go`, `handlers_admin_ops.go`, `api_enterprise_test.go`):**
+  - Replaced predictable fallback HMAC signing keys (`Config.DatabaseURL` / static literal string) in `signDigestReleaseToken` / `verifyDigestReleaseToken` (`CWE-321` / `CWE-798`) with a persistent 256-bit CSPRNG secret (`quarantine_digest_hmac_key` stored in `system_settings` via `ON CONFLICT(setting_key) DO NOTHING`, backed by a per-process 32-byte `crypto/rand` fallback in `NewServer`).
+  - Resolved `digestSigningSecret` ahead of `s.DB.Query(...)` in `handleQuarantineDigest` so SQLite single-connection pools (`SetMaxOpenConns(1)`) never deadlock under concurrent row iteration, and added regression tests confirming tokens forged with predictable strings receive HTTP `403`.
 - **CORS & WebSocket Origin Hardening (`backend/internal/web/api/middleware.go`, `routes.go`, `terminal.go`):**
   - Replaced the permissive `"https://*"` CORS wildcard with `AllowOriginFunc: IsAllowedCORSOrigin` (`CWE-942`), permitting only loopback development origins (`localhost`, `127.0.0.1`, `::1`) or same-hostname HTTPS origins.
   - Added strict `ValidateWSOrigin` enforcement returning HTTP `403` and removed `OriginPatterns: ["*"]` in `/api/v1/terminal/ws` to mitigate Cross-Site WebSocket Hijacking (`CWE-346`).
@@ -15,6 +18,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Added `Cache-Control: no-store, max-age=0` when serving dynamically meta-injected `index.html`.
   - Added `stripHeaderCRLF` sanitization (`CWE-93`) for `From`, `Subject`, and `X-SparkMail-Blob` headers in `ExportMessagesZIP`.
   - Removed unreferenced dead service worker file `frontend/src/sw.ts` containing a stale cache-first `/` rule.
+
+### Accessibility & UI Polish
+
+- **Sticky Header Focus Clearance & Release Badge Sync (`frontend/src/styles/tokens.css`, `frontend/src/components/Navbar.tsx`):**
+  - Added `scroll-padding-top: 4.5rem;` to `html` so keyboard focus navigation never sits obscured beneath the sticky top navbar (`WCAG 2.2 SC 2.4.11`).
+  - Synced the `Navbar.tsx` brand version indicator to `v1.1.2`.
 
 ### Changed
 

@@ -9,8 +9,10 @@
 package api
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"net/http"
+	"sync"
 
 	"mail-hostname/backend/internal/auth"
 	"mail-hostname/backend/internal/collab"
@@ -45,6 +47,9 @@ type Server struct {
 	StaticHandler      http.Handler
 	StaticWebHandler   http.Handler
 	StaticAdminHandler http.Handler
+	digestMu           sync.Mutex
+	digestSecret       []byte
+	digestLoadedFromDB bool
 }
 
 func NewServer(
@@ -56,6 +61,8 @@ func NewServer(
 	repo := core.NewRepo(db)
 	authMgr := auth.NewManager(db, repo)
 	jmapSrv := jmap.NewServer(db, "")
+	bootSecret := make([]byte, 32)
+	_, _ = rand.Read(bootSecret)
 	return &Server{
 		Config:        cfg,
 		DB:            db,
@@ -72,6 +79,7 @@ func NewServer(
 		SSEHub:        jmapSrv.PushHub,
 		ThreatSvc:     gateway.NewThreatService(),
 		RateLimiter:   newIPRateLimiter(120),
+		digestSecret:  bootSecret,
 	}
 }
 

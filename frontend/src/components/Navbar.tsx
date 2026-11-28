@@ -390,7 +390,7 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
                 {t("app.brand")}
               </span>
               <span className="hidden 2xl:inline-block rounded bg-accent-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent-text border border-accent-primary/30">
-                v1.0
+                v1.1.2
               </span>
             </div>
           </div>

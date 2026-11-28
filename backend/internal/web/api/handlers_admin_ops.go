@@ -11,8 +11,10 @@ package api
 import (
 	"context"
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -949,35 +951,72 @@ func (s *Server) handleIPPools(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *Server) signDigestReleaseToken(qid string, expUnix int64) string {
-	secret := strings.TrimSpace(s.Config.DatabaseURL)
-	if secret == "" {
-		secret = "sparkmail-digest-ephemeral"
+func (s *Server) digestSigningSecret(ctx context.Context) []byte {
+	s.digestMu.Lock()
+	defer s.digestMu.Unlock()
+	if s.digestLoadedFromDB && len(s.digestSecret) >= 32 {
+		return s.digestSecret
 	}
+	if s.DB != nil {
+		var hexSecret string
+		if err := s.DB.QueryRow(ctx, `SELECT setting_value FROM system_settings WHERE setting_key = 'quarantine_digest_hmac_key'`).Scan(&hexSecret); err == nil {
+			if raw, decErr := hex.DecodeString(strings.TrimSpace(hexSecret)); decErr == nil && len(raw) >= 32 {
+				s.digestSecret = raw
+				s.digestLoadedFromDB = true
+				return s.digestSecret
+			}
+		}
+		var gen [32]byte
+		if _, rErr := rand.Read(gen[:]); rErr == nil {
+			encoded := hex.EncodeToString(gen[:])
+			if _, insErr := s.DB.Exec(ctx,
+				`INSERT INTO system_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT(setting_key) DO NOTHING`,
+				"quarantine_digest_hmac_key", encoded,
+			); insErr == nil {
+				var stored string
+				if sErr := s.DB.QueryRow(ctx, `SELECT setting_value FROM system_settings WHERE setting_key = 'quarantine_digest_hmac_key'`).Scan(&stored); sErr == nil {
+					if raw, decErr := hex.DecodeString(strings.TrimSpace(stored)); decErr == nil && len(raw) >= 32 {
+						s.digestSecret = raw
+						s.digestLoadedFromDB = true
+						return s.digestSecret
+					}
+				}
+			}
+		}
+	}
+	if len(s.digestSecret) < 32 {
+		fallback := make([]byte, 32)
+		_, _ = rand.Read(fallback)
+		s.digestSecret = fallback
+	}
+	return s.digestSecret
+}
+
+func signDigestWithKey(secret []byte, qid string, expUnix int64) string {
 	payload := fmt.Sprintf("%s.%d", qid, expUnix)
-	mac := hmac.New(sha256.New, []byte(secret))
+	mac := hmac.New(sha256.New, secret)
 	_, _ = mac.Write([]byte(payload))
 	sig := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 	return payload + "." + sig
 }
 
-func (s *Server) verifyDigestReleaseToken(token string) (string, bool) {
+func (s *Server) verifyDigestReleaseToken(ctx context.Context, token string) (string, bool) {
 	parts := strings.Split(token, ".")
-	if len(parts) != 3 {
+	if len(parts) != 3 || strings.TrimSpace(parts[0]) == "" {
 		return "", false
 	}
 	var exp int64
-	if _, err := fmt.Sscanf(parts[1], "%d", &exp); err != nil || time.Now().UTC().Unix() > exp {
+	if _, err := fmt.Sscanf(parts[1], "%d", &exp); err != nil || exp <= 0 || time.Now().UTC().Unix() > exp {
 		return "", false
 	}
-	expected := s.signDigestReleaseToken(parts[0], exp)
+	expected := signDigestWithKey(s.digestSigningSecret(ctx), parts[0], exp)
 	return parts[0], hmac.Equal([]byte(token), []byte(expected))
 }
 
 func (s *Server) handleQuarantineDigest(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		tok := strings.TrimSpace(r.URL.Query().Get("token"))
-		qid, ok := s.verifyDigestReleaseToken(tok)
+		qid, ok := s.verifyDigestReleaseToken(r.Context(), tok)
 		if !ok || qid == "" {
 			respondError(w, http.StatusForbidden, "invalid or expired quarantine release token")
 			return
@@ -1001,6 +1040,8 @@ func (s *Server) handleQuarantineDigest(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	// Resolve signing key BEFORE opening SQLite rows so MaxOpenConns=1 never deadlocks.
+	signingKey := s.digestSigningSecret(r.Context())
 	rows, err := s.DB.Query(r.Context(),
 		`SELECT qid, sender, recipient, subject, score, created_at FROM quarantine_items WHERE status = 'quarantined' ORDER BY created_at DESC LIMIT 50`,
 	)
@@ -1017,7 +1058,7 @@ func (s *Server) handleQuarantineDigest(w http.ResponseWriter, r *http.Request) 
 		if rows.Scan(&qid, &snd, &rcp, &sub, &score, &ts) == nil {
 			digestItems = append(digestItems, map[string]any{
 				"qid": qid, "sender": snd, "recipient": rcp, "subject": sub, "score": score,
-				"release_token": s.signDigestReleaseToken(qid, exp), "created_at": ts,
+				"release_token": signDigestWithKey(signingKey, qid, exp), "created_at": ts,
 			})
 		}
 	}

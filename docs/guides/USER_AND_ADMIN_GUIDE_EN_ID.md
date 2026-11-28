@@ -31,7 +31,7 @@ make sbom && make lint
 
 ### 1.3 Quarantine Digest, Pre-DKIM Disclaimers & Config Validation Rules
 
-1. Quarantine releases execute via **POST confirmation** over loop-free `127.0.0.1:10025` (`no_milters`) or HMAC-SHA256 signed 48h Quarantine Digest release tokens (`/api/v1/quarantine/digest-release`), and optionally train Rspamd Bayes ham.
+1. Quarantine releases execute via **POST confirmation** over loop-free `127.0.0.1:10025` (`no_milters`) or HMAC-SHA256 signed 48h Quarantine Digest release tokens (`/api/v1/quarantine/digest-release`, backed by a persistent 256-bit CSPRNG `quarantine_digest_hmac_key` in `system_settings`), and optionally train Rspamd Bayes ham.
 2. Postfix runs `127.0.0.1:10026` (`sparkmail-worker` Milter) _before_ `127.0.0.1:11332` (`Rspamd`), ensuring per-domain HTML/text disclaimers are injected before DKIM signing (while cleanly skipping `multipart/signed` S/MIME/PGP bodies).
 3. Config edits always snapshot the previous file, execute native syntax validation (`postfix check`, `doveconf -n`, `rspamadm configtest`, `unbound-checkconf`, `nginx -t`) before reload, and roll back automatically on validation failure.
 
@@ -48,7 +48,7 @@ make sbom && make lint
 
 ### 2.2 Penanganan Karantina, Milter & Konfigurasi Layanan
 
-1. Pelepasan pesan karantina hanya dilakukan via konfirmasi `POST` ke transport bebas-milter `127.0.0.1:10025` atau tautan token HMAC 48 jam Quarantine Digest (`/api/v1/quarantine/digest-release`).
+1. Pelepasan pesan karantina hanya dilakukan via konfirmasi `POST` ke transport bebas-milter `127.0.0.1:10025` atau tautan token HMAC 48 jam Quarantine Digest (`/api/v1/quarantine/digest-release`, ditandatangani kunci CSPRNG 256-bit persisten `quarantine_digest_hmac_key` di `system_settings`).
 2. Urutan Milter Postfix menjalankan `127.0.0.1:10026` (`sparkmail-worker`) sebelum `127.0.0.1:11332` (`Rspamd`) agar penempelan disclaimer domain HTML/teks tetap ikut tertandatangani DKIM tanpa merusak pesan `multipart/signed`.
 3. Penyimpanan konfigurasi `Postfix`, `Dovecot 2.4`, `Unbound`, dan `Rspamd` selalu membuat snapshot cadangan, memvalidasi sintaks asli terlebih dahulu, lalu mengembalikan konfigurasi otomatis jika validasi gagal.
 
