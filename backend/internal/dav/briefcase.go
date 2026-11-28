@@ -22,9 +22,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/netfetch"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/storage/blob"
 	"github.com/google/uuid"
+	"mail-hostname/backend/internal/agent/netfetch"
+	"mail-hostname/backend/internal/storage/blob"
 )
 
 type BriefcaseFile struct {

@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/web/store"
 )
 
 // BuildPostgresSearchSQL compiles a GIN `search_tsv @@ plainto_tsquery('simple', ...)` statement with operator filters.

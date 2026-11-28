@@ -26,9 +26,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/execsafe"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/netfetch"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/threatintel"
+	"mail-hostname/backend/internal/agent/execsafe"
+	"mail-hostname/backend/internal/agent/netfetch"
+	"mail-hostname/backend/internal/threatintel"
 )
 
 const dkimRecordPrefix = "v=DKIM1"

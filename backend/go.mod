@@ -1,4 +1,4 @@
-module github.com/alsyundawy/SparkMailServer/backend
+module mail-hostname/backend
 
 go 1.26.0
 

@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/execsafe"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/agent/execsafe"
 )
 
 func postqueueBinPath() string {
@@ -26,6 +26,10 @@ func postqueueBinPath() string {
 
 func postsuperBinPath() string {
 	return firstAllowedBinary("/opt/sparkmail/postfix/sbin/postsuper", "/usr/sbin/postsuper")
+}
+
+func postcatBinPath() string {
+	return firstAllowedBinary("/opt/sparkmail/postfix/sbin/postcat", "/usr/sbin/postcat")
 }
 
 var validQueueIDRegex = regexp.MustCompile(`^[A-Za-z0-9]{6,20}$`)
@@ -99,9 +103,30 @@ func ManagePostfixQueue(ctx context.Context, action, queueID string) (*agentv1.M
 		return resp, nil
 	}
 
+	if act == "repair" {
+		if _, err := execsafe.RunDirect(ctx, 15*time.Second, postsuperBinPath(), "-s"); err != nil {
+			return nil, err
+		}
+		resp.Message = "queue structure checked and repaired"
+		return resp, nil
+	}
+
 	qid := strings.TrimSpace(queueID)
 	if !validQueueIDRegex.MatchString(qid) {
 		return nil, fmt.Errorf("invalid postfix queue_id %q", queueID)
+	}
+
+	if act == "inspect" {
+		out, err := execsafe.RunDirect(ctx, 10*time.Second, postcatBinPath(), "-q", qid)
+		if err != nil {
+			return nil, fmt.Errorf("postcat failed for %s: %w", qid, err)
+		}
+		if len(out) > 65536 {
+			out = out[:65536] + "\n... [truncated at 64KB for safety]"
+		}
+		resp.InspectOutput = out
+		resp.Message = fmt.Sprintf("inspected queue item %s", qid)
+		return resp, nil
 	}
 
 	var flag string
@@ -112,6 +137,8 @@ func ManagePostfixQueue(ctx context.Context, action, queueID string) (*agentv1.M
 		flag = "-H"
 	case "delete":
 		flag = "-d"
+	case "requeue":
+		flag = "-r"
 	default:
 		return nil, fmt.Errorf("unsupported postfix queue action %q", action)
 	}

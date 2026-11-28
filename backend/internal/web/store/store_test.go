@@ -44,6 +44,7 @@ func TestSQLite34TablesUpDownUpAndChecksumDrift(t *testing.T) {
 		"rbl_monitor_checks", "postscreen_access_entries", "dnscache_rpz_settings",
 		"geo_acl_rules", "tlsrpt_reports", "imap_sync_jobs",
 		"outbound_suppression_list", "ip_pool_routes", "gateway_security_prefs",
+		"mta_global_settings", "mta_stats_timeseries",
 	}
 	for _, tbl := range requiredTables {
 		var name string

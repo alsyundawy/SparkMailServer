@@ -18,13 +18,13 @@ import (
 	"strconv"
 	"sync"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/drivers"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/mail/sieve"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/agent/drivers"
+	"mail-hostname/backend/internal/config"
+	"mail-hostname/backend/internal/mail/sieve"
 )
 
 // AgentServer implements SparkMailServer's privileged root SystemAgentService over UNIX SO_PEERCRED.
@@ -542,4 +542,11 @@ func (s *AgentServer) SyncGeoFirewall(ctx context.Context, req *agentv1.SyncGeoF
 
 func (s *AgentServer) SyncSecurityRulesAndVerify(ctx context.Context, req *agentv1.SyncSecurityRulesAndVerifyRequest) (*agentv1.SyncSecurityRulesAndVerifyResponse, error) {
 	return drivers.SyncSecurityRulesAndVerify(ctx, s.Profile, req)
+}
+
+func (s *AgentServer) SyncMTAGlobalSettings(ctx context.Context, req *agentv1.SyncMTAGlobalSettingsRequest) (*agentv1.OperationResponse, error) {
+	if err := drivers.SyncMTAGlobalSettings(ctx, req, s.MailPaths.SkipExternalReload); err != nil {
+		return nil, errStatus(err)
+	}
+	return okOp("MTA global settings synchronized"), nil
 }

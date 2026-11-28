@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/execsafe"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/agent/execsafe"
 )
 
 const amavisConfPath = "/etc/amavis/amavisd.conf"

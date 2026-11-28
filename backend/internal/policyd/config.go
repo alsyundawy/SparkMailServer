@@ -14,8 +14,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/threatintel"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/threatintel"
+	"mail-hostname/backend/internal/web/store"
 )
 
 // DefaultDNSBLZones defines default DNSBL/RHSBL providers for weighted scoring (policyd-weight).

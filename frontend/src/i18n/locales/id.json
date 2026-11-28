@@ -70,7 +70,8 @@
   "nav": {
     "overview": "Ringkasan Bento Admin",
     "domains": "Domain & Wizard DNS/ACME",
-    "accounts": "Kotak Surat & Alias",
+    "accounts": "Kotak Surat",
+    "aliases": "Alias Email",
     "distribution_lists": "Daftar Distribusi",
     "cos": "Kelas Layanan (COS)",
     "delegated_admins": "Admin Terdelegasi & RBAC",
@@ -78,7 +79,14 @@
     "transport_maps": "Peta Transpor & Relay",
     "quarantine": "Karantina & Anti-Spam",
     "tracking": "Pusat Pelacakan Pesan",
+    "telemetry": "Telemetri & Statistik",
     "queue": "Antrean Email Postfix",
+    "mta_settings": "Konfigurasi MTA",
+    "mta_milter": "Server Milter",
+    "mta_messages": "Pesan & Batas Ukuran",
+    "mta_policy": "Pemeriksaan Layanan Kebijakan",
+    "mta_protocol": "Pemeriksaan Protokol",
+    "mta_dns": "Pemeriksaan DNS & RBL",
     "security_firewall": "CrowdSec & nftables",
     "config_editor": "Editor Konfigurasi Tervalidasi",
     "terminal": "Terminal PTY Root",
@@ -182,7 +190,48 @@
     "offline_queue_badge": "Mode Luring Aktif ({{count}} dalam antrean)",
     "ai_draft_helper": "Asisten Draf AI Lokal (Opsional)",
     "mobile_folders": "Folder",
-    "mobile_threads": "Kotak Masuk"
+    "mobile_threads": "Kotak Masuk",
+    "subtitle": "Kotak masuk terpadu dengan pratinjau 3 panel, filter Sieve terjadwal, tanda terima MDN, dan antrean luring.",
+    "shared_inbox_subtitle": "Utas kotak masuk bersama dengan catatan internal privat dan verifikasi S/MIME.",
+    "sync_now": "Sinkronkan",
+    "queue_offline": "Antrekan Luring",
+    "schedule_send": "Jadwalkan Kirim",
+    "compose_title": "Tulis Pesan",
+    "from_identity": "Dari (Identitas Pengirim)",
+    "to_label": "Kepada",
+    "subject_label": "Subjek",
+    "body_label": "Isi Pesan",
+    "remote_images_loaded": "Gambar jarak jauh ditampilkan untuk pesan ini.",
+    "install_app": "Pasang Aplikasi",
+    "install_ios": "Pasang iOS",
+    "install_ios_title": "Pasang Webmail SparkMail",
+    "install_ios_step1": "1. Ketuk tombol Bagikan di Safari.",
+    "install_ios_step2": "2. Pilih 'Tambahkan ke Layar Utama'.",
+    "got_it": "Mengerti",
+    "folder_unified": "Kotak Masuk Terpadu",
+    "inbox": "Kotak Masuk",
+    "starred": "Berbintang",
+    "snoozed": "Ditunda",
+    "sent": "Terkirim",
+    "drafts": "Draf",
+    "spam": "Spam"
+  },
+  "calendar": {
+    "subtitle": "Jadwal multikalender CalDAV, tampilan bulan/minggu/agenda, acara berulang, dan ekspor .ics."
+  },
+  "contacts": {
+    "subtitle": "Direktori CardDAV, grup kontak kustom, penetapan massal multi-pilih, dan impor/ekspor vCard .vcf."
+  },
+  "tasks": {
+    "subtitle": "Kelola prioritas tugas, tenggat waktu, dan catatan tempel tim yang disematkan.",
+    "tab_tasks": "Tugas",
+    "tab_notes": "Catatan Tempel"
+  },
+  "briefcase": {
+    "subtitle": "Brankas berkas WebDAV dengan penyimpanan CAS, filter kategori, tautan berbagi, dan lampiran email 1-klik."
+  },
+  "settings": {
+    "subtitle": "Kelola protokol IMAP/CalDAV/CardDAV/ActiveSync, identitas, 28 templat universal, filter Sieve terjadwal, 2FA, autokonfigurasi QR seluler, dan balasan otomatis."
   },
   "groupware": {
     "new_event": "Acara Baru",

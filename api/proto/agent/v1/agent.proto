@@ -14,7 +14,7 @@ syntax = "proto3";
 
 package sparkmail.agent.v1;
 
-option go_package = "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1;agentv1";
+option go_package = "mail-hostname/backend/gen/agent/v1;agentv1";
 
 service SystemAgentService {
   // Privileged Mail Core & Domain Orchestration (Postfix 3.11.8 + Dovecot 2.4.5 + Rspamd 4.3 + ClamAV)
@@ -82,6 +82,7 @@ service SystemAgentService {
   rpc ManagePostfixQueueBulk(ManagePostfixQueueBulkRequest) returns (ManagePostfixQueueBulkResponse);
   rpc SyncGeoFirewall(SyncGeoFirewallRequest) returns (OperationResponse);
   rpc SyncSecurityRulesAndVerify(SyncSecurityRulesAndVerifyRequest) returns (SyncSecurityRulesAndVerifyResponse);
+  rpc SyncMTAGlobalSettings(SyncMTAGlobalSettingsRequest) returns (OperationResponse);
 }
 
 message OperationResponse {
@@ -265,6 +266,7 @@ message ManagePostfixQueueResponse {
   bool success = 1;
   string message = 2;
   repeated PostfixQueueItem items = 3;
+  string inspect_output = 4;
 }
 
 message CheckRBLStatusRequest {
@@ -754,4 +756,23 @@ message SyncSecurityRulesAndVerifyResponse {
   bool success = 1;
   string message = 2;
   string json_detail = 3;
+}
+
+message SyncMTAGlobalSettingsRequest {
+  bool milter_enabled = 1;
+  int32 milter_bind_port = 2;
+  int32 max_message_size_kb = 3;
+  bool add_x_originating_ip = 4;
+  repeated string policy_service_urls = 5;
+  bool reject_invalid_helo_hostname = 6;
+  bool reject_non_fqdn_helo_hostname = 7;
+  bool reject_non_fqdn_sender = 8;
+  bool reject_unknown_client_hostname = 9;
+  bool reject_unknown_reverse_client_hostname = 10;
+  bool reject_unknown_sender_domain = 11;
+  bool reject_unknown_helo_hostname = 12;
+  repeated string client_rbls = 13;
+  repeated string client_rhsbls = 14;
+  repeated string reverse_client_rhsbls = 15;
+  repeated string sender_rhsbls = 16;
 }

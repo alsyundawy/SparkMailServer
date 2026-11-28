@@ -231,7 +231,7 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
                   <span className="h-2 w-2 shrink-0 rounded-full bg-status-success" />
                   <span className="truncate">{account.email}</span>
                 </div>
-                {account.role !== "user" && (
+                {canAccessAdmin && account.role !== "user" && (
                   <a
                     href={adminPanelHref}
                     target="_blank"

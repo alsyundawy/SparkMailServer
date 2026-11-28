@@ -17,8 +17,8 @@ import (
 	"strings"
 	"testing"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/config"
 )
 
 func testMailMapPaths(t *testing.T) MailMapPaths {

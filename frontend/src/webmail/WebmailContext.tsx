@@ -1,0 +1,1363 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { CheckCircle2, X } from "lucide-react";
+import {
+  createCalendarEventViaApi,
+  loadRemoteBootstrap,
+  saveSieveRulesViaApi,
+  sendMailViaApi,
+  uploadBriefcaseFileViaApi,
+} from "./apiAdapter";
+import { ComposeModal } from "./components/ComposeModal";
+import {
+  INITIAL_ACTIVE_SESSIONS,
+  INITIAL_APP_PASSWORDS,
+  INITIAL_BRIEFCASE_FILES,
+  INITIAL_CALENDARS,
+  INITIAL_CONTACTS,
+  INITIAL_CUSTOM_CONTACT_GROUPS,
+  INITIAL_CUSTOM_FOLDERS,
+  INITIAL_EVENTS,
+  INITIAL_IDENTITIES,
+  INITIAL_MAIL_ACCOUNTS,
+  INITIAL_MESSAGES,
+  INITIAL_NOTES,
+  INITIAL_SIEVE_RULES,
+  INITIAL_SMART_FOLDERS,
+  INITIAL_SYNC_LOGS,
+  INITIAL_SYNC_SETTINGS,
+  INITIAL_TAGS,
+  INITIAL_TASKS,
+  INITIAL_USER_PROFILE,
+  INITIAL_CANNED_RESPONSES,
+} from "./data/seedData";
+import { useOnlineStatus } from "./hooks/useOnlineStatus";
+import type {
+  ActiveSessionDevice,
+  AppPasswordItem,
+  BriefcaseFile,
+  CalendarEvent,
+  CalendarSource,
+  CannedResponse,
+  ComposePrefill,
+  Contact,
+  CustomContactGroup,
+  CustomFolder,
+  MailAccount,
+  MailAttachment,
+  MailDensity,
+  MailFolderId,
+  MailLayoutMode,
+  MailMessage,
+  MailReply,
+  MailTag,
+  NoteItem,
+  OfflineQueuedAction,
+  SearchHistoryEntry,
+  SenderIdentity,
+  ShortcutActionId,
+  ShortcutConfig,
+  SieveFilterRule,
+  SmartFolder,
+  StoredMailFolder,
+  SyncLogEntry,
+  SyncSettings,
+  TaskItem,
+  UserProfile,
+} from "./types";
+import { exportFolderToMbox } from "./utils/emailPortability";
+import {
+  enqueueOfflineAction,
+  flushOfflineQueue,
+  loadMailboxSnapshotFromIdb,
+  saveMailboxSnapshotToIdb,
+} from "./utils/offlineStore";
+import {
+  loadSearchHistory,
+  recordSearchHistoryEntry,
+  removeSearchHistoryEntry,
+  saveSearchHistory,
+} from "./utils/searchHistory";
+import {
+  createDefaultShortcutConfig,
+  loadShortcutConfig,
+  rebindShortcutKey,
+  saveShortcutConfig,
+} from "./utils/shortcutManager";
+import {
+  applyDropMessagesToFolder,
+  applySieveFilters,
+  buildOutgoingMessage,
+  bulkAssignContactsToGroup,
+  bulkRemoveContactsFromCustomGroup,
+  confirmMessageReadReceipt,
+  plainTextToSimpleHtml,
+  sanitizeEmailHtml,
+} from "./utils/webmailLogic";
+import {
+  clampListPaneWidth,
+  readStoredListPaneWidth,
+  readStoredMailLayout,
+  writeStoredListPaneWidth,
+  writeStoredMailLayout,
+} from "./utils/workspacePrefs";
+
+export interface WorkspacePrefs {
+  readonly layoutMode: MailLayoutMode;
+  readonly listPaneWidth: number;
+  readonly density: MailDensity;
+  readonly threadMode: boolean;
+}
+
+function loadInitialWorkspacePrefs(): WorkspacePrefs {
+  return {
+    layoutMode: readStoredMailLayout(),
+    listPaneWidth: readStoredListPaneWidth(),
+    density: "comfortable",
+    threadMode: true,
+  };
+}
+
+function persistWorkspacePrefs(prefs: WorkspacePrefs): void {
+  writeStoredMailLayout(prefs.layoutMode);
+  writeStoredListPaneWidth(clampListPaneWidth(prefs.listPaneWidth));
+}
+
+const STORAGE_KEY = "webmail_gui_client_state_v2";
+
+interface PersistedWebmailState {
+  messages: MailMessage[];
+  customFolders: CustomFolder[];
+  smartFolders: SmartFolder[];
+  tags: MailTag[];
+  calendars: CalendarSource[];
+  events: CalendarEvent[];
+  contacts: Contact[];
+  customContactGroups: CustomContactGroup[];
+  tasks: TaskItem[];
+  briefcaseFiles: BriefcaseFile[];
+  notes: NoteItem[];
+  identities: SenderIdentity[];
+  cannedResponses: CannedResponse[];
+  sieveRules: SieveFilterRule[];
+  mailAccounts: MailAccount[];
+  appPasswords: AppPasswordItem[];
+  activeSessions: ActiveSessionDevice[];
+  syncSettings: SyncSettings;
+  syncLogs: SyncLogEntry[];
+  offlineQueue: OfflineQueuedAction[];
+  userProfile: UserProfile;
+}
+
+function buildDefaultPersistedState(): PersistedWebmailState {
+  return {
+    messages: INITIAL_MESSAGES,
+    customFolders: INITIAL_CUSTOM_FOLDERS,
+    smartFolders: INITIAL_SMART_FOLDERS,
+    tags: INITIAL_TAGS,
+    calendars: INITIAL_CALENDARS,
+    events: INITIAL_EVENTS,
+    contacts: INITIAL_CONTACTS,
+    customContactGroups: INITIAL_CUSTOM_CONTACT_GROUPS,
+    tasks: INITIAL_TASKS,
+    briefcaseFiles: INITIAL_BRIEFCASE_FILES,
+    notes: INITIAL_NOTES,
+    identities: INITIAL_IDENTITIES,
+    cannedResponses: INITIAL_CANNED_RESPONSES,
+    sieveRules: INITIAL_SIEVE_RULES,
+    mailAccounts: INITIAL_MAIL_ACCOUNTS,
+    appPasswords: INITIAL_APP_PASSWORDS,
+    activeSessions: INITIAL_ACTIVE_SESSIONS,
+    syncSettings: INITIAL_SYNC_SETTINGS,
+    syncLogs: INITIAL_SYNC_LOGS,
+    offlineQueue: [],
+    userProfile: INITIAL_USER_PROFILE,
+  };
+}
+
+function loadInitialPersistedState(): PersistedWebmailState {
+  const defaults = buildDefaultPersistedState();
+  if (typeof window === "undefined") return defaults;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<PersistedWebmailState>;
+    return {
+      ...defaults,
+      ...parsed,
+      syncSettings: parsed.syncSettings
+        ? {
+            ...defaults.syncSettings,
+            ...parsed.syncSettings,
+            protocols: {
+              ...defaults.syncSettings.protocols,
+              ...parsed.syncSettings.protocols,
+            },
+            modules: {
+              ...defaults.syncSettings.modules,
+              ...parsed.syncSettings.modules,
+            },
+          }
+        : defaults.syncSettings,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export interface SendMessagePayload {
+  identityId: string;
+  to: string[];
+  cc: string[];
+  bcc: string[];
+  subject: string;
+  body: string;
+  bodyHtml?: string;
+  attachments: MailAttachment[];
+  priority: "low" | "normal" | "high";
+  readReceiptRequested: boolean;
+  signedPgp: boolean;
+  scheduledAt?: string;
+  draftId?: string;
+  originalMessageId?: string;
+}
+
+export interface SaveDraftPayload {
+  to: string[];
+  cc: string[];
+  bcc: string[];
+  subject: string;
+  body: string;
+  bodyHtml?: string;
+  attachments: MailAttachment[];
+  readReceiptRequested: boolean;
+  draftId?: string;
+}
+
+export interface WebmailContextValue {
+  readonly state: PersistedWebmailState;
+  readonly isOnline: boolean;
+  readonly isSyncing: boolean;
+  readonly workspacePrefs: WorkspacePrefs;
+  readonly shortcutConfig: ShortcutConfig;
+  readonly searchHistory: SearchHistoryEntry[];
+  readonly composeOpen: boolean;
+  readonly composePrefill: ComposePrefill | null;
+  readonly showToast: (message: string) => void;
+  readonly openCompose: (prefill?: ComposePrefill | null) => void;
+  readonly closeCompose: () => void;
+  readonly updateWorkspacePrefs: (patch: Partial<WorkspacePrefs>) => void;
+  readonly setSyncSettings: (
+    updater: SyncSettings | ((prev: SyncSettings) => SyncSettings),
+  ) => void;
+  readonly updateState: (
+    updater: (prev: PersistedWebmailState) => PersistedWebmailState,
+  ) => void;
+  readonly toggleShortcutEnabled: () => void;
+  readonly rebindShortcut: (
+    actionId: ShortcutActionId,
+    rawKey: string,
+  ) => string | null;
+  readonly resetShortcuts: () => void;
+  readonly recordSearchHistory: (query: string, resultCount: number) => void;
+  readonly removeSearchHistory: (id: string) => void;
+  readonly clearSearchHistory: () => void;
+  readonly sendMessage: (payload: SendMessagePayload) => void;
+  readonly saveDraft: (payload: SaveDraftPayload) => void;
+  readonly sendReply: (
+    messageId: string,
+    body: string,
+    bodyHtml?: string,
+  ) => void;
+  readonly moveMessagesToFolder: (ids: string[], target: MailFolderId) => void;
+  readonly markMessagesRead: (ids: string[], isRead: boolean) => void;
+  readonly toggleMessageStar: (id: string) => void;
+  readonly toggleMessageFlag: (id: string) => void;
+  readonly toggleMessageTag: (id: string, tagId: string) => void;
+  readonly deleteForever: (ids: string[]) => void;
+  readonly emptyTrash: () => void;
+  readonly confirmReadReceipt: (id: string) => void;
+  readonly importMessages: (
+    items: MailMessage[],
+    targetFolder: StoredMailFolder,
+  ) => void;
+  readonly exportFolderArchive: (folderId: MailFolderId, label: string) => void;
+  readonly runSieveRulesNow: () => void;
+  readonly saveSieveRules: (rules: SieveFilterRule[]) => void;
+  readonly addCustomFolder: (name: string) => void;
+  readonly addSmartFolder: (folder: Omit<SmartFolder, "id">) => void;
+  readonly deleteSmartFolder: (id: string) => void;
+  readonly addTemplate: (tpl: {
+    title: string;
+    category: string;
+    subject?: string;
+    body: string;
+  }) => void;
+  readonly updateTemplate: (
+    id: string,
+    patch: Partial<Omit<CannedResponse, "id">>,
+  ) => void;
+  readonly deleteTemplate: (id: string) => void;
+  readonly addCalendarEvent: (ev: Omit<CalendarEvent, "id">) => void;
+  readonly deleteCalendarEvent: (id: string) => void;
+  readonly toggleCalendarVisibility: (calId: string) => void;
+  readonly addContact: (contact: Omit<Contact, "id">) => void;
+  readonly updateContact: (id: string, patch: Partial<Contact>) => void;
+  readonly deleteContacts: (ids: string[]) => void;
+  readonly importContacts: (contacts: Array<Omit<Contact, "id">>) => void;
+  readonly toggleContactFavorite: (id: string) => void;
+  readonly bulkAssignGroup: (ids: string[], groupId: `group:${string}`) => void;
+  readonly bulkRemoveGroup: (ids: string[], groupId: string) => void;
+  readonly createCustomContactGroup: (name: string, color: string) => void;
+  readonly addTask: (task: Omit<TaskItem, "id">) => void;
+  readonly toggleTaskCompleted: (id: string) => void;
+  readonly deleteTask: (id: string) => void;
+  readonly addBriefcaseFile: (
+    file: Omit<BriefcaseFile, "id">,
+    rawContent?: string,
+  ) => void;
+  readonly deleteBriefcaseFile: (id: string) => void;
+  readonly addNote: (note: Omit<NoteItem, "id" | "updatedAt">) => void;
+  readonly updateNote: (id: string, patch: Partial<NoteItem>) => void;
+  readonly deleteNote: (id: string) => void;
+  readonly addAppPassword: (
+    item: Omit<AppPasswordItem, "id" | "createdAt" | "lastUsed">,
+  ) => void;
+  readonly revokeAppPassword: (id: string) => void;
+  readonly revokeSession: (id: string) => void;
+  readonly triggerManualSync: () => void;
+}
+
+const WebmailContext = createContext<WebmailContextValue | null>(null);
+
+export function useWebmail(): WebmailContextValue {
+  const ctx = useContext(WebmailContext);
+  if (!ctx) {
+    throw new Error("useWebmail must be used inside WebmailProvider");
+  }
+  return ctx;
+}
+
+export function WebmailProvider({
+  children,
+}: {
+  readonly children: React.ReactNode;
+}) {
+  const { isOnline } = useOnlineStatus();
+  const [state, setState] = useState<PersistedWebmailState>(() =>
+    loadInitialPersistedState(),
+  );
+  const [workspacePrefs, setWorkspacePrefs] = useState<WorkspacePrefs>(() =>
+    loadInitialWorkspacePrefs(),
+  );
+  const [shortcutConfig, setShortcutConfig] = useState<ShortcutConfig>(() =>
+    loadShortcutConfig(),
+  );
+  const [searchHistory, setSearchHistory] = useState<SearchHistoryEntry[]>(() =>
+    loadSearchHistory(),
+  );
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [composePrefill, setComposePrefill] = useState<ComposePrefill | null>(
+    null,
+  );
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((message: string) => {
+    setToast(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 3200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const idbSnapshot =
+        await loadMailboxSnapshotFromIdb<Partial<PersistedWebmailState>>();
+      const remote = await loadRemoteBootstrap();
+      if (!active) return;
+      setState((prev) => {
+        let mergedMessages = prev.messages;
+        if (remote.mappedMessages.length > 0) {
+          mergedMessages = [
+            ...remote.mappedMessages,
+            ...prev.messages.filter((m) => !m.id.startsWith("srv-thread-")),
+          ];
+        } else if (idbSnapshot?.messages?.length) {
+          mergedMessages = idbSnapshot.messages;
+        } else {
+          // Keep initial local state
+        }
+        const mergedEvents =
+          remote.mappedEvents.length > 0
+            ? [
+                ...remote.mappedEvents,
+                ...prev.events.filter((e) => !e.id.startsWith("srv-ev-")),
+              ]
+            : prev.events;
+        return {
+          ...prev,
+          messages: mergedMessages,
+          events: mergedEvents,
+        };
+      });
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore quota errors
+    }
+    void saveMailboxSnapshotToIdb(state);
+  }, [state]);
+
+  useEffect(() => {
+    if (!isOnline || state.offlineQueue.length === 0) return undefined;
+    const timer = window.setTimeout(() => {
+      setState((prev) => {
+        if (prev.offlineQueue.length === 0) return prev;
+        const flushed = flushOfflineQueue(prev.messages, prev.offlineQueue);
+        return {
+          ...prev,
+          messages: flushed.messages,
+          offlineQueue: flushed.remainingQueue,
+        };
+      });
+      showToast("Offline actions synchronized.");
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [isOnline, state.offlineQueue.length, showToast]);
+
+  const updateState = useCallback(
+    (updater: (prev: PersistedWebmailState) => PersistedWebmailState) => {
+      setState(updater);
+    },
+    [],
+  );
+
+  const openCompose = useCallback((prefill: ComposePrefill | null = null) => {
+    setComposePrefill(prefill);
+    setComposeOpen(true);
+  }, []);
+
+  const closeCompose = useCallback(() => {
+    setComposeOpen(false);
+    setComposePrefill(null);
+  }, []);
+
+  const updateWorkspacePrefs = useCallback((patch: Partial<WorkspacePrefs>) => {
+    setWorkspacePrefs((prev) => {
+      const next = { ...prev, ...patch };
+      persistWorkspacePrefs(next);
+      return next;
+    });
+  }, []);
+
+  const setSyncSettings = useCallback(
+    (updater: SyncSettings | ((prev: SyncSettings) => SyncSettings)) => {
+      setState((prev) => ({
+        ...prev,
+        syncSettings:
+          typeof updater === "function" ? updater(prev.syncSettings) : updater,
+      }));
+    },
+    [],
+  );
+
+  const sendMessage = useCallback(
+    (payload: SendMessagePayload) => {
+      const ident =
+        state.identities.find((i) => i.id === payload.identityId) ??
+        state.identities[0];
+      const msg = buildOutgoingMessage({
+        id: `msg-${Date.now()}`,
+        senderName: ident?.displayName ?? state.userProfile.name,
+        senderEmail: ident?.email ?? state.userProfile.email,
+        to: payload.to,
+        cc: payload.cc,
+        bcc: payload.bcc,
+        subject: payload.subject,
+        body: payload.body,
+        bodyHtml: payload.bodyHtml
+          ? sanitizeEmailHtml(payload.bodyHtml)
+          : undefined,
+        attachments: payload.attachments,
+        priority: payload.priority,
+        readReceiptRequested: payload.readReceiptRequested,
+        signedPgp: payload.signedPgp,
+        scheduledAt: payload.scheduledAt,
+        timestamp: new Date().toISOString(),
+      });
+      if (!isOnline) {
+        msg.syncStatus = "pending_offline";
+      }
+      setState((prev) => {
+        const filteredDrafts = payload.draftId
+          ? prev.messages.filter((m) => m.id !== payload.draftId)
+          : prev.messages;
+        const nextQueue = isOnline
+          ? prev.offlineQueue
+          : enqueueOfflineAction(prev.offlineQueue, {
+              id: `oq-${Date.now()}`,
+              type: "send_message",
+              targetId: msg.id,
+              summary: `Send: ${msg.subject}`,
+              createdAt: new Date().toISOString(),
+            });
+        return {
+          ...prev,
+          messages: [msg, ...filteredDrafts],
+          offlineQueue: nextQueue,
+        };
+      });
+      if (isOnline) {
+        void sendMailViaApi({
+          to: payload.to,
+          subject: payload.subject,
+          body: payload.body,
+        }).catch(() => undefined);
+      }
+      showToast(
+        isOnline
+          ? `Sent "${msg.subject}".`
+          : `Queued offline: "${msg.subject}".`,
+      );
+    },
+    [isOnline, state.identities, state.userProfile, showToast],
+  );
+
+  const saveDraft = useCallback(
+    (payload: SaveDraftPayload) => {
+      const draftId = payload.draftId ?? `draft-${Date.now()}`;
+      const draftMsg: MailMessage = {
+        id: draftId,
+        accountId: state.mailAccounts[0]?.id,
+        folder: "drafts",
+        senderName: state.userProfile.name,
+        senderEmail: state.userProfile.email,
+        recipients: payload.to,
+        cc: payload.cc,
+        bcc: payload.bcc,
+        subject: payload.subject,
+        snippet: payload.body.slice(0, 110),
+        body: payload.body,
+        bodyHtml: payload.bodyHtml,
+        timestamp: new Date().toISOString(),
+        isRead: true,
+        isStarred: false,
+        tagIds: [],
+        attachments: payload.attachments,
+        readReceiptRequested: payload.readReceiptRequested,
+      };
+      setState((prev) => ({
+        ...prev,
+        messages: [draftMsg, ...prev.messages.filter((m) => m.id !== draftId)],
+      }));
+      showToast("Draft saved.");
+    },
+    [state.mailAccounts, state.userProfile, showToast],
+  );
+
+  const sendReply = useCallback(
+    (messageId: string, body: string, bodyHtml?: string) => {
+      const cleanHtml = bodyHtml
+        ? sanitizeEmailHtml(bodyHtml)
+        : plainTextToSimpleHtml(body);
+      const reply: MailReply = {
+        id: `rep-${Date.now()}`,
+        senderName: state.userProfile.name,
+        senderEmail: state.userProfile.email,
+        timestamp: new Date().toISOString(),
+        body,
+        bodyHtml: cleanHtml || undefined,
+        syncStatus: isOnline ? "synced" : "pending_offline",
+      };
+      setState((prev) => ({
+        ...prev,
+        messages: prev.messages.map((m) =>
+          m.id === messageId
+            ? { ...m, replies: [...(m.replies ?? []), reply] }
+            : m,
+        ),
+      }));
+      showToast("Reply sent.");
+    },
+    [isOnline, state.userProfile, showToast],
+  );
+
+  const moveMessagesToFolder = useCallback(
+    (ids: string[], target: MailFolderId) => {
+      setState((prev) => {
+        const res = applyDropMessagesToFolder(prev.messages, ids, target);
+        return { ...prev, messages: res.messages };
+      });
+      showToast(`Updated ${ids.length} message(s).`);
+    },
+    [showToast],
+  );
+
+  const markMessagesRead = useCallback((ids: string[], isRead: boolean) => {
+    const idSet = new Set(ids);
+    setState((prev) => ({
+      ...prev,
+      messages: prev.messages.map((m) =>
+        idSet.has(m.id) ? { ...m, isRead } : m,
+      ),
+    }));
+  }, []);
+
+  const toggleMessageStar = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      messages: prev.messages.map((m) =>
+        m.id === id ? { ...m, isStarred: !m.isStarred } : m,
+      ),
+    }));
+  }, []);
+
+  const toggleMessageFlag = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      messages: prev.messages.map((m) =>
+        m.id === id ? { ...m, isFlagged: !m.isFlagged } : m,
+      ),
+    }));
+  }, []);
+
+  const toggleMessageTag = useCallback((id: string, tagId: string) => {
+    setState((prev) => ({
+      ...prev,
+      messages: prev.messages.map((m) => {
+        if (m.id !== id) return m;
+        const exists = m.tagIds.includes(tagId);
+        return {
+          ...m,
+          tagIds: exists
+            ? m.tagIds.filter((t) => t !== tagId)
+            : [...m.tagIds, tagId],
+        };
+      }),
+    }));
+  }, []);
+
+  const deleteForever = useCallback(
+    (ids: string[]) => {
+      const idSet = new Set(ids);
+      setState((prev) => ({
+        ...prev,
+        messages: prev.messages.filter((m) => !idSet.has(m.id)),
+      }));
+      showToast(`Deleted ${ids.length} message(s) permanently.`);
+    },
+    [showToast],
+  );
+
+  const emptyTrash = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      messages: prev.messages.filter((m) => m.folder !== "trash"),
+    }));
+    showToast("Trash emptied.");
+  }, [showToast]);
+
+  const confirmReadReceipt = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        messages: confirmMessageReadReceipt(prev.messages, id),
+      }));
+      showToast("Read receipt (MDN) recorded.");
+    },
+    [showToast],
+  );
+
+  const importMessages = useCallback(
+    (items: MailMessage[], targetFolder: StoredMailFolder) => {
+      const stamped = items.map((m) => ({ ...m, folder: targetFolder }));
+      setState((prev) => ({
+        ...prev,
+        messages: [...stamped, ...prev.messages],
+      }));
+      showToast(`Imported ${items.length} message(s).`);
+    },
+    [showToast],
+  );
+
+  const exportFolderArchive = useCallback(
+    (folderId: MailFolderId, label: string) => {
+      const res = exportFolderToMbox(folderId, state.messages, {
+        folderLabel: label,
+        triggerDownload: true,
+      });
+      showToast(`Exported ${res.messageCount} message(s) to ${res.filename}.`);
+    },
+    [state.messages, showToast],
+  );
+
+  const runSieveRulesNow = useCallback(() => {
+    setState((prev) => {
+      const res = applySieveFilters(prev.messages, prev.sieveRules);
+      return { ...prev, messages: res.messages };
+    });
+    showToast("Active Sieve rules executed.");
+  }, [showToast]);
+
+  const saveSieveRules = useCallback(
+    (rules: SieveFilterRule[]) => {
+      setState((prev) => ({ ...prev, sieveRules: rules }));
+      void saveSieveRulesViaApi("default", rules).catch(() => undefined);
+      showToast("Sieve filter rules updated.");
+    },
+    [showToast],
+  );
+
+  const addCustomFolder = useCallback(
+    (name: string) => {
+      const clean = name.trim();
+      if (!clean) return;
+      const id =
+        `custom:${clean.toLowerCase().replaceAll(/\s+/g, "-")}` as const;
+      setState((prev) => ({
+        ...prev,
+        customFolders: prev.customFolders.some((f) => f.id === id)
+          ? prev.customFolders
+          : [...prev.customFolders, { id, name: clean }],
+      }));
+      showToast(`Folder "${clean}" created.`);
+    },
+    [showToast],
+  );
+
+  const addSmartFolder = useCallback(
+    (folder: Omit<SmartFolder, "id">) => {
+      setState((prev) => ({
+        ...prev,
+        smartFolders: [
+          ...prev.smartFolders,
+          { ...folder, id: `sf-${Date.now()}` },
+        ],
+      }));
+      showToast(`Smart folder "${folder.name}" saved.`);
+    },
+    [showToast],
+  );
+
+  const deleteSmartFolder = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        smartFolders: prev.smartFolders.filter((sf) => sf.id !== id),
+      }));
+      showToast("Smart folder deleted.");
+    },
+    [showToast],
+  );
+
+  const addTemplate = useCallback(
+    (tpl: {
+      title: string;
+      category: string;
+      subject?: string;
+      body: string;
+    }) => {
+      setState((prev) => ({
+        ...prev,
+        cannedResponses: [
+          ...prev.cannedResponses,
+          {
+            id: `tpl-${Date.now()}`,
+            ...tpl,
+            kind: tpl.category.toLowerCase().includes("draf")
+              ? "draft"
+              : "reply",
+            updatedAt: new Date().toISOString(),
+          },
+        ],
+      }));
+      showToast(`Template "${tpl.title}" saved.`);
+    },
+    [showToast],
+  );
+
+  const updateTemplate = useCallback(
+    (id: string, patch: Partial<Omit<CannedResponse, "id">>) => {
+      setState((prev) => ({
+        ...prev,
+        cannedResponses: prev.cannedResponses.map((t) =>
+          t.id === id
+            ? { ...t, ...patch, updatedAt: new Date().toISOString() }
+            : t,
+        ),
+      }));
+      showToast("Template updated.");
+    },
+    [showToast],
+  );
+
+  const deleteTemplate = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        cannedResponses: prev.cannedResponses.filter((t) => t.id !== id),
+      }));
+      showToast("Template removed.");
+    },
+    [showToast],
+  );
+
+  const addCalendarEvent = useCallback(
+    (ev: Omit<CalendarEvent, "id">) => {
+      setState((prev) => ({
+        ...prev,
+        events: [...prev.events, { ...ev, id: `evt-${Date.now()}` }],
+      }));
+      void createCalendarEventViaApi({
+        calendarId: ev.calendarId,
+        title: ev.title,
+        date: ev.date,
+        startTime: ev.startTime,
+        endTime: ev.endTime,
+        location: ev.location ?? "",
+        recurrence: ev.recurrence,
+      }).catch(() => undefined);
+      showToast(`Event "${ev.title}" created.`);
+    },
+    [showToast],
+  );
+
+  const deleteCalendarEvent = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        events: prev.events.filter((e) => e.id !== id),
+      }));
+      showToast("Event removed.");
+    },
+    [showToast],
+  );
+
+  const toggleCalendarVisibility = useCallback((calId: string) => {
+    setState((prev) => ({
+      ...prev,
+      calendars: prev.calendars.map((c) =>
+        c.id === calId ? { ...c, visible: !c.visible } : c,
+      ),
+    }));
+  }, []);
+
+  const addContact = useCallback(
+    (contact: Omit<Contact, "id">) => {
+      setState((prev) => ({
+        ...prev,
+        contacts: [...prev.contacts, { ...contact, id: `cnt-${Date.now()}` }],
+      }));
+      showToast(`Contact "${contact.name}" added.`);
+    },
+    [showToast],
+  );
+
+  const updateContact = useCallback((id: string, patch: Partial<Contact>) => {
+    setState((prev) => ({
+      ...prev,
+      contacts: prev.contacts.map((c) =>
+        c.id === id ? { ...c, ...patch } : c,
+      ),
+    }));
+  }, []);
+
+  const deleteContacts = useCallback(
+    (ids: string[]) => {
+      const idSet = new Set(ids);
+      setState((prev) => ({
+        ...prev,
+        contacts: prev.contacts.filter((c) => !idSet.has(c.id)),
+      }));
+      showToast(`Removed ${ids.length} contact(s).`);
+    },
+    [showToast],
+  );
+
+  const importContacts = useCallback(
+    (contactsToImport: Array<Omit<Contact, "id">>) => {
+      const stamped = contactsToImport.map((c, idx) => ({
+        ...c,
+        id: `cnt-imp-${Date.now()}-${idx}`,
+      }));
+      setState((prev) => ({
+        ...prev,
+        contacts: [...stamped, ...prev.contacts],
+      }));
+      showToast(`Imported ${stamped.length} contact(s).`);
+    },
+    [showToast],
+  );
+
+  const toggleContactFavorite = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      contacts: prev.contacts.map((c) =>
+        c.id === id ? { ...c, isFavorite: !c.isFavorite } : c,
+      ),
+    }));
+  }, []);
+
+  const bulkAssignGroup = useCallback(
+    (ids: string[], groupId: `group:${string}`) => {
+      setState((prev) => ({
+        ...prev,
+        contacts: bulkAssignContactsToGroup(prev.contacts, ids, groupId),
+      }));
+      showToast(`Assigned ${ids.length} contact(s) to group.`);
+    },
+    [showToast],
+  );
+
+  const bulkRemoveGroup = useCallback(
+    (ids: string[], groupId: string) => {
+      setState((prev) => ({
+        ...prev,
+        contacts: bulkRemoveContactsFromCustomGroup(
+          prev.contacts,
+          ids,
+          groupId,
+        ),
+      }));
+      showToast(`Updated ${ids.length} contact(s).`);
+    },
+    [showToast],
+  );
+
+  const createCustomContactGroup = useCallback(
+    (name: string, color: string) => {
+      const clean = name.trim();
+      if (!clean) return;
+      const id =
+        `group:${clean.toLowerCase().replaceAll(/\s+/g, "-")}` as const;
+      setState((prev) => ({
+        ...prev,
+        customContactGroups: prev.customContactGroups.some((g) => g.id === id)
+          ? prev.customContactGroups
+          : [...prev.customContactGroups, { id, name: clean, color }],
+      }));
+      showToast(`Contact group "${clean}" created.`);
+    },
+    [showToast],
+  );
+
+  const addTask = useCallback(
+    (task: Omit<TaskItem, "id">) => {
+      setState((prev) => ({
+        ...prev,
+        tasks: [{ ...task, id: `tsk-${Date.now()}` }, ...prev.tasks],
+      }));
+      showToast(`Task "${task.title}" added.`);
+    },
+    [showToast],
+  );
+
+  const toggleTaskCompleted = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((t) =>
+        t.id === id ? { ...t, completed: !t.completed } : t,
+      ),
+    }));
+  }, []);
+
+  const deleteTask = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        tasks: prev.tasks.filter((t) => t.id !== id),
+      }));
+      showToast("Task deleted.");
+    },
+    [showToast],
+  );
+
+  const addBriefcaseFile = useCallback(
+    (file: Omit<BriefcaseFile, "id">, rawContent = "") => {
+      setState((prev) => ({
+        ...prev,
+        briefcaseFiles: [
+          { ...file, id: `file-${Date.now()}` },
+          ...prev.briefcaseFiles,
+        ],
+      }));
+      void uploadBriefcaseFileViaApi({
+        path: file.name,
+        contentType: "text/plain",
+        content: rawContent || `Uploaded ${file.name}`,
+      }).catch(() => undefined);
+      showToast(`Uploaded "${file.name}".`);
+    },
+    [showToast],
+  );
+
+  const deleteBriefcaseFile = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        briefcaseFiles: prev.briefcaseFiles.filter((f) => f.id !== id),
+      }));
+      showToast("Briefcase file deleted.");
+    },
+    [showToast],
+  );
+
+  const addNote = useCallback(
+    (note: Omit<NoteItem, "id" | "updatedAt">) => {
+      setState((prev) => ({
+        ...prev,
+        notes: [
+          {
+            ...note,
+            id: `note-${Date.now()}`,
+            updatedAt: new Date().toISOString(),
+          },
+          ...prev.notes,
+        ],
+      }));
+      showToast("Note created.");
+    },
+    [showToast],
+  );
+
+  const updateNote = useCallback((id: string, patch: Partial<NoteItem>) => {
+    setState((prev) => ({
+      ...prev,
+      notes: prev.notes.map((n) =>
+        n.id === id
+          ? { ...n, ...patch, updatedAt: new Date().toISOString() }
+          : n,
+      ),
+    }));
+  }, []);
+
+  const deleteNote = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        notes: prev.notes.filter((n) => n.id !== id),
+      }));
+      showToast("Note deleted.");
+    },
+    [showToast],
+  );
+
+  const addAppPassword = useCallback(
+    (item: Omit<AppPasswordItem, "id" | "createdAt" | "lastUsed">) => {
+      const next: AppPasswordItem = {
+        ...item,
+        id: `ap-${Date.now()}`,
+        createdAt: new Date().toLocaleDateString("id-ID"),
+        lastUsed: "Never",
+      };
+      setState((prev) => ({
+        ...prev,
+        appPasswords: [next, ...prev.appPasswords],
+      }));
+      showToast(`App password "${item.label}" generated.`);
+    },
+    [showToast],
+  );
+
+  const revokeAppPassword = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        appPasswords: prev.appPasswords.filter((p) => p.id !== id),
+      }));
+      showToast("App password revoked.");
+    },
+    [showToast],
+  );
+
+  const revokeSession = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        activeSessions: prev.activeSessions.filter((s) => s.id !== id),
+      }));
+      showToast("Session disconnected.");
+    },
+    [showToast],
+  );
+
+  const triggerManualSync = useCallback(() => {
+    setIsSyncing(true);
+    window.setTimeout(() => {
+      setState((prev) => ({
+        ...prev,
+        syncLogs: [
+          {
+            id: `log-${Date.now()}`,
+            timestamp: new Date().toISOString(),
+            protocol: "IMAP IDLE / CalDAV / CardDAV",
+            status: "berhasil",
+            summary: "Manual cluster sync completed without conflicts",
+            durationMs: 128,
+          },
+          ...prev.syncLogs,
+        ],
+      }));
+      setIsSyncing(false);
+      showToast("Synchronization completed.");
+    }, 350);
+  }, [showToast]);
+
+  const toggleShortcutEnabled = useCallback(() => {
+    setShortcutConfig((prev) => {
+      const next = { ...prev, enabled: !prev.enabled };
+      saveShortcutConfig(next);
+      return next;
+    });
+  }, []);
+
+  const rebindShortcut = useCallback(
+    (actionId: ShortcutActionId, rawKey: string): string | null => {
+      let conflictErr: string | null = null;
+      setShortcutConfig((prev) => {
+        const res = rebindShortcutKey(prev, actionId, rawKey);
+        conflictErr = res.error ?? null;
+        if (!res.error) saveShortcutConfig(res.config);
+        return res.config;
+      });
+      return conflictErr;
+    },
+    [],
+  );
+
+  const resetShortcuts = useCallback(() => {
+    const def = createDefaultShortcutConfig();
+    setShortcutConfig(def);
+    saveShortcutConfig(def);
+    showToast("Keyboard shortcuts reset to defaults.");
+  }, [showToast]);
+
+  const recordSearchHistory = useCallback(
+    (query: string, resultCount: number) => {
+      setSearchHistory((prev) => {
+        const next = recordSearchHistoryEntry(prev, query, resultCount);
+        saveSearchHistory(next);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const removeSearchHistory = useCallback((id: string) => {
+    setSearchHistory((prev) => {
+      const next = removeSearchHistoryEntry(prev, id);
+      saveSearchHistory(next);
+      return next;
+    });
+  }, []);
+
+  const clearSearchHistory = useCallback(() => {
+    setSearchHistory([]);
+    saveSearchHistory([]);
+  }, []);
+
+  const value: WebmailContextValue = useMemo(
+    () => ({
+      state,
+      isOnline,
+      isSyncing,
+      workspacePrefs,
+      shortcutConfig,
+      searchHistory,
+      composeOpen,
+      composePrefill,
+      showToast,
+      openCompose,
+      closeCompose,
+      updateWorkspacePrefs,
+      setSyncSettings,
+      updateState,
+      toggleShortcutEnabled,
+      rebindShortcut,
+      resetShortcuts,
+      recordSearchHistory,
+      removeSearchHistory,
+      clearSearchHistory,
+      sendMessage,
+      saveDraft,
+      sendReply,
+      moveMessagesToFolder,
+      markMessagesRead,
+      toggleMessageStar,
+      toggleMessageFlag,
+      toggleMessageTag,
+      deleteForever,
+      emptyTrash,
+      confirmReadReceipt,
+      importMessages,
+      exportFolderArchive,
+      runSieveRulesNow,
+      saveSieveRules,
+      addCustomFolder,
+      addSmartFolder,
+      deleteSmartFolder,
+      addTemplate,
+      updateTemplate,
+      deleteTemplate,
+      addCalendarEvent,
+      deleteCalendarEvent,
+      toggleCalendarVisibility,
+      addContact,
+      updateContact,
+      deleteContacts,
+      importContacts,
+      toggleContactFavorite,
+      bulkAssignGroup,
+      bulkRemoveGroup,
+      createCustomContactGroup,
+      addTask,
+      toggleTaskCompleted,
+      deleteTask,
+      addBriefcaseFile,
+      deleteBriefcaseFile,
+      addNote,
+      updateNote,
+      deleteNote,
+      addAppPassword,
+      revokeAppPassword,
+      revokeSession,
+      triggerManualSync,
+    }),
+    [
+      state,
+      isOnline,
+      isSyncing,
+      workspacePrefs,
+      shortcutConfig,
+      searchHistory,
+      composeOpen,
+      composePrefill,
+      showToast,
+      openCompose,
+      closeCompose,
+      updateWorkspacePrefs,
+      setSyncSettings,
+      updateState,
+      toggleShortcutEnabled,
+      rebindShortcut,
+      resetShortcuts,
+      recordSearchHistory,
+      removeSearchHistory,
+      clearSearchHistory,
+      sendMessage,
+      saveDraft,
+      sendReply,
+      moveMessagesToFolder,
+      markMessagesRead,
+      toggleMessageStar,
+      toggleMessageFlag,
+      toggleMessageTag,
+      deleteForever,
+      emptyTrash,
+      confirmReadReceipt,
+      importMessages,
+      exportFolderArchive,
+      runSieveRulesNow,
+      saveSieveRules,
+      addCustomFolder,
+      addSmartFolder,
+      deleteSmartFolder,
+      addTemplate,
+      updateTemplate,
+      deleteTemplate,
+      addCalendarEvent,
+      deleteCalendarEvent,
+      toggleCalendarVisibility,
+      addContact,
+      updateContact,
+      deleteContacts,
+      importContacts,
+      toggleContactFavorite,
+      bulkAssignGroup,
+      bulkRemoveGroup,
+      createCustomContactGroup,
+      addTask,
+      toggleTaskCompleted,
+      deleteTask,
+      addBriefcaseFile,
+      deleteBriefcaseFile,
+      addNote,
+      updateNote,
+      deleteNote,
+      addAppPassword,
+      revokeAppPassword,
+      revokeSession,
+      triggerManualSync,
+    ],
+  );
+
+  return (
+    <WebmailContext.Provider value={value}>
+      {children}
+
+      <ComposeModal
+        isOpen={composeOpen}
+        prefill={composePrefill}
+        identities={state.identities}
+        cannedResponses={state.cannedResponses}
+        defaultPgp={state.syncSettings.pgpSignByDefault}
+        defaultSignature={state.syncSettings.signatureText}
+        signatureEnabled={state.syncSettings.signatureEnabled}
+        isOnline={isOnline}
+        onClose={closeCompose}
+        onSaveTemplate={addTemplate}
+        onUpdateTemplate={updateTemplate}
+        onSend={sendMessage}
+        onSaveDraft={saveDraft}
+      />
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-4 right-4 z-[60] max-w-sm bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-xs font-medium"
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span className="flex-1 min-w-0 truncate">{toast}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Close notification"
+            className="p-0.5 text-slate-400 hover:text-white"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+    </WebmailContext.Provider>
+  );
+}

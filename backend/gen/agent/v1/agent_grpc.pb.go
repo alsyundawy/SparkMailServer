@@ -80,6 +80,7 @@ const (
 	SystemAgentService_ManagePostfixQueueBulk_FullMethodName       = "/sparkmail.agent.v1.SystemAgentService/ManagePostfixQueueBulk"
 	SystemAgentService_SyncGeoFirewall_FullMethodName              = "/sparkmail.agent.v1.SystemAgentService/SyncGeoFirewall"
 	SystemAgentService_SyncSecurityRulesAndVerify_FullMethodName   = "/sparkmail.agent.v1.SystemAgentService/SyncSecurityRulesAndVerify"
+	SystemAgentService_SyncMTAGlobalSettings_FullMethodName        = "/sparkmail.agent.v1.SystemAgentService/SyncMTAGlobalSettings"
 )
 
 // SystemAgentServiceClient is the client API for SystemAgentService service.
@@ -144,6 +145,7 @@ type SystemAgentServiceClient interface {
 	ManagePostfixQueueBulk(ctx context.Context, in *ManagePostfixQueueBulkRequest, opts ...grpc.CallOption) (*ManagePostfixQueueBulkResponse, error)
 	SyncGeoFirewall(ctx context.Context, in *SyncGeoFirewallRequest, opts ...grpc.CallOption) (*OperationResponse, error)
 	SyncSecurityRulesAndVerify(ctx context.Context, in *SyncSecurityRulesAndVerifyRequest, opts ...grpc.CallOption) (*SyncSecurityRulesAndVerifyResponse, error)
+	SyncMTAGlobalSettings(ctx context.Context, in *SyncMTAGlobalSettingsRequest, opts ...grpc.CallOption) (*OperationResponse, error)
 }
 
 type systemAgentServiceClient struct {
@@ -657,6 +659,16 @@ func (c *systemAgentServiceClient) SyncSecurityRulesAndVerify(ctx context.Contex
 	return out, nil
 }
 
+func (c *systemAgentServiceClient) SyncMTAGlobalSettings(ctx context.Context, in *SyncMTAGlobalSettingsRequest, opts ...grpc.CallOption) (*OperationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OperationResponse)
+	err := c.cc.Invoke(ctx, SystemAgentService_SyncMTAGlobalSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SystemAgentServiceServer is the server API for SystemAgentService service.
 // All implementations must embed UnimplementedSystemAgentServiceServer
 // for forward compatibility.
@@ -719,6 +731,7 @@ type SystemAgentServiceServer interface {
 	ManagePostfixQueueBulk(context.Context, *ManagePostfixQueueBulkRequest) (*ManagePostfixQueueBulkResponse, error)
 	SyncGeoFirewall(context.Context, *SyncGeoFirewallRequest) (*OperationResponse, error)
 	SyncSecurityRulesAndVerify(context.Context, *SyncSecurityRulesAndVerifyRequest) (*SyncSecurityRulesAndVerifyResponse, error)
+	SyncMTAGlobalSettings(context.Context, *SyncMTAGlobalSettingsRequest) (*OperationResponse, error)
 	mustEmbedUnimplementedSystemAgentServiceServer()
 }
 
@@ -878,6 +891,9 @@ func (UnimplementedSystemAgentServiceServer) SyncGeoFirewall(context.Context, *S
 }
 func (UnimplementedSystemAgentServiceServer) SyncSecurityRulesAndVerify(context.Context, *SyncSecurityRulesAndVerifyRequest) (*SyncSecurityRulesAndVerifyResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SyncSecurityRulesAndVerify not implemented")
+}
+func (UnimplementedSystemAgentServiceServer) SyncMTAGlobalSettings(context.Context, *SyncMTAGlobalSettingsRequest) (*OperationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SyncMTAGlobalSettings not implemented")
 }
 func (UnimplementedSystemAgentServiceServer) mustEmbedUnimplementedSystemAgentServiceServer() {}
 func (UnimplementedSystemAgentServiceServer) testEmbeddedByValue()                            {}
@@ -1789,6 +1805,24 @@ func _SystemAgentService_SyncSecurityRulesAndVerify_Handler(srv interface{}, ctx
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SystemAgentService_SyncMTAGlobalSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SyncMTAGlobalSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemAgentServiceServer).SyncMTAGlobalSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SystemAgentService_SyncMTAGlobalSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemAgentServiceServer).SyncMTAGlobalSettings(ctx, req.(*SyncMTAGlobalSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SystemAgentService_ServiceDesc is the grpc.ServiceDesc for SystemAgentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1991,6 +2025,10 @@ var SystemAgentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SyncSecurityRulesAndVerify",
 			Handler:    _SystemAgentService_SyncSecurityRulesAndVerify_Handler,
+		},
+		{
+			MethodName: "SyncMTAGlobalSettings",
+			Handler:    _SystemAgentService_SyncMTAGlobalSettings_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

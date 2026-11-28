@@ -25,8 +25,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/core"
+	"mail-hostname/backend/internal/web/store"
 )
 
 func TestPasswordArgon2idTOTPAppPassProxyAndSAML(t *testing.T) {

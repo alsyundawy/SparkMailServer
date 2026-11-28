@@ -15,12 +15,12 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/drivers"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/agent/drivers"
+	"mail-hostname/backend/internal/config"
 )
 
 func TestUnixPeerCredsAllowsSameUIDAndRejectsForeignUID(t *testing.T) {

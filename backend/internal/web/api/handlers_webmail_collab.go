@@ -15,13 +15,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/collab"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/dav"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/mail"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/mail/sieve"
 	"github.com/coder/websocket"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"mail-hostname/backend/internal/collab"
+	"mail-hostname/backend/internal/dav"
+	"mail-hostname/backend/internal/mail"
+	"mail-hostname/backend/internal/mail/sieve"
 )
 
 func (s *Server) handleMailFolders(w http.ResponseWriter, r *http.Request) {

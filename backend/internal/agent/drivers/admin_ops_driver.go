@@ -22,10 +22,10 @@ import (
 	"strings"
 	"time"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/execsafe"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/threatintel"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/agent/execsafe"
+	"mail-hostname/backend/internal/config"
+	"mail-hostname/backend/internal/threatintel"
 )
 
 var (
@@ -127,8 +127,10 @@ func FilterQueueIDsForBulkAction(items []*agentv1.PostfixQueueItem, action, filt
 		flag = "-h"
 	case "release_all":
 		flag = "-H"
-	case "delete_by_sender", "delete_by_domain":
-		if val == "" {
+	case "requeue_all":
+		flag = "-r"
+	case "delete_by_sender", "delete_by_domain", "delete_all":
+		if (act == "delete_by_sender" || act == "delete_by_domain") && val == "" {
 			return nil, "", fmt.Errorf("filter_value is required for %s", act)
 		}
 		flag = "-d"
@@ -143,9 +145,14 @@ func FilterQueueIDsForBulkAction(items []*agentv1.PostfixQueueItem, action, filt
 			continue
 		}
 		sender := strings.ToLower(strings.TrimSpace(it.GetSender()))
+		queueName := strings.ToLower(strings.TrimSpace(it.GetQueueName()))
 		switch act {
-		case "hold_all", "release_all":
+		case "hold_all", "release_all", "requeue_all":
 			ids = append(ids, qid)
+		case "delete_all":
+			if val == "" || val == "all" || queueName == val {
+				ids = append(ids, qid)
+			}
 		case "delete_by_sender":
 			if sender == val {
 				ids = append(ids, qid)
@@ -167,6 +174,12 @@ func ManagePostfixQueueBulk(ctx context.Context, action, filterVal string) (*age
 			return nil, err
 		}
 		return &agentv1.ManagePostfixQueueBulkResponse{Success: true, Message: "queue flush initiated"}, nil
+	}
+	if act == "repair_corrupt" {
+		if _, err := execsafe.RunDirect(ctx, 15*time.Second, postsuperBinPath(), "-s"); err != nil {
+			return nil, err
+		}
+		return &agentv1.ManagePostfixQueueBulkResponse{Success: true, Message: "queue structure checked and repaired", AffectedCount: 1}, nil
 	}
 	out, err := execsafe.RunDirect(ctx, 15*time.Second, postqueueBinPath(), "-j")
 	if err != nil {

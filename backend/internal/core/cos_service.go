@@ -18,21 +18,36 @@ import (
 )
 
 type COSProfile struct {
-	ID            string `json:"id"`
-	OrgID         string `json:"org_id"`
-	Name          string `json:"name"`
-	QuotaMB       int64  `json:"quota_mb"`
-	MaxSendHour   int    `json:"max_send_hour"`
-	MaxMsgBytes   int64  `json:"max_msg_bytes"`
-	RetentionDays int    `json:"retention_days"`
-	IMAPEnabled   bool   `json:"imap_enabled"`
-	POP3Enabled   bool   `json:"pop3_enabled"`
-	JMAPEnabled   bool   `json:"jmap_enabled"`
-	DAVEnabled    bool   `json:"dav_enabled"`
-	EASEnabled    bool   `json:"eas_enabled"`
-	SieveEnabled  bool   `json:"sieve_enabled"`
-	SMIMEEnabled  bool   `json:"smime_enabled"`
-	IsDefault     bool   `json:"is_default"`
+	ID                    string `json:"id"`
+	OrgID                 string `json:"org_id"`
+	Name                  string `json:"name"`
+	QuotaMB               int64  `json:"quota_mb"`
+	MaxSendHour           int    `json:"max_send_hour"`
+	MaxMsgBytes           int64  `json:"max_msg_bytes"`
+	RetentionDays         int    `json:"retention_days"`
+	IMAPEnabled           bool   `json:"imap_enabled"`
+	POP3Enabled           bool   `json:"pop3_enabled"`
+	JMAPEnabled           bool   `json:"jmap_enabled"`
+	DAVEnabled            bool   `json:"dav_enabled"`
+	EASEnabled            bool   `json:"eas_enabled"`
+	SieveEnabled          bool   `json:"sieve_enabled"`
+	SMIMEEnabled          bool   `json:"smime_enabled"`
+	IsDefault             bool   `json:"is_default"`
+	ThemeDefault          string `json:"theme_default"`
+	LocaleDefault         string `json:"locale_default"`
+	PollingIntervalSec    int    `json:"polling_interval_sec"`
+	SessionTimeoutMin     int    `json:"session_timeout_min"`
+	PasswordMinLength     int    `json:"password_min_length"`
+	PasswordMaxAgeDays    int    `json:"password_max_age_days"`
+	MFARequired           bool   `json:"mfa_required"`
+	ContactsEnabled       bool   `json:"contacts_enabled"`
+	CalendarEnabled       bool   `json:"calendar_enabled"`
+	TasksEnabled          bool   `json:"tasks_enabled"`
+	BriefcaseEnabled      bool   `json:"briefcase_enabled"`
+	NotesEnabled          bool   `json:"notes_enabled"`
+	BlockedExtensionsJSON string `json:"blocked_extensions_json"`
+	MaxRecipientsPerMsg   int    `json:"max_recipients_per_msg"`
+	Description           string `json:"description"`
 }
 
 type EffectiveMailboxPolicy struct {
@@ -69,18 +84,135 @@ func (r *Repo) CreateCOSProfile(ctx context.Context, profile COSProfile) (*COSPr
 	if profile.MaxMsgBytes <= 0 {
 		profile.MaxMsgBytes = 26214400
 	}
+	if profile.ThemeDefault == "" {
+		profile.ThemeDefault = "system"
+	}
+	if profile.LocaleDefault == "" {
+		profile.LocaleDefault = "en"
+	}
+	if profile.PollingIntervalSec <= 0 {
+		profile.PollingIntervalSec = 60
+	}
+	if profile.SessionTimeoutMin <= 0 {
+		profile.SessionTimeoutMin = 720
+	}
+	if profile.PasswordMinLength <= 0 {
+		profile.PasswordMinLength = 8
+	}
+	if profile.MaxRecipientsPerMsg <= 0 {
+		profile.MaxRecipientsPerMsg = 100
+	}
+	if profile.BlockedExtensionsJSON == "" {
+		profile.BlockedExtensionsJSON = "[]"
+	}
+
 	_, err := r.Store.Exec(ctx,
 		`INSERT INTO classes_of_service (
 			id, org_id, name, quota_mb, max_send_hour, max_msg_bytes, retention_days,
-			imap_enabled, pop3_enabled, jmap_enabled, dav_enabled, eas_enabled, sieve_enabled, smime_enabled, is_default
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			imap_enabled, pop3_enabled, jmap_enabled, dav_enabled, eas_enabled, sieve_enabled, smime_enabled, is_default,
+			theme_default, locale_default, polling_interval_sec, session_timeout_min, password_min_length, password_max_age_days,
+			mfa_required, contacts_enabled, calendar_enabled, tasks_enabled, briefcase_enabled, notes_enabled,
+			blocked_extensions_json, max_recipients_per_msg, description
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		profile.ID, profile.OrgID, profile.Name, profile.QuotaMB, profile.MaxSendHour, profile.MaxMsgBytes, profile.RetentionDays,
 		profile.IMAPEnabled, profile.POP3Enabled, profile.JMAPEnabled, profile.DAVEnabled, profile.EASEnabled, profile.SieveEnabled, profile.SMIMEEnabled, profile.IsDefault,
+		profile.ThemeDefault, profile.LocaleDefault, profile.PollingIntervalSec, profile.SessionTimeoutMin, profile.PasswordMinLength, profile.PasswordMaxAgeDays,
+		profile.MFARequired, profile.ContactsEnabled, profile.CalendarEnabled, profile.TasksEnabled, profile.BriefcaseEnabled, profile.NotesEnabled,
+		profile.BlockedExtensionsJSON, profile.MaxRecipientsPerMsg, profile.Description,
 	)
 	if err != nil {
 		return nil, err
 	}
 	return &profile, nil
+}
+
+func (r *Repo) UpdateCOSProfile(ctx context.Context, profile COSProfile) (*COSProfile, error) {
+	if strings.TrimSpace(profile.ID) == "" {
+		return nil, fmt.Errorf("COS ID is required for update")
+	}
+	if profile.QuotaMB <= 0 {
+		profile.QuotaMB = 5120
+	}
+	if profile.MaxSendHour <= 0 {
+		profile.MaxSendHour = 250
+	}
+	if profile.MaxMsgBytes <= 0 {
+		profile.MaxMsgBytes = 26214400
+	}
+	if profile.ThemeDefault == "" {
+		profile.ThemeDefault = "system"
+	}
+	if profile.LocaleDefault == "" {
+		profile.LocaleDefault = "en"
+	}
+	if profile.PollingIntervalSec <= 0 {
+		profile.PollingIntervalSec = 60
+	}
+	if profile.SessionTimeoutMin <= 0 {
+		profile.SessionTimeoutMin = 720
+	}
+	if profile.PasswordMinLength <= 0 {
+		profile.PasswordMinLength = 8
+	}
+	if profile.MaxRecipientsPerMsg <= 0 {
+		profile.MaxRecipientsPerMsg = 100
+	}
+	if profile.BlockedExtensionsJSON == "" {
+		profile.BlockedExtensionsJSON = "[]"
+	}
+
+	_, err := r.Store.Exec(ctx,
+		`UPDATE classes_of_service SET
+			name = ?, quota_mb = ?, max_send_hour = ?, max_msg_bytes = ?, retention_days = ?,
+			imap_enabled = ?, pop3_enabled = ?, jmap_enabled = ?, dav_enabled = ?, eas_enabled = ?, sieve_enabled = ?, smime_enabled = ?, is_default = ?,
+			theme_default = ?, locale_default = ?, polling_interval_sec = ?, session_timeout_min = ?, password_min_length = ?, password_max_age_days = ?,
+			mfa_required = ?, contacts_enabled = ?, calendar_enabled = ?, tasks_enabled = ?, briefcase_enabled = ?, notes_enabled = ?,
+			blocked_extensions_json = ?, max_recipients_per_msg = ?, description = ?
+		 WHERE id = ?`,
+		profile.Name, profile.QuotaMB, profile.MaxSendHour, profile.MaxMsgBytes, profile.RetentionDays,
+		profile.IMAPEnabled, profile.POP3Enabled, profile.JMAPEnabled, profile.DAVEnabled, profile.EASEnabled, profile.SieveEnabled, profile.SMIMEEnabled, profile.IsDefault,
+		profile.ThemeDefault, profile.LocaleDefault, profile.PollingIntervalSec, profile.SessionTimeoutMin, profile.PasswordMinLength, profile.PasswordMaxAgeDays,
+		profile.MFARequired, profile.ContactsEnabled, profile.CalendarEnabled, profile.TasksEnabled, profile.BriefcaseEnabled, profile.NotesEnabled,
+		profile.BlockedExtensionsJSON, profile.MaxRecipientsPerMsg, profile.Description,
+		profile.ID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &profile, nil
+}
+
+func (r *Repo) DeleteCOSProfile(ctx context.Context, id string) error {
+	var count int
+	_ = r.Store.QueryRow(ctx, `SELECT COUNT(*) FROM accounts WHERE cos_id = ? AND deleted_at IS NULL`, id).Scan(&count)
+	if count > 0 {
+		return fmt.Errorf("cannot delete COS package: %d active accounts assigned", count)
+	}
+	_, err := r.Store.Exec(ctx, `DELETE FROM classes_of_service WHERE id = ?`, id)
+	return err
+}
+
+func (r *Repo) GetCOSProfile(ctx context.Context, id string) (*COSProfile, error) {
+	var c COSProfile
+	err := r.Store.QueryRow(ctx,
+		`SELECT id, org_id, name, quota_mb, max_send_hour, max_msg_bytes, retention_days,
+		        imap_enabled, pop3_enabled, jmap_enabled, dav_enabled, eas_enabled, sieve_enabled, smime_enabled, is_default,
+		        theme_default, locale_default, polling_interval_sec, session_timeout_min, password_min_length, password_max_age_days,
+		        mfa_required, contacts_enabled, calendar_enabled, tasks_enabled, briefcase_enabled, notes_enabled,
+		        blocked_extensions_json, max_recipients_per_msg, description
+		 FROM classes_of_service WHERE id = ?`,
+		id,
+	).Scan(
+		&c.ID, &c.OrgID, &c.Name, &c.QuotaMB, &c.MaxSendHour, &c.MaxMsgBytes, &c.RetentionDays,
+		&c.IMAPEnabled, &c.POP3Enabled, &c.JMAPEnabled, &c.DAVEnabled, &c.EASEnabled, &c.SieveEnabled, &c.SMIMEEnabled, &c.IsDefault,
+		&c.ThemeDefault, &c.LocaleDefault, &c.PollingIntervalSec, &c.SessionTimeoutMin, &c.PasswordMinLength, &c.PasswordMaxAgeDays,
+		&c.MFARequired, &c.ContactsEnabled, &c.CalendarEnabled, &c.TasksEnabled, &c.BriefcaseEnabled, &c.NotesEnabled,
+		&c.BlockedExtensionsJSON, &c.MaxRecipientsPerMsg, &c.Description,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &c, nil
 }
 
 // ResolveEffectiveMailboxPolicy resolves per-account quota overrides on top of assigned/default COS package.

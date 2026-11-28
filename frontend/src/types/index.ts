@@ -80,6 +80,21 @@ export interface CosProfile {
   sieve_enabled: boolean;
   smime_enabled: boolean;
   is_default: boolean;
+  theme_default?: string;
+  locale_default?: string;
+  polling_interval_sec?: number;
+  session_timeout_min?: number;
+  password_min_length?: number;
+  password_max_age_days?: number;
+  mfa_required?: boolean;
+  contacts_enabled?: boolean;
+  calendar_enabled?: boolean;
+  tasks_enabled?: boolean;
+  briefcase_enabled?: boolean;
+  notes_enabled?: boolean;
+  blocked_extensions_json?: string;
+  max_recipients_per_msg?: number;
+  description?: string;
 }
 
 export interface DistributionListItem {
@@ -88,9 +103,29 @@ export interface DistributionListItem {
   address: string;
   display_name: string;
   dl_type: "static" | "dynamic";
-  moderation_mode: "open" | "moderated" | "members_only";
+  moderation_mode:
+    "none" | "open" | "moderated" | "members_only" | "moderator_only";
   members_count: number;
   active: boolean;
+  description?: string;
+  reply_to_mode?: string;
+  reply_to_address?: string;
+  hide_from_gal?: boolean;
+  allow_external_senders?: boolean;
+  max_msg_kb?: number;
+}
+
+export interface AliasItem {
+  id: string;
+  domain_id: string;
+  domain_name?: string;
+  source_local_part: string;
+  destination_emails: string[];
+  keep_local_copy: boolean;
+  sender_bcc?: string;
+  recipient_bcc?: string;
+  active: boolean;
+  description?: string;
 }
 
 export interface QuarantineRecord {

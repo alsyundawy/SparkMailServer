@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
+	"mail-hostname/backend/internal/core"
 )
 
 // ImpersonateAccount issues a short-lived auditable session on targetAccountID for an authorized admin.

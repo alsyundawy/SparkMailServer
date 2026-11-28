@@ -116,7 +116,7 @@ test.describe("SparkMailServer Cross-Device & Xiaomi Redmi/POCO Responsive Matri
       }
 
       await expect(
-        page.getByText(/Compose|Tulis Email|Private Internal Notes/i).first(),
+        page.getByRole("button", { name: /Compose|Tulis Email/i }),
       ).toBeVisible();
 
       await assertNoHorizontalOverflow(page, `${name} webmail`);
@@ -221,7 +221,10 @@ test.describe("SparkMailServer Cross-Device & Xiaomi Redmi/POCO Responsive Matri
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
     // Verify Account X-Ray -> Login as User impersonation banner flow
-    await page.getByRole("button", { name: /Mailboxes & Aliases/i }).click();
+    await page
+      .getByRole("button", { name: /^Mailboxes/i })
+      .first()
+      .click();
     await page.getByRole("button", { name: /X-Ray/i }).first().click();
     await page.getByRole("button", { name: /Login as User/i }).click();
     await expect(page.getByText(/Impersonating/i)).toBeVisible();
@@ -238,11 +241,49 @@ test.describe("SparkMailServer Cross-Device & Xiaomi Redmi/POCO Responsive Matri
 
     await page.getByRole("button", { name: /Compose/i }).click();
     await page.getByRole("button", { name: /Send Message/i }).click();
-    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.getByRole("alert").first()).toBeVisible();
     await page.getByPlaceholder(/Recipients/i).fill("ops@example.com");
     await page.getByPlaceholder(/Message subject/i).fill("E2E Sanity Check");
     await page.getByRole("button", { name: /Send Message/i }).click();
-    await expect(page.getByText(/Queued message cleanly/i)).toBeVisible();
+    await expect(
+      page.getByText(/Sent "E2E Sanity Check"|Queued offline/i),
+    ).toBeVisible();
+
+    // Verify Wave 4 Webmail sub-modules (Calendar, Contacts, Tasks, Briefcase & Settings Portal)
+    await page
+      .getByRole("button", { name: /Calendar & Resources/i })
+      .first()
+      .click();
+    await expect(page.locator("main h1")).toBeVisible();
+    await assertNoHorizontalOverflow(page, "desktop calendar");
+
+    await page
+      .getByRole("button", { name: /Contacts & Corporate GAL/i })
+      .first()
+      .click();
+    await expect(page.locator("main h1")).toBeVisible();
+    await assertNoHorizontalOverflow(page, "desktop contacts");
+
+    await page
+      .getByRole("button", { name: /Tasks \(VTODO\)/i })
+      .first()
+      .click();
+    await expect(page.locator("main h1")).toBeVisible();
+    await assertNoHorizontalOverflow(page, "desktop tasks");
+
+    await page
+      .getByRole("button", { name: /Briefcase WebDAV/i })
+      .first()
+      .click();
+    await expect(page.locator("main h1")).toBeVisible();
+    await assertNoHorizontalOverflow(page, "desktop briefcase");
+
+    await page
+      .getByRole("button", { name: /User Security & Sieve/i })
+      .first()
+      .click();
+    await expect(page.locator("main h1")).toBeVisible();
+    await assertNoHorizontalOverflow(page, "desktop settings portal");
 
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);

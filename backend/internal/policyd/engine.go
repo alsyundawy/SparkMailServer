@@ -15,8 +15,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
 	"github.com/google/uuid"
+	"mail-hostname/backend/internal/web/store"
 )
 
 // PolicyRequest carries all Postfix smtpd_access_policy protocol attributes.

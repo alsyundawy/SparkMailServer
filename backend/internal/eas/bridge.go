@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
 	"github.com/google/uuid"
+	"mail-hostname/backend/internal/web/store"
 )
 
 // Bridge handles Exchange ActiveSync (EAS) mobile device tracking, FolderSync/Sync/Ping state, and remote wipe.

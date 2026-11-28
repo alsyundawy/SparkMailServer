@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/auth"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
+	"mail-hostname/backend/internal/auth"
+	"mail-hostname/backend/internal/core"
 )
 
 type ctxKey string

@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/web/store"
 )
 
 type EDiscoveryMatch struct {

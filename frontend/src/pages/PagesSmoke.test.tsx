@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("react-chartjs-2", () => ({
+  Line: () => <div data-testid="mock-line-chart" />,
+  Bar: () => <div data-testid="mock-bar-chart" />,
+}));
 import { fireEvent, render, screen } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import i18n from "../i18n/config";
@@ -16,6 +21,11 @@ import { QueuePage } from "./admin/QueuePage";
 import { BackupsPage } from "./admin/BackupsPage";
 import { DmarcReportsPage } from "./admin/DmarcReportsPage";
 import { MailWorkspacePage } from "./webmail/MailWorkspacePage";
+import { WebmailProvider } from "../webmail/WebmailContext";
+import { AliasesPage } from "./admin/AliasesPage";
+import { CosPackagesPage } from "./admin/CosPackagesPage";
+import { TelemetryStatsPage } from "./admin/TelemetryStatsPage";
+import { MtaConfigPage } from "./admin/mta/MtaConfigPage";
 import { LoginScreen } from "../components/LoginScreen";
 import { ForcePasswordResetModal } from "../components/admin/AccountsOpsPanels";
 
@@ -58,7 +68,9 @@ describe("SparkMailServer Pages & XSS Neutralization", () => {
   it("strips script tags, blocks remote tracking images, and separates private internal notes", () => {
     const { container } = render(
       <I18nextProvider i18n={i18n}>
-        <MailWorkspacePage />
+        <WebmailProvider>
+          <MailWorkspacePage />
+        </WebmailProvider>
       </I18nextProvider>,
     );
     expect(
@@ -187,11 +199,32 @@ describe("SparkMailServer Pages & XSS Neutralization", () => {
     ).toBeTruthy();
     expect(screen.getByText(/6-Hop MTA & Policy Pipeline Trace/i)).toBeTruthy();
     expect(screen.getByText(/Outbound Bounce Suppression List/i)).toBeTruthy();
-    expect(screen.getByText(/Bulk Queue Intervention/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Zimbra-Parity 6-Tab Postfix Mail Queues/i),
+    ).toBeTruthy();
     expect(screen.getByText(/Mailbox-Level Snapshot Recovery/i)).toBeTruthy();
     expect(
       screen.getByText(/SMTP TLS Reporting \(TLSRPT RFC 8460\)/i),
     ).toBeTruthy();
     expect(screen.getByText(/Password Update Required/i)).toBeTruthy();
+  });
+
+  it("renders Wave 2 & 3 Zimbra Parity: Aliases, COS, Telemetry suites, 6-tab Queue & MTA config submenus", () => {
+    render(
+      <I18nextProvider i18n={i18n}>
+        <AliasesPage />
+        <CosPackagesPage />
+        <TelemetryStatsPage />
+        <MtaConfigPage />
+      </I18nextProvider>,
+    );
+    expect(screen.getByText(/Virtual Mail Forwarding/i)).toBeTruthy();
+    expect(screen.getByText(/Class of Service Packages/i)).toBeTruthy();
+    expect(screen.getByText(/MTA Telemetry & Statistics/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Zimbra-Parity 5-Suite Chart\.js Telemetry Dashboard/i),
+    ).toBeTruthy();
+    expect(screen.getByText(/MTA Configuration/i)).toBeTruthy();
+    expect(screen.getByText(/List of Client RBLs:/i)).toBeTruthy();
   });
 });

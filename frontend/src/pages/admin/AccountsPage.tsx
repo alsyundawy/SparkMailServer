@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Eye, Users } from "lucide-react";
-import type { MailboxAccount } from "../../types";
+import { Eye, Pencil, Users, X } from "lucide-react";
+import type { CosProfile, MailboxAccount } from "../../types";
 import { apiFetch, APIError } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
@@ -62,6 +62,9 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
   const [accounts, setAccounts] =
     useState<ReadonlyArray<MailboxAccount>>(SAMPLE_ACCOUNTS);
   const [xrayAccount, setXrayAccount] = useState<MailboxAccount | null>(null);
+  const [editingAccount, setEditingAccount] = useState<MailboxAccount | null>(
+    null,
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const mapAccountsResponse = useCallback(
@@ -170,17 +173,29 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
       ),
     },
     {
-      key: "xray",
+      key: "actions",
       header: t("common.actions"),
       render: (r) => (
-        <button
-          type="button"
-          onClick={() => setXrayAccount(r)}
-          className="inline-flex items-center gap-1 rounded-md border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary"
-        >
-          <Eye className="h-3 w-3" />
-          X-Ray
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setEditingAccount(r)}
+            className="inline-flex items-center gap-1 rounded-md border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary"
+            title="Edit Mailbox"
+          >
+            <Pencil className="h-3 w-3" />
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={() => setXrayAccount(r)}
+            className="inline-flex items-center gap-1 rounded-md border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary"
+            title="Account X-Ray"
+          >
+            <Eye className="h-3 w-3" />
+            X-Ray
+          </button>
+        </div>
       ),
     },
   ];
@@ -219,6 +234,280 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
           setXrayAccount(null);
         }}
       />
+      {editingAccount ? (
+        <EditMailboxModal
+          account={editingAccount}
+          apiEnabled={apiEnabled}
+          onClose={() => setEditingAccount(null)}
+          onSaved={() => {
+            setEditingAccount(null);
+            void reloadAccounts();
+          }}
+        />
+      ) : null}
+    </div>
+  );
+};
+
+interface EditMailboxModalProps {
+  readonly account: MailboxAccount;
+  readonly apiEnabled: boolean;
+  readonly onClose: () => void;
+  readonly onSaved: () => void;
+}
+
+const EditMailboxModal: React.FC<EditMailboxModalProps> = ({
+  account,
+  apiEnabled,
+  onClose,
+  onSaved,
+}) => {
+  const [displayName, setDisplayName] = useState(account.display_name ?? "");
+  const [status, setStatus] = useState<MailboxAccount["status"]>(
+    account.status,
+  );
+  const [quotaMB, setQuotaMB] = useState(account.quota_mb);
+  const [outboundLimit, setOutboundLimit] = useState(
+    account.outbound_limit_hour,
+  );
+  const [rateLimitBurst, setRateLimitBurst] = useState(account.ratelimit_burst);
+  const [litigationHold, setLitigationHold] = useState(account.litigation_hold);
+  const [mustChangePassword, setMustChangePassword] = useState(
+    account.must_change_password,
+  );
+  const [cosList, setCosList] = useState<ReadonlyArray<CosProfile>>([]);
+  const [cosID, setCosID] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!apiEnabled) return;
+    void apiFetch<{ packages?: CosProfile[] }>("/api/v1/admin/cos")
+      .then((res) => {
+        if (Array.isArray(res.packages)) {
+          setCosList(res.packages);
+        }
+      })
+      .catch(() => {});
+  }, [apiEnabled]);
+
+  const submitAccountUpdate = async (
+    body: Record<string, unknown>,
+  ): Promise<void> => {
+    try {
+      await apiFetch(`/api/v1/admin/accounts/${account.id}`, {
+        method: "PUT",
+        body: JSON.stringify(body),
+      });
+      onSaved();
+    } catch (error) {
+      setErr(
+        error instanceof APIError ? error.message : "Failed to update mailbox",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setErr(null);
+    const body = {
+      display_name: (displayName ?? "").trim(),
+      cos_id: cosID,
+      status,
+      quota_override_mb: Number(quotaMB),
+      outbound_limit_hour: Number(outboundLimit),
+      ratelimit_burst: Number(rateLimitBurst),
+      litigation_hold: litigationHold,
+      must_change_password: mustChangePassword,
+    };
+    if (apiEnabled) {
+      submitAccountUpdate(body).catch(() => undefined);
+    } else {
+      onSaved();
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+      <div className="w-full max-w-md rounded-xl border border-border-subtle bg-bg-surface p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="flex justify-between items-center border-b border-border-subtle pb-3">
+          <div>
+            <h3 className="text-sm font-semibold text-text-primary">
+              Edit Mailbox
+            </h3>
+            <p className="text-[11px] font-mono text-text-secondary">
+              {account.email}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-text-secondary hover:text-text-primary"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {err ? (
+          <div className="rounded-lg border border-status-danger/40 bg-status-danger/10 px-3 py-2 text-xs text-status-danger">
+            {err}
+          </div>
+        ) : null}
+
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          <div>
+            <label
+              htmlFor="edit-acc-name"
+              className="block text-xs font-medium text-text-secondary mb-1"
+            >
+              Display Name
+            </label>
+            <input
+              id="edit-acc-name"
+              type="text"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              className="w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs text-text-primary outline-none focus:border-accent-primary"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="edit-acc-cos"
+                className="block text-xs font-medium text-text-secondary mb-1"
+              >
+                Class of Service (COS)
+              </label>
+              <select
+                id="edit-acc-cos"
+                value={cosID}
+                onChange={(e) => setCosID(e.target.value)}
+                className="w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs text-text-primary outline-none focus:border-accent-primary"
+              >
+                <option value="">Default (Inherited)</option>
+                {cosList.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="edit-acc-status"
+                className="block text-xs font-medium text-text-secondary mb-1"
+              >
+                Account Status
+              </label>
+              <select
+                id="edit-acc-status"
+                value={status}
+                onChange={(e) =>
+                  setStatus(e.target.value as MailboxAccount["status"])
+                }
+                className="w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs text-text-primary outline-none focus:border-accent-primary"
+              >
+                <option value="active">Active</option>
+                <option value="locked">Locked</option>
+                <option value="maintenance">Maintenance</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label
+                htmlFor="edit-acc-quota"
+                className="block text-xs font-medium text-text-secondary mb-1"
+              >
+                Quota (MB)
+              </label>
+              <input
+                id="edit-acc-quota"
+                type="number"
+                min="0"
+                value={quotaMB}
+                onChange={(e) => setQuotaMB(Number(e.target.value))}
+                className="w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs text-text-primary font-mono"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="edit-acc-outbound"
+                className="block text-xs font-medium text-text-secondary mb-1"
+              >
+                Limit (msg/hr)
+              </label>
+              <input
+                id="edit-acc-outbound"
+                type="number"
+                min="0"
+                value={outboundLimit}
+                onChange={(e) => setOutboundLimit(Number(e.target.value))}
+                className="w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs text-text-primary font-mono"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="edit-acc-burst"
+                className="block text-xs font-medium text-text-secondary mb-1"
+              >
+                Burst Limit
+              </label>
+              <input
+                id="edit-acc-burst"
+                type="number"
+                min="0"
+                value={rateLimitBurst}
+                onChange={(e) => setRateLimitBurst(Number(e.target.value))}
+                className="w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs text-text-primary font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-1 border-t border-border-subtle">
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-text-secondary">
+              <input
+                type="checkbox"
+                checked={litigationHold}
+                onChange={(e) => setLitigationHold(e.target.checked)}
+                className="rounded border-border-subtle text-accent-primary"
+              />
+              Litigation Hold (Blocks Hard Mailbox Purge)
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-text-secondary">
+              <input
+                type="checkbox"
+                checked={mustChangePassword}
+                onChange={(e) => setMustChangePassword(e.target.checked)}
+                className="rounded border-border-subtle text-accent-primary"
+              />
+              Force Password Reset on Next Login
+            </label>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-border-subtle">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs text-text-secondary hover:text-text-primary"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="rounded-lg bg-accent-primary px-4 py-1.5 text-xs font-medium text-white hover:bg-accent-primary/90 disabled:opacity-50"
+            >
+              {submitting ? "Saving..." : "Save Changes"}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 };

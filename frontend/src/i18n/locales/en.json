@@ -70,7 +70,8 @@
   "nav": {
     "overview": "Admin Bento Overview",
     "domains": "Domains & DNS/ACME Wizard",
-    "accounts": "Mailboxes & Aliases",
+    "accounts": "Mailboxes",
+    "aliases": "Email Aliases",
     "distribution_lists": "Distribution Lists",
     "cos": "Class of Service (COS)",
     "delegated_admins": "Delegated Admins & RBAC",
@@ -78,7 +79,14 @@
     "transport_maps": "Transport & Relay Maps",
     "quarantine": "Quarantine & Anti-Spam",
     "tracking": "Message Tracking Center",
+    "telemetry": "Telemetry & Statistics",
     "queue": "Postfix Mail Queue",
+    "mta_settings": "MTA Configuration",
+    "mta_milter": "Milter Server",
+    "mta_messages": "Messages & Limits",
+    "mta_policy": "Policy Checks",
+    "mta_protocol": "Protocol Checks",
+    "mta_dns": "DNS Checks & RBLs",
     "security_firewall": "CrowdSec & nftables",
     "config_editor": "Validated Config Editor",
     "terminal": "Root PTY Terminal",
@@ -182,7 +190,48 @@
     "offline_queue_badge": "Offline Mode Active ({{count}} queued)",
     "ai_draft_helper": "Local AI Draft Helper (Opt-In)",
     "mobile_folders": "Folders",
-    "mobile_threads": "Inbox"
+    "mobile_threads": "Inbox",
+    "subtitle": "Unified mailbox with 3-pane preview, scheduled Sieve filters, MDN receipts, and offline queue.",
+    "shared_inbox_subtitle": "Collaborative mailbox threads with private internal notes and S/MIME verification.",
+    "sync_now": "Sync",
+    "queue_offline": "Queue Offline",
+    "schedule_send": "Schedule Send",
+    "compose_title": "Compose Message",
+    "from_identity": "From (Sender Identity)",
+    "to_label": "To",
+    "subject_label": "Subject",
+    "body_label": "Message Body",
+    "remote_images_loaded": "Remote images enabled for this message.",
+    "install_app": "Install App",
+    "install_ios": "Install iOS",
+    "install_ios_title": "Install SparkMail Webmail",
+    "install_ios_step1": "1. Tap the Share button in Safari.",
+    "install_ios_step2": "2. Choose 'Add to Home Screen'.",
+    "got_it": "Got it",
+    "folder_unified": "Unified Inbox",
+    "inbox": "Inbox",
+    "starred": "Starred",
+    "snoozed": "Snoozed",
+    "sent": "Sent",
+    "drafts": "Drafts",
+    "spam": "Spam"
+  },
+  "calendar": {
+    "subtitle": "CalDAV multi-calendar schedule, month/week/agenda views, recurring events, and .ics export."
+  },
+  "contacts": {
+    "subtitle": "CardDAV directory, custom contact groups, multi-select bulk assignment, and vCard .vcf import/export."
+  },
+  "tasks": {
+    "subtitle": "Manage actionable task priorities, due dates, and pinned team sticky notes.",
+    "tab_tasks": "Tasks",
+    "tab_notes": "Sticky Notes"
+  },
+  "briefcase": {
+    "subtitle": "WebDAV file vault with CAS storage, category filtering, shareable links, and one-click email attach."
+  },
+  "settings": {
+    "subtitle": "Manage IMAP/CalDAV/CardDAV/ActiveSync protocols, identities, 28 universal templates, scheduled Sieve filters, 2FA, mobile QR autoconfig, and Out-of-Office replies."
   },
   "groupware": {
     "new_event": "New Event",

@@ -19,11 +19,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/auth"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/eas"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/auth"
+	"mail-hostname/backend/internal/config"
+	"mail-hostname/backend/internal/core"
+	"mail-hostname/backend/internal/eas"
+	"mail-hostname/backend/internal/web/store"
 )
 
 func main() {

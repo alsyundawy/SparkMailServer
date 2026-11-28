@@ -9,47 +9,120 @@
 package server
 
 import (
-	"fmt"
+	"context"
+	"errors"
 	"io"
 	"os"
 	"os/exec"
-	"sync"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
 	"github.com/creack/pty"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
 )
 
-var allowedTerminalShells = []string{
-	"/usr/local/bin/bash",
-	"/bin/bash",
-	"/bin/sh",
-}
+const (
+	defaultBashShell  = "/bin/bash"
+	defaultPOSIXShell = "/bin/sh"
+)
 
-func resolveAllowedShell() string {
-	for _, sh := range allowedTerminalShells {
-		if st, err := os.Stat(sh); err == nil && !st.IsDir() {
-			return sh
+func resolveHostLoginShell() string {
+	candidates := []string{
+		"/usr/local/bin/bash",
+		defaultBashShell,
+		"/usr/bin/bash",
+		defaultPOSIXShell,
+	}
+	for _, candidate := range candidates {
+		if st, err := os.Stat(candidate); err == nil && !st.IsDir() {
+			return candidate
 		}
 	}
-	return "/bin/sh"
+	return defaultPOSIXShell
 }
 
-// OpenTerminal spawns an isolated root-level PTY shell stream with allowlisted shell resolution & terminal resize.
+func resolveRootHome() string {
+	if st, err := os.Stat("/root"); err == nil && st.IsDir() {
+		return "/root"
+	}
+	return "/"
+}
+
+func buildRootShellCommand(ctx context.Context, shell string) *exec.Cmd {
+	var selected string
+	switch shell {
+	case "/usr/local/bin/bash", defaultBashShell, "/usr/bin/bash", defaultPOSIXShell:
+		selected = shell
+	default:
+		selected = defaultBashShell
+	}
+	homeDir := resolveRootHome()
+	cmd := exec.CommandContext(ctx, selected, "-l") // #nosec G204 -- allowlisted host login shell for superadmin root PTY
+	cmd.Dir = homeDir
+	cmd.Env = []string{
+		"TERM=xterm-256color",
+		"HOME=" + homeDir,
+		"USER=root",
+		"LOGNAME=root",
+		"SHELL=" + selected,
+		"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+		"LANG=C.UTF-8",
+		"LC_ALL=C.UTF-8",
+	}
+	return cmd
+}
+
+func pumpPTYToGRPC(ptmx *os.File, stream agentv1.SystemAgentService_OpenTerminalServer) error {
+	buf := make([]byte, 4096)
+	for {
+		n, rErr := ptmx.Read(buf)
+		if n > 0 {
+			payload := make([]byte, n)
+			copy(payload, buf[:n])
+			if sErr := stream.Send(&agentv1.OpenTerminalResponse{Data: payload}); sErr != nil {
+				return sErr
+			}
+		}
+		if rErr != nil {
+			if errors.Is(rErr, io.EOF) {
+				return nil
+			}
+			return rErr
+		}
+	}
+}
+
+func pumpGRPCToPTY(ptmx *os.File, stream agentv1.SystemAgentService_OpenTerminalServer) error {
+	for {
+		in, rErr := stream.Recv()
+		if rErr != nil {
+			return rErr
+		}
+		if in.GetResize() && in.GetCols() > 0 && in.GetRows() > 0 {
+			_ = pty.Setsize(ptmx, &pty.Winsize{
+				Cols: uint16(min(in.GetCols(), 65535)), // #nosec G115 -- clamped to uint16 max
+				Rows: uint16(min(in.GetRows(), 65535)), // #nosec G115 -- clamped to uint16 max
+			})
+			continue
+		}
+		if data := in.GetData(); len(data) > 0 {
+			if _, wErr := ptmx.Write(data); wErr != nil {
+				return wErr
+			}
+		}
+	}
+}
+
+// OpenTerminal spawns an unrestricted root login PTY session bridged over gRPC to authenticated superadmin WebSocket operators.
 func (s *AgentServer) OpenTerminal(stream agentv1.SystemAgentService_OpenTerminalServer) error {
 	if _, err := ExtractVerifiedPeerUID(stream.Context()); err != nil {
 		return err
 	}
-	sh := resolveAllowedShell()
-	cmd := exec.CommandContext(stream.Context(), sh, "-l") // #nosec G204 -- strict allowlisted shell binary
-	cmd.Env = []string{
-		"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-		"TERM=xterm-256color",
-		"LANG=C.UTF-8",
-	}
+	ctx, cancel := context.WithCancel(stream.Context())
+	defer cancel()
 
+	cmd := buildRootShellCommand(ctx, resolveHostLoginShell())
 	ptmx, err := pty.Start(cmd)
 	if err != nil {
-		return fmt.Errorf("failed starting PTY shell: %w", err)
+		return err
 	}
 	defer func() {
 		_ = ptmx.Close()
@@ -59,55 +132,23 @@ func (s *AgentServer) OpenTerminal(stream agentv1.SystemAgentService_OpenTermina
 		_ = cmd.Wait()
 	}()
 
-	var wg sync.WaitGroup
-	wg.Add(1)
-	errCh := make(chan error, 2)
+	ptyDone := make(chan error, 1)
+	recvDone := make(chan error, 1)
 
-	go func() {
-		defer wg.Done()
-		buf := make([]byte, 4096)
-		for {
-			n, rErr := ptmx.Read(buf)
-			if n > 0 {
-				if sErr := stream.Send(&agentv1.OpenTerminalResponse{Data: append([]byte(nil), buf[:n]...)}); sErr != nil {
-					errCh <- sErr
-					return
-				}
-			}
-			if rErr != nil {
-				if rErr != io.EOF {
-					errCh <- rErr
-				}
-				return
-			}
-		}
-	}()
+	go func() { ptyDone <- pumpPTYToGRPC(ptmx, stream) }()
+	go func() { recvDone <- pumpGRPCToPTY(ptmx, stream) }()
 
-	for {
-		req, rErr := stream.Recv()
-		if rErr == io.EOF {
-			break
+	select {
+	case <-ctx.Done():
+		return nil
+	case err := <-ptyDone:
+		cancel()
+		return err
+	case err := <-recvDone:
+		cancel()
+		if errors.Is(err, io.EOF) {
+			return nil
 		}
-		if rErr != nil {
-			break
-		}
-		if req.GetResize() && req.GetRows() > 0 && req.GetCols() > 0 {
-			rows := min(req.GetRows(), 500)
-			cols := min(req.GetCols(), 500)
-			_ = pty.Setsize(ptmx, &pty.Winsize{
-				Rows: uint16(rows), // #nosec G115 -- clamped <= 500
-				Cols: uint16(cols), // #nosec G115 -- clamped <= 500
-			})
-			continue
-		}
-		if len(req.GetData()) > 0 {
-			if _, wErr := ptmx.Write(req.GetData()); wErr != nil {
-				break
-			}
-		}
+		return err
 	}
-
-	_ = ptmx.Close()
-	wg.Wait()
-	return nil
 }

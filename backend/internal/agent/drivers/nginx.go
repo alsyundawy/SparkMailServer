@@ -15,8 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/config"
 )
 
 // RenderNginxVhostConfig renders an Nginx + Coraza >= v3.8.1 virtual host with Autodiscover & ActiveSync proxy support.

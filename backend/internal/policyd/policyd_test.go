@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/web/store"
 )
 
 type mockResolver struct {
