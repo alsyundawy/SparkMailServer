@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { I18nextProvider } from "react-i18next";
+import i18n from "../i18n/config";
 import { sanitizeEmailHtml } from "../lib/sanitize";
 import { canAccessFeature } from "../hooks/useFeatureGate";
-import { NAV_ITEMS } from "./Sidebar";
+import { NAV_ITEMS, Sidebar } from "./Sidebar";
 import en from "../i18n/locales/en.json";
 import id from "../i18n/locales/id.json";
 
@@ -58,5 +61,38 @@ describe("SparkMailServer Shared Shell & Security Invariants", () => {
         `Missing id.${item.labelKey}`,
       ).toBe("string");
     }
+  });
+
+  it("hides internal RBAC role string on webmail sidebar and displays mailbox identity", () => {
+    const { rerender } = render(
+      <I18nextProvider i18n={i18n}>
+        <Sidebar
+          currentTab="webmail"
+          onSelectTab={() => undefined}
+          role="global_admin"
+          workspaceMode="webmail"
+          accountEmail="mailadmin@sparkmail.warungkopi.my.id"
+          accountName="Postmaster Admin"
+        />
+      </I18nextProvider>,
+    );
+    expect(screen.queryByText(/global_admin/i)).toBeNull();
+    expect(
+      screen.getByText("mailadmin@sparkmail.warungkopi.my.id"),
+    ).toBeTruthy();
+
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <Sidebar
+          currentTab="overview"
+          onSelectTab={() => undefined}
+          role="global_admin"
+          workspaceMode="admin"
+          accountEmail="mailadmin@sparkmail.warungkopi.my.id"
+          accountName="Postmaster Admin"
+        />
+      </I18nextProvider>,
+    );
+    expect(screen.getByText("global_admin")).toBeTruthy();
   });
 });

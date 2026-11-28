@@ -256,4 +256,30 @@ func TestFullHTTPAPIRBACEndpointsAuditAndWSOrigin(t *testing.T) {
 	if amaPutRec.Code != http.StatusOK {
 		t.Fatalf("expected amavis PUT 200, got %d: %s", amaPutRec.Code, amaPutRec.Body.String())
 	}
+
+	// 7. Standard role="user" accounts can use WebHandler (:443) and are denied on AdminHandler (:19443)
+	_, uEmail, _ := srv.Repo.CreateAccount(ctx, core.AccountInput{
+		OrgID: orgA.ID, DomainID: domA.ID, LocalPart: "alice", DisplayName: "Alice", PasswordHash: hash, Role: core.RoleUser,
+	})
+	admUserLogin := httptest.NewRecorder()
+	srv.AdminHandler().ServeHTTP(admUserLogin, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewBufferString(`{"email":"`+uEmail+`","password":"AdminSecret#2026"}`)))
+	if admUserLogin.Code != http.StatusForbidden {
+		t.Fatalf("expected HTTP 403 blocking role=user login on AdminHandler, got %d: %s", admUserLogin.Code, admUserLogin.Body.String())
+	}
+	webUserLogin := httptest.NewRecorder()
+	srv.WebHandler().ServeHTTP(webUserLogin, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewBufferString(`{"email":"`+uEmail+`","password":"AdminSecret#2026"}`)))
+	if webUserLogin.Code != http.StatusOK {
+		t.Fatalf("expected HTTP 200 role=user login on WebHandler, got %d: %s", webUserLogin.Code, webUserLogin.Body.String())
+	}
+	var userTok struct {
+		Token string `json:"token"`
+	}
+	_ = json.Unmarshal(webUserLogin.Body.Bytes(), &userTok)
+	admUserSessReq := httptest.NewRequest(http.MethodGet, "/api/v1/auth/session", nil)
+	admUserSessReq.Header.Set("Authorization", "Bearer "+userTok.Token)
+	admUserSessRec := httptest.NewRecorder()
+	srv.AdminHandler().ServeHTTP(admUserSessRec, admUserSessReq)
+	if !strings.Contains(admUserSessRec.Body.String(), `"authenticated":false`) {
+		t.Fatalf("expected AdminHandler session check to deny role=user cookie/token, got: %s", admUserSessRec.Body.String())
+	}
 }

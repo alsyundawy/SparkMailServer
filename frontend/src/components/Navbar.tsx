@@ -209,14 +209,25 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
             <Search className="h-4 w-4" aria-hidden="true" />
           </button>
 
-          <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-status-success/30 bg-status-success/10 px-2.5 py-1 text-[11px] font-mono text-status-success whitespace-nowrap">
-            <span className="h-2 w-2 rounded-full bg-status-success" />
-            <span>
-              {apiEnabled ? t("app.health_healthy") : t("app.health_demo")}
-            </span>
-            <span className="text-text-muted">|</span>
-            <span className="text-text-secondary tabular-nums">{cpuText}</span>
-          </div>
+          {workspaceMode === "admin" ? (
+            <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-status-success/30 bg-status-success/10 px-2.5 py-1 text-[11px] font-mono text-status-success whitespace-nowrap">
+              <span className="h-2 w-2 rounded-full bg-status-success" />
+              <span>
+                {apiEnabled ? t("app.health_healthy") : t("app.health_demo")}
+              </span>
+              <span className="text-text-muted">|</span>
+              <span className="text-text-secondary tabular-nums">
+                {cpuText}
+              </span>
+            </div>
+          ) : (
+            account && (
+              <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-border-subtle bg-bg-elevated px-2.5 py-1 text-[11px] font-mono text-text-secondary max-w-56 whitespace-nowrap">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-status-success" />
+                <span className="truncate">{account.email}</span>
+              </div>
+            )
+          )}
 
           <div className="relative" ref={notifRef}>
             <button

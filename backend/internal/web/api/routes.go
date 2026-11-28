@@ -159,9 +159,9 @@ func (s *Server) buildRouter(plane string, staticHandler http.Handler) http.Hand
 		r.Post("/autodiscover/autodiscover.xml", s.handleAutodiscoverXML)
 	}
 
-	r.Post("/api/v1/auth/login", s.handleLogin)
+	r.Post("/api/v1/auth/login", s.handleLoginForPlane(plane))
 	r.Post("/api/v1/auth/logout", s.handleLogout)
-	r.Get("/api/v1/auth/session", s.handleSession)
+	r.Get("/api/v1/auth/session", s.handleSessionForPlane(plane))
 
 	r.Group(func(authed chi.Router) {
 		authed.Use(s.RequireAuth)

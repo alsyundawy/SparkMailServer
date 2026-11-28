@@ -84,75 +84,81 @@ func issueCSRFToken() string {
 	return base64.RawURLEncoding.EncodeToString(buf)
 }
 
-func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
-		TOTPCode string `json:"totp_code"`
-	}
-	if err := decodeJSONBody(w, r, &req, 65536); err != nil {
-		respondError(w, http.StatusBadRequest, "invalid JSON payload")
-		return
-	}
-	acc, err := s.lookupLoginAccount(r.Context(), req.Email)
-	if err != nil || acc.Status != "active" {
-		respondError(w, http.StatusUnauthorized, "invalid credentials")
-		return
-	}
-	ok, err := auth.VerifyPassword(req.Password, acc.Hash)
-	if err != nil || !ok {
-		respondError(w, http.StatusUnauthorized, "invalid credentials")
-		return
-	}
-
-	// Enforce TOTP MFA when registered on account
-	var totpSecret string
-	if tErr := s.DB.QueryRow(r.Context(),
-		`SELECT secret_or_hash FROM auth_devices WHERE account_id = ? AND kind = 'totp' AND revoked_at IS NULL LIMIT 1`,
-		acc.ID,
-	).Scan(&totpSecret); tErr == nil {
-		if !auth.VerifyTOTPCode(totpSecret, req.TOTPCode, time.Now().UTC()) {
-			respondError(w, http.StatusUnauthorized, "TOTP verification code required or invalid")
+func (s *Server) handleLoginForPlane(plane string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Email    string `json:"email"`
+			Password string `json:"password"`
+			TOTPCode string `json:"totp_code"`
+		}
+		if err := decodeJSONBody(w, r, &req, 65536); err != nil {
+			respondError(w, http.StatusBadRequest, "invalid JSON payload")
 			return
 		}
+		acc, err := s.lookupLoginAccount(r.Context(), req.Email)
+		if err != nil || acc.Status != "active" {
+			respondError(w, http.StatusUnauthorized, "invalid credentials")
+			return
+		}
+		ok, err := auth.VerifyPassword(req.Password, acc.Hash)
+		if err != nil || !ok {
+			respondError(w, http.StatusUnauthorized, "invalid credentials")
+			return
+		}
+		if plane == "admin" && acc.Role == core.RoleUser {
+			respondError(w, http.StatusForbidden, "admin console requires an administrator role; use webmail (:443)")
+			return
+		}
+
+		// Enforce TOTP MFA when registered on account
+		var totpSecret string
+		if tErr := s.DB.QueryRow(r.Context(),
+			`SELECT secret_or_hash FROM auth_devices WHERE account_id = ? AND kind = 'totp' AND revoked_at IS NULL LIMIT 1`,
+			acc.ID,
+		).Scan(&totpSecret); tErr == nil {
+			if !auth.VerifyTOTPCode(totpSecret, req.TOTPCode, time.Now().UTC()) {
+				respondError(w, http.StatusUnauthorized, "TOTP verification code required or invalid")
+				return
+			}
+		}
+
+		_ = s.Repo.EnsureDefaultMailboxes(r.Context(), acc.ID)
+
+		tok, sess, err := s.Auth.CreateSession(r.Context(), acc.ID, "", clientIPFromCtx(r.Context()), r.UserAgent(), 12*time.Hour)
+		if err != nil {
+			respondError(w, http.StatusInternalServerError, "session creation failed")
+			return
+		}
+		_, _ = s.Repo.AppendAuditLog(r.Context(), core.AuditEventInput{
+			ActorID: acc.ID, ActorEmail: acc.Email, Action: "auth.login",
+			ResourceType: "session", ResourceID: sess.ID, IPAddress: clientIPFromCtx(r.Context()),
+		})
+
+		http.SetCookie(w, &http.Cookie{
+			Name:     "sms_session",
+			Value:    tok,
+			Path:     "/",
+			HttpOnly: true,
+			Secure:   true,
+			SameSite: http.SameSiteStrictMode,
+			MaxAge:   43200,
+		})
+		csrfToken := issueCSRFToken()
+		respondJSON(w, http.StatusOK, map[string]any{
+			"token":      tok,
+			"csrf_token": csrfToken,
+			"user": map[string]any{
+				"id":           acc.ID,
+				"org_id":       acc.OrgID,
+				"domain_id":    acc.DomainID,
+				"email":        acc.Email,
+				"display_name": acc.DisplayName,
+				"role":         acc.Role,
+				"locale":       acc.Locale,
+				"theme":        acc.Theme,
+			},
+		})
 	}
-
-	_ = s.Repo.EnsureDefaultMailboxes(r.Context(), acc.ID)
-
-	tok, sess, err := s.Auth.CreateSession(r.Context(), acc.ID, "", clientIPFromCtx(r.Context()), r.UserAgent(), 12*time.Hour)
-	if err != nil {
-		respondError(w, http.StatusInternalServerError, "session creation failed")
-		return
-	}
-	_, _ = s.Repo.AppendAuditLog(r.Context(), core.AuditEventInput{
-		ActorID: acc.ID, ActorEmail: acc.Email, Action: "auth.login",
-		ResourceType: "session", ResourceID: sess.ID, IPAddress: clientIPFromCtx(r.Context()),
-	})
-
-	http.SetCookie(w, &http.Cookie{
-		Name:     "sms_session",
-		Value:    tok,
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   true,
-		SameSite: http.SameSiteStrictMode,
-		MaxAge:   43200,
-	})
-	csrfToken := issueCSRFToken()
-	respondJSON(w, http.StatusOK, map[string]any{
-		"token":      tok,
-		"csrf_token": csrfToken,
-		"user": map[string]any{
-			"id":           acc.ID,
-			"org_id":       acc.OrgID,
-			"domain_id":    acc.DomainID,
-			"email":        acc.Email,
-			"display_name": acc.DisplayName,
-			"role":         acc.Role,
-			"locale":       acc.Locale,
-			"theme":        acc.Theme,
-		},
-	})
 }
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
@@ -192,22 +198,31 @@ func (s *Server) buildAccountPayload(r *http.Request, actor *core.ActorIdentity,
 	}
 }
 
-func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) {
-	tok := extractSessionToken(r)
-	if tok == "" {
-		respondJSON(w, http.StatusOK, map[string]any{"authenticated": false})
-		return
+func (s *Server) handleSessionForPlane(plane string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		tok := extractSessionToken(r)
+		if tok == "" {
+			respondJSON(w, http.StatusOK, map[string]any{"authenticated": false})
+			return
+		}
+		sess, actor, err := s.Auth.ValidateSession(r.Context(), tok)
+		if err != nil || actor == nil {
+			respondJSON(w, http.StatusOK, map[string]any{"authenticated": false})
+			return
+		}
+		if plane == "admin" && actor.Role == core.RoleUser {
+			respondJSON(w, http.StatusOK, map[string]any{
+				"authenticated": false,
+				"reason":        "admin_role_required",
+			})
+			return
+		}
+		respondJSON(w, http.StatusOK, map[string]any{
+			"authenticated": true,
+			"csrf_token":    issueCSRFToken(),
+			"user":          s.buildAccountPayload(r, actor, sess),
+		})
 	}
-	sess, actor, err := s.Auth.ValidateSession(r.Context(), tok)
-	if err != nil || actor == nil {
-		respondJSON(w, http.StatusOK, map[string]any{"authenticated": false})
-		return
-	}
-	respondJSON(w, http.StatusOK, map[string]any{
-		"authenticated": true,
-		"csrf_token":    issueCSRFToken(),
-		"user":          s.buildAccountPayload(r, actor, sess),
-	})
 }
 
 func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
