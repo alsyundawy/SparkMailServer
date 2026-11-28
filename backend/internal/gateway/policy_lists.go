@@ -10,11 +10,13 @@ package gateway
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
-	"github.com/google/uuid"
 	"mail-hostname/backend/internal/web/store"
+
+	"github.com/google/uuid"
 )
 
 type ThrottlePolicy struct {
@@ -28,7 +30,7 @@ type ThrottlePolicy struct {
 
 func UpsertThrottlePolicy(ctx context.Context, db *store.Store, domainID string, pol ThrottlePolicy) error {
 	if strings.TrimSpace(pol.ScopeAddr) == "" {
-		return fmt.Errorf("scope_addr is required")
+		return errors.New("scope_addr is required")
 	}
 	if pol.ID == "" {
 		pol.ID = uuid.NewString()
@@ -53,7 +55,7 @@ func UpsertThrottlePolicy(ctx context.Context, db *store.Store, domainID string,
 func UpsertPolicyListEntry(ctx context.Context, db *store.Store, domainID, listKind, pattern, note string) error {
 	kind := strings.ToLower(strings.TrimSpace(listKind))
 	if kind != "whitelist" && kind != "blacklist" {
-		return fmt.Errorf("list_kind must be whitelist or blacklist")
+		return errors.New("list_kind must be whitelist or blacklist")
 	}
 	pat := strings.ToLower(strings.TrimSpace(pattern))
 	if pat == "" || strings.ContainsAny(pat, "\r\n\x00") {

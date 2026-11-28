@@ -10,6 +10,7 @@ package threatintel
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -120,10 +121,10 @@ func NormalizeDomainOrURL(raw string) (string, error) {
 	s := strings.TrimSpace(raw)
 	s = strings.Trim(s, `"'`+"`<>")
 	if s == "" {
-		return "", fmt.Errorf("empty domain input")
+		return "", errors.New("empty domain input")
 	}
 	if strings.ContainsAny(s, "\r\n\x00") {
-		return "", fmt.Errorf("invalid control characters in domain")
+		return "", errors.New("invalid control characters in domain")
 	}
 	if strings.Contains(s, "://") {
 		if u, err := url.Parse(s); err == nil && u.Hostname() != "" {
@@ -145,10 +146,10 @@ func NormalizeDomainOrURL(raw string) (string, error) {
 	s = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(s)), ".")
 	s = strings.TrimPrefix(s, "*.")
 	if s == "" || len(s) > 253 {
-		return "", fmt.Errorf("domain length out of bounds")
+		return "", errors.New("domain length out of bounds")
 	}
 	if s == "localhost" || s == "local" || s == "localhost.localdomain" {
-		return "", fmt.Errorf("localhost excluded from threat feeds")
+		return "", errors.New("localhost excluded from threat feeds")
 	}
 	asciiDom, err := idna.Lookup.ToASCII(s)
 	if err != nil {
@@ -160,7 +161,7 @@ func NormalizeDomainOrURL(raw string) (string, error) {
 	}
 	// Protect root/single-label TLDs from being blocked globally (bind-rpz-astro.sh n >= 2 guard)
 	if strings.Count(asciiDom, ".") < 1 {
-		return "", fmt.Errorf("single-label domain rejected")
+		return "", errors.New("single-label domain rejected")
 	}
 	return asciiDom, nil
 }
@@ -258,7 +259,7 @@ func ParseFeedReader(r io.Reader, format FeedFormat, maxEntries int) ([]string, 
 	for sc.Scan() {
 		raw := sc.Text()
 		if linesChecked < 30 && IsHTMLChallengePayload(raw) {
-			return nil, fmt.Errorf("HTML or Cloudflare challenge payload detected; aborting feed parse")
+			return nil, errors.New("HTML or Cloudflare challenge payload detected; aborting feed parse")
 		}
 		linesChecked++
 		dom, ok := ParseFeedLine(raw, format)

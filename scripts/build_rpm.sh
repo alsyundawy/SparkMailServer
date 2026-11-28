@@ -4,6 +4,27 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${ROOT_DIR}/dist/packages"
 RPM_STAGE="${ROOT_DIR}/dist/rpm-stage"
+VERSION="1.1.2"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --version)
+      VERSION="$2"
+      shift 2
+      ;;
+    --dist)
+      shift 2
+      ;;
+    --output)
+      OUT_DIR="$2"
+      shift 2
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
+export SPARKMAIL_RPM_VERSION="${VERSION}"
 
 rm -rf "${RPM_STAGE}"
 mkdir -p "${OUT_DIR}" "${RPM_STAGE}/BUILD" "${RPM_STAGE}/RPMS" "${RPM_STAGE}/SPECS" "${RPM_STAGE}/SOURCES"

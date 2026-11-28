@@ -854,7 +854,9 @@ function validateRecipientList(
   const invalid = addresses.find((addr) => !isValidEmail(addr));
   return {
     addresses,
-    error: invalid ? `Format email ${label} tidak valid: ${invalid}` : undefined,
+    error: invalid
+      ? `Format email ${label} tidak valid: ${invalid}`
+      : undefined,
   };
 }
 

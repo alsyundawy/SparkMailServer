@@ -11,6 +11,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -29,10 +30,10 @@ func ValidatePostgresDSN(dsn string) error {
 		return fmt.Errorf("invalid postgres URI scheme %q", parsed.Scheme)
 	}
 	if parsed.Hostname() == "" {
-		return fmt.Errorf("postgres DSN missing hostname")
+		return errors.New("postgres DSN missing hostname")
 	}
 	if strings.Trim(parsed.Path, "/") == "" {
-		return fmt.Errorf("postgres DSN missing database name")
+		return errors.New("postgres DSN missing database name")
 	}
 	return nil
 }

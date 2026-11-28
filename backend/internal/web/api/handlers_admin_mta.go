@@ -358,7 +358,7 @@ func (s *Server) handleTelemetryCharts(w http.ResponseWriter, r *http.Request) {
 
 		steps := 12
 		stepDur := duration / time.Duration(steps)
-		for i := 0; i < steps; i++ {
+		for i := range steps {
 			pt := since.Add(time.Duration(i) * stepDur)
 			timeFmt := pt.Format("15:04")
 			if duration > 24*time.Hour {

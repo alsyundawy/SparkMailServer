@@ -11,12 +11,14 @@ package dav
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"mail-hostname/backend/internal/web/store"
+
+	"github.com/google/uuid"
 )
 
 type Service struct {
@@ -52,7 +54,7 @@ type CalendarEvent struct {
 
 func (s *Service) CreateCalendar(ctx context.Context, accountID, name, color, tz string, isResource bool) (*Calendar, error) {
 	if strings.TrimSpace(name) == "" {
-		return nil, fmt.Errorf("calendar name is required")
+		return nil, errors.New("calendar name is required")
 	}
 	if color == "" {
 		color = "#2563EB"
@@ -80,7 +82,7 @@ func (s *Service) CreateCalendar(ctx context.Context, accountID, name, color, tz
 
 func (s *Service) UpsertEvent(ctx context.Context, ev CalendarEvent, expectedETag string) (*CalendarEvent, error) {
 	if !ev.DTEnd.After(ev.DTStart) {
-		return nil, fmt.Errorf("dtend must be strictly after dtstart")
+		return nil, errors.New("dtend must be strictly after dtstart")
 	}
 	if ev.UID == "" {
 		ev.UID = uuid.NewString()

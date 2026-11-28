@@ -18,13 +18,14 @@ import (
 	"strconv"
 	"sync"
 
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	agentv1 "mail-hostname/backend/gen/agent/v1"
 	"mail-hostname/backend/internal/agent/drivers"
 	"mail-hostname/backend/internal/config"
 	"mail-hostname/backend/internal/mail/sieve"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // AgentServer implements SparkMailServer's privileged root SystemAgentService over UNIX SO_PEERCRED.
@@ -492,10 +493,7 @@ func (s *AgentServer) CheckRBLStatusDetailed(ctx context.Context, req *agentv1.C
 			LatencyMs:     r.LatencyMS,
 		})
 	}
-	errCnt := rep.ErrorCount
-	if errCnt < 0 {
-		errCnt = 0
-	}
+	errCnt := max(rep.ErrorCount, 0)
 	return &agentv1.CheckRBLStatusDetailedResponse{
 		Success:    true,
 		ServerIp:   rep.ServerIP,

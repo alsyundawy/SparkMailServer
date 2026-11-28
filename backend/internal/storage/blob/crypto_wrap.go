@@ -13,6 +13,7 @@ import (
 	"crypto/cipher"
 	"crypto/rand"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 )
@@ -44,7 +45,7 @@ func openAESGCM(key32, sealed []byte) ([]byte, error) {
 	}
 	ns := aead.NonceSize()
 	if len(sealed) < ns {
-		return nil, fmt.Errorf("ciphertext truncated")
+		return nil, errors.New("ciphertext truncated")
 	}
 	return aead.Open(nil, sealed[:ns], sealed[ns:], nil)
 }

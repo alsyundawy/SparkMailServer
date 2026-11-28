@@ -16,8 +16,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
 	agentv1 "mail-hostname/backend/gen/agent/v1"
 	"mail-hostname/backend/internal/agent/drivers"
 	"mail-hostname/backend/internal/agent/netfetch"
@@ -26,6 +24,9 @@ import (
 	"mail-hostname/backend/internal/mail"
 	"mail-hostname/backend/internal/policyd"
 	"mail-hostname/backend/internal/threatintel"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 )
 
 func (s *Server) threatService() *gateway.ThreatService {
@@ -398,11 +399,12 @@ func (s *Server) handleGeoACLRules(w http.ResponseWriter, r *http.Request) {
 		}
 
 		var cidrs []string
-		if len(req.CustomCIDRs) > 0 {
+		switch {
+		case len(req.CustomCIDRs) > 0:
 			cidrs, _ = threatintel.ParseCIDRsStrict(strings.Join(req.CustomCIDRs, "\n"))
-		} else if code == "RFC1918" {
+		case code == "RFC1918":
 			cidrs = threatintel.BaselineRFC1918AndLoopback()
-		} else {
+		default:
 			urls, uErr := threatintel.CountryCIDRSourceURLs(code)
 			if uErr != nil {
 				respondError(w, http.StatusBadRequest, uErr.Error())

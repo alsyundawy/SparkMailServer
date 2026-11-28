@@ -11,6 +11,7 @@ package collab
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -29,7 +30,7 @@ type InternalComment struct {
 
 func (s *Service) AddInternalComment(ctx context.Context, sharedInboxID, threadID, authorID, body string, mentions []string) (*InternalComment, error) {
 	if strings.TrimSpace(body) == "" {
-		return nil, fmt.Errorf("comment body cannot be empty")
+		return nil, errors.New("comment body cannot be empty")
 	}
 	mJSON, _ := json.Marshal(mentions)
 	c := &InternalComment{

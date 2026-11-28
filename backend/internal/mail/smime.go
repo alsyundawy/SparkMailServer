@@ -11,6 +11,7 @@ package mail
 import (
 	"crypto/x509"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -30,7 +31,7 @@ type SMIMECertInfo struct {
 func InspectSMIMECertificatePEM(pemBytes []byte, expectedEmail string) (*SMIMECertInfo, error) {
 	blk, _ := pem.Decode(pemBytes)
 	if blk == nil {
-		return nil, fmt.Errorf("invalid PEM block in S/MIME certificate")
+		return nil, errors.New("invalid PEM block in S/MIME certificate")
 	}
 	cert, err := x509.ParseCertificate(blk.Bytes)
 	if err != nil {

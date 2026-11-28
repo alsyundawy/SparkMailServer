@@ -16,6 +16,7 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -124,7 +125,7 @@ func generateRspamadmDKIMPair(ctx context.Context, domainName, dkimSelector, rsa
 	}
 	rsaRecord = extractDKIMRecord(rsaOut)
 	if !strings.Contains(rsaRecord, dkimRecordPrefix) {
-		return "", "", fmt.Errorf("rspamadm did not return a valid RSA DKIM DNS TXT record")
+		return "", "", errors.New("rspamadm did not return a valid RSA DKIM DNS TXT record")
 	}
 
 	edOut, err := execsafe.RunDirect(ctx, 30*time.Second, rspamadm,
@@ -135,7 +136,7 @@ func generateRspamadmDKIMPair(ctx context.Context, domainName, dkimSelector, rsa
 	}
 	edRecord = extractDKIMRecord(edOut)
 	if !strings.Contains(edRecord, dkimRecordPrefix) {
-		return "", "", fmt.Errorf("rspamadm did not return a valid Ed25519 DKIM DNS TXT record")
+		return "", "", errors.New("rspamadm did not return a valid Ed25519 DKIM DNS TXT record")
 	}
 	return rsaRecord, edRecord, nil
 }
@@ -340,7 +341,7 @@ func SyncMailboxWithPaths(ctx context.Context, paths MailMapPaths, cfg MailboxSy
 		return err
 	}
 	if strings.ContainsAny(cfg.PasswordHash, ":\r\n\x00") || (cfg.Active && strings.TrimSpace(cfg.PasswordHash) == "") {
-		return fmt.Errorf("invalid or empty password hash")
+		return errors.New("invalid or empty password hash")
 	}
 
 	dom := strings.ToLower(strings.TrimSpace(cfg.DomainName))

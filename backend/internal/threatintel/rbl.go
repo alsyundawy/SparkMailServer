@@ -10,10 +10,12 @@ package threatintel
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/netip"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -78,7 +80,7 @@ func ValidateDQSKey(key string) error {
 		return nil
 	}
 	if !dqsKeyPattern.MatchString(trimmed) {
-		return fmt.Errorf("invalid spamhaus_dqs_key: expected 8-64 alphanumeric/dash/underscore characters")
+		return errors.New("invalid spamhaus_dqs_key: expected 8-64 alphanumeric/dash/underscore characters")
 	}
 	return nil
 }
@@ -208,9 +210,9 @@ func ReverseIPForRBL(ipStr string) (string, error) {
 	const hexDigits = "0123456789abcdef"
 	var b strings.Builder
 	b.Grow(63)
-	for i := len(v6) - 1; i >= 0; i-- {
-		lo := v6[i] & 0x0f
-		hi := (v6[i] >> 4) & 0x0f
+	for _, v := range slices.Backward(v6) {
+		lo := v & 0x0f
+		hi := (v >> 4) & 0x0f
 		if b.Len() > 0 {
 			b.WriteByte('.')
 		}
@@ -276,7 +278,7 @@ func DetectOutboundPublicIP() (string, error) {
 	if v6Fallback != "" {
 		return v6Fallback, nil
 	}
-	return "", fmt.Errorf("no public global unicast IP detected on host interfaces")
+	return "", errors.New("no public global unicast IP detected on host interfaces")
 }
 
 // RBLZoneResult summarizes a single DNSBL lookup outcome.
@@ -384,7 +386,8 @@ func isNotFoundDNSError(err error) bool {
 	if err == nil {
 		return false
 	}
-	if dnsErr, ok := err.(*net.DNSError); ok && dnsErr.IsNotFound {
+	var dnsErr *net.DNSError
+	if errors.As(err, &dnsErr) && dnsErr.IsNotFound {
 		return true
 	}
 	lower := strings.ToLower(err.Error())

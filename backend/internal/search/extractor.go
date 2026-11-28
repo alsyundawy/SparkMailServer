@@ -56,7 +56,7 @@ func stripHTMLTagsFast(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))
 	inTag := false
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		switch s[i] {
 		case '<':
 			inTag = true

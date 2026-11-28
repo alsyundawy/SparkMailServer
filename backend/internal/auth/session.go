@@ -15,12 +15,14 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"time"
 
-	"github.com/google/uuid"
 	"mail-hostname/backend/internal/core"
 	"mail-hostname/backend/internal/web/store"
+
+	"github.com/google/uuid"
 )
 
 type Session struct {
@@ -90,7 +92,7 @@ func (m *Manager) CreateSession(ctx context.Context, accountID, impersonatorID, 
 // ValidateSession validates opaque token hash, expiration, and non-revoked active account status.
 func (m *Manager) ValidateSession(ctx context.Context, rawToken string) (*Session, *core.ActorIdentity, error) {
 	if rawToken == "" {
-		return nil, nil, fmt.Errorf("missing session token")
+		return nil, nil, errors.New("missing session token")
 	}
 	var sess Session
 	var impID sql.NullString
@@ -102,10 +104,10 @@ func (m *Manager) ValidateSession(ctx context.Context, rawToken string) (*Sessio
 		hashToken(rawToken),
 	).Scan(&sess.ID, &sess.AccountID, &impID, &sess.IPAddress, &sess.UserAgent, &sess.ExpiresAt, &revoked)
 	if err != nil {
-		return nil, nil, fmt.Errorf("invalid session")
+		return nil, nil, errors.New("invalid session")
 	}
 	if revoked.Valid || time.Now().UTC().After(sess.ExpiresAt) {
-		return nil, nil, fmt.Errorf("session expired or revoked")
+		return nil, nil, errors.New("session expired or revoked")
 	}
 	if impID.Valid {
 		sess.ImpersonatorID = impID.String

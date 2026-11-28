@@ -10,6 +10,7 @@ package drivers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -127,7 +128,7 @@ func ReconcilePostscreenMasterCF(masterCF string, enablePostscreen bool) string 
 // SyncPostscreenPolicyWithPaths writes postscreen_access.cidr, updates master.cf & main.cf, validates and reloads Postfix.
 func SyncPostscreenPolicyWithPaths(ctx context.Context, masterCFPath, accessCIDRPath string, req *agentv1.SyncPostscreenPolicyRequest, skipReload bool) error {
 	if req == nil {
-		return fmt.Errorf("sync postscreen request is nil")
+		return errors.New("sync postscreen request is nil")
 	}
 	directives, err := RenderPostscreenMainCFDirectives(req.GetEnabled(), req.GetSpamhausDqsKey(), accessCIDRPath)
 	if err != nil {

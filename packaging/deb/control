@@ -1,5 +1,5 @@
 Package: sparkmailserver
-Version: 1.0.0
+Version: 1.1.2
 Section: mail
 Priority: optional
 Architecture: amd64

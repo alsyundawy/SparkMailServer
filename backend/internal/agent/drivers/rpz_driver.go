@@ -12,6 +12,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -251,7 +252,7 @@ func RenderRPZLocalConf(rpzEnabled bool, zonePath string) string {
 // SyncUnboundRPZWithPaths writes hardened unbound.conf, 00-cookies.conf, 10-rpz.conf, and atomic RPZ zone with rollback on checkconf failure.
 func SyncUnboundRPZWithPaths(ctx context.Context, mainConfPath, rpzConfPath, rpzZonePath string, req *agentv1.SyncUnboundHardenedRPZRequest, skipReload bool) (*agentv1.SyncUnboundHardenedRPZResponse, error) {
 	if req == nil {
-		return nil, fmt.Errorf("sync unbound rpz request is nil")
+		return nil, errors.New("sync unbound rpz request is nil")
 	}
 	// Zero data-loss guard: cannot enable active RPZ with zero valid rules
 	serial := req.GetPreviousSoaSerial()
@@ -259,7 +260,7 @@ func SyncUnboundRPZWithPaths(ctx context.Context, mainConfPath, rpzConfPath, rpz
 	if req.GetRpzEnabled() {
 		zoneText, nextSerial, count := RenderRPZZoneFile(req.GetBlockedDomains(), req.GetPreviousSoaSerial(), time.Now().UTC())
 		if count == 0 {
-			return nil, fmt.Errorf("zero data-loss guard: refusing to enable RPZ with 0 valid blocked domains")
+			return nil, errors.New("zero data-loss guard: refusing to enable RPZ with 0 valid blocked domains")
 		}
 		if err := os.MkdirAll(filepath.Dir(filepath.Clean(rpzZonePath)), 0750); err != nil {
 			return nil, err

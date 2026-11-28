@@ -10,6 +10,7 @@ package mail
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"net/mail"
 	"strings"
@@ -87,7 +88,7 @@ func walkEntityParts(ent *gomessage.Entity, out *ParsedMessage) error {
 	if mr := ent.MultipartReader(); mr != nil {
 		for {
 			part, err := mr.NextPart()
-			if err == io.EOF {
+			if errors.Is(err, io.EOF) {
 				return nil
 			}
 			if err != nil {

@@ -11,6 +11,7 @@ package policyd
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -131,19 +132,19 @@ func (s *PolicySettings) Validate() error {
 		return fmt.Errorf("reject_threshold (%.2f) must be >= defer_threshold (%.2f)", s.RejectThreshold, s.DeferThreshold)
 	}
 	if s.GreylistDelaySec < 0 || s.GreylistDelaySec > 3600 {
-		return fmt.Errorf("greylist_delay_sec out of range [0, 3600]")
+		return errors.New("greylist_delay_sec out of range [0, 3600]")
 	}
 	if s.GreylistMaxAgeDays <= 0 || s.GreylistMaxAgeDays > 365 {
-		return fmt.Errorf("greylist_max_age_days out of range [1, 365]")
+		return errors.New("greylist_max_age_days out of range [1, 365]")
 	}
 	if s.AutoWhitelistHits < 1 || s.AutoWhitelistHits > 50 {
-		return fmt.Errorf("auto_whitelist_hits out of range [1, 50]")
+		return errors.New("auto_whitelist_hits out of range [1, 50]")
 	}
 	if s.IPv4PrefixLen < 8 || s.IPv4PrefixLen > 32 {
-		return fmt.Errorf("ipv4_prefix_len out of range [8, 32]")
+		return errors.New("ipv4_prefix_len out of range [8, 32]")
 	}
 	if s.IPv6PrefixLen < 32 || s.IPv6PrefixLen > 128 {
-		return fmt.Errorf("ipv6_prefix_len out of range [32, 128]")
+		return errors.New("ipv6_prefix_len out of range [32, 128]")
 	}
 	if s.WindowSeconds <= 0 {
 		s.WindowSeconds = 3600
@@ -270,10 +271,10 @@ func SaveAmavisPolicy(ctx context.Context, db *store.Store, pol AmavisPolicy) er
 		pol.ID = "default"
 	}
 	if pol.SpamKillLevel < pol.SpamTag2Level {
-		return fmt.Errorf("spam_kill_level must be >= spam_tag2_level")
+		return errors.New("spam_kill_level must be >= spam_tag2_level")
 	}
 	if pol.MaxLevels < 1 || pol.MaxFiles < 1 {
-		return fmt.Errorf("max_levels and max_files must be >= 1")
+		return errors.New("max_levels and max_files must be >= 1")
 	}
 	if pol.InetSocketPorts == "" {
 		pol.InetSocketPorts = "10024,10027"

@@ -30,7 +30,7 @@ func InspectAttachmentSafety(filename string, payload []byte) (safe bool, reason
 	ext := strings.ToLower(filepath.Ext(strings.TrimSpace(filename)))
 	switch ext {
 	case ".exe", ".scr", ".bat", ".cmd", ".com", ".pif", ".vbs", ".js", ".hta", ".msi":
-		return false, fmt.Sprintf("prohibited extension %s", ext)
+		return false, "prohibited extension " + ext
 	}
 	for _, sig := range dangerousMagicSignatures {
 		if len(payload) >= len(sig.Prefix) && bytes.HasPrefix(payload, sig.Prefix) {

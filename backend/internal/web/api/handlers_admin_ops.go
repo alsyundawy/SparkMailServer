@@ -20,12 +20,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
 	agentv1 "mail-hostname/backend/gen/agent/v1"
 	"mail-hostname/backend/internal/agent/drivers"
 	"mail-hostname/backend/internal/auth"
 	"mail-hostname/backend/internal/core"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 )
 
 func (s *Server) handleUpdateDomainRoutingAndDisclaimer(w http.ResponseWriter, r *http.Request) {
@@ -445,8 +446,8 @@ func (s *Server) handleBulkImportAccountsCSV(w http.ResponseWriter, r *http.Requ
 	var results []rowResult
 	createdCount := 0
 
-	lines := strings.Split(strings.ReplaceAll(req.CSVText, "\r\n", "\n"), "\n")
-	for _, raw := range lines {
+	lines := strings.SplitSeq(strings.ReplaceAll(req.CSVText, "\r\n", "\n"), "\n")
+	for raw := range lines {
 		line := strings.TrimSpace(raw)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue

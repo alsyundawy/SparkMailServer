@@ -10,6 +10,7 @@ package drivers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -98,7 +99,7 @@ func VerifyDovecot24Headers(confContent string) error {
 		}
 	}
 	if !hasCfgVer || !hasStorageVer {
-		return fmt.Errorf("missing mandatory Dovecot 2.4 version headers (dovecot_config_version / dovecot_storage_version)")
+		return errors.New("missing mandatory Dovecot 2.4 version headers (dovecot_config_version / dovecot_storage_version)")
 	}
 	return nil
 }
@@ -120,7 +121,7 @@ func VerifyPostfixNoMiltersRelease(masterCF string) error {
 			}
 		}
 	}
-	return fmt.Errorf("postfix master.cf loopback listener 127.0.0.1:10025 missing receive_override_options=no_milters")
+	return errors.New("postfix master.cf loopback listener 127.0.0.1:10025 missing receive_override_options=no_milters")
 }
 
 // VerifyRspamdLoopbackOnly checks that Rspamd controller/proxy workers bind strictly on loopback (127.0.0.1 / ::1).

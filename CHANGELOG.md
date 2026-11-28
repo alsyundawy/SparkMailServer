@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Added top-right `WebmailProfileMenu` displaying avatar initials, COS tier badge, 2FA status, live Quota bar, Light/Dark & EN/ID controls, Settings link, `:19443` Admin Panel shortcut for eligible roles, and Sign Out.
   - Adapted `SidebarQuickSettings` (`variant="topbar"`) to dropdown mode directly in the Webmail top bar alongside notification alerts, added density toggles and COS-gated tab customization (`Reset` / `Reset Tabs`), added an inline `[ Mailbox | Shared Inbox ]` segmented switcher inside `MailWorkspacePage`, and constrained desktop `MailView` to viewport height (`lg:h-[calc(100dvh-8.25rem)]`).
   - Expanded verified EN/ID translation parity (`check_i18n_parity.py`) from `228` to `243` matched keys across `en.json` and `id.json`.
+  - Synchronized workspace release version metadata (`1.1.2`), packaging (`packaging/deb/control`, `packaging/rpm/sparkmailserver.spec`, `scripts/build_deb.sh`, `scripts/build_rpm.sh`, `scripts/generate_sbom.sh`, `scripts/deploy_vm.sh`), OpenAPI specs (`api/openapi/*-v1.yaml`), Go toolchain (`Go 1.27.4` in `backend/go.mod` and `.github/workflows/*.yml`), `eslint` (`^10.16.0`), `lucide-react` (`^1.83.0`), and `001–005` migration / `Rspamd 4.3.1` documentation.
 
 ### Fixed
 
@@ -35,6 +36,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Upgraded cramped 3-column Admin Domain Routing/Disclaimer and Account IMAP Migration forms to responsive `sm:grid-cols-2` grids (`pr-7` selects, full-width domain bulk filter).
 - **WCAG 2.2 SC 2.5.8 Target Size & Accessibility Audit (`ContactsView.tsx`, `MailFolderSidebar.tsx`, `AliasesPage.tsx`, `CosPackagesPage.tsx`, `DistributionListsPage.tsx`, `QueuePage.tsx`, `TrackingCenterPage.tsx`, `MtaConfigPage.tsx`):**
   - Enlarged interactive controls to meet `>= 24x24px` touch/pointer target minimums and added missing `aria-label` attributes across Admin and Webmail panels.
+- **Linter Strictness, Go `1.27` Modernization & Prettier Compliance (`backend/.golangci.yml`, `QueuePage.tsx`, `PolicydAmavisPanels.tsx`, `frontend/src/webmail/`):**
+  - Enabled `errorlint`, `perfsprint`, `intrange`, `gocritic`, `copyloopvar`, and `unconvert` in `backend/.golangci.yml`, applied Go `1.27` `go fix` idioms (`server.go`, `dns_deliverability.go`, `rbl.go`, `weights.go`, `handlers_admin_mta.go`, `handlers_admin_ops.go`), hardened error propagation in `config_editor.go` and `app_passwords.go`, and fixed `errorlint`/`perfsprint`/`intrange`/`gocritic` across backend drivers and parsers.
+  - Hardened `QueuePage.tsx` (removed `!` assertion, canonical `py-0.5`, `aria-label` + `24x24px` dismiss/close controls, `role="dialog"` / `Escape` close, unmount clipboard timer cleanup, deduplicated POST mutation handler), added `try/catch` error reporting in `PolicydAmavisPanels.tsx` (`handleLearnBayes`), and formatted all Prettier-flagged frontend modules (`WebmailContext.tsx`, `apiAdapter.ts`, `SieveRulesTab.tsx`, `webmailLogic.ts`).
 
 ## [1.1.1] - 2026-11-28
 

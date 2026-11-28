@@ -166,7 +166,7 @@ func extractTarGzFallback(archivePath, cleanDest string, stripComponents int) er
 	entries := 0
 	for {
 		hdr, err := tr.Next()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			return nil
 		}
 		if err != nil {

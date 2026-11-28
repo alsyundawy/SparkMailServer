@@ -12,6 +12,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -30,7 +31,7 @@ const (
 // HashPasswordDovecot produces a Dovecot-compatible `{ARGON2ID}$argon2id$v=19$m=65536,t=3,p=1$...` hash (SMS-301).
 func HashPasswordDovecot(plaintext string) (string, error) {
 	if len(plaintext) < 8 {
-		return "", fmt.Errorf("password must be at least 8 characters")
+		return "", errors.New("password must be at least 8 characters")
 	}
 	salt := make([]byte, 16)
 	if _, err := rand.Read(salt); err != nil {
@@ -48,7 +49,7 @@ func VerifyPassword(plaintext, stored string) (bool, error) {
 	raw := strings.TrimPrefix(strings.TrimSpace(stored), dovecotArgonPrefix)
 	parts := strings.Split(raw, "$")
 	if len(parts) != 6 || parts[1] != "argon2id" {
-		return false, fmt.Errorf("unsupported password hash format")
+		return false, errors.New("unsupported password hash format")
 	}
 	var m, t uint32
 	var p uint8

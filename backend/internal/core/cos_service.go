@@ -12,6 +12,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -85,7 +86,7 @@ type EffectiveMailboxPolicy struct {
 
 func (r *Repo) CreateCOSProfile(ctx context.Context, profile COSProfile) (*COSProfile, error) {
 	if strings.TrimSpace(profile.Name) == "" || strings.TrimSpace(profile.OrgID) == "" {
-		return nil, fmt.Errorf("COS name and org_id are required")
+		return nil, errors.New("COS name and org_id are required")
 	}
 	if profile.ID == "" {
 		profile.ID = uuid.NewString()
@@ -143,7 +144,7 @@ func (r *Repo) CreateCOSProfile(ctx context.Context, profile COSProfile) (*COSPr
 
 func (r *Repo) UpdateCOSProfile(ctx context.Context, profile COSProfile) (*COSProfile, error) {
 	if strings.TrimSpace(profile.ID) == "" {
-		return nil, fmt.Errorf("COS ID is required for update")
+		return nil, errors.New("COS ID is required for update")
 	}
 	if profile.QuotaMB <= 0 {
 		profile.QuotaMB = 5120

@@ -15,6 +15,7 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -53,11 +54,11 @@ type SAMLValidator struct {
 
 func NewSAMLValidator(expectedIssuer string, cert *x509.Certificate) (*SAMLValidator, error) {
 	if cert == nil {
-		return nil, fmt.Errorf("IdP X.509 certificate is required for SAML validation")
+		return nil, errors.New("IdP X.509 certificate is required for SAML validation")
 	}
 	rsaPub, ok := cert.PublicKey.(*rsa.PublicKey)
 	if !ok {
-		return nil, fmt.Errorf("expected RSA IdP public key")
+		return nil, errors.New("expected RSA IdP public key")
 	}
 	return &SAMLValidator{
 		ExpectedIssuer: expectedIssuer,
@@ -69,7 +70,7 @@ func NewSAMLValidator(expectedIssuer string, cert *x509.Certificate) (*SAMLValid
 // ValidateSignedAssertion verifies IdP signature, validity timestamps, and AssertionID uniqueness.
 func (v *SAMLValidator) ValidateSignedAssertion(rawXML []byte, sigBase64 string, now time.Time) (subjectEmail string, err error) {
 	if len(sigBase64) == 0 {
-		return "", fmt.Errorf("security violation: unsigned SAML assertion rejected")
+		return "", errors.New("security violation: unsigned SAML assertion rejected")
 	}
 	sig, err := base64.StdEncoding.DecodeString(strings.TrimSpace(sigBase64))
 	if err != nil {
@@ -86,7 +87,7 @@ func (v *SAMLValidator) ValidateSignedAssertion(rawXML []byte, sigBase64 string,
 	}
 	a := env.Assertion
 	if strings.TrimSpace(a.ID) == "" || strings.TrimSpace(a.Subject.NameID) == "" {
-		return "", fmt.Errorf("missing Assertion ID or Subject NameID")
+		return "", errors.New("missing Assertion ID or Subject NameID")
 	}
 	if v.ExpectedIssuer != "" && a.Issuer != v.ExpectedIssuer {
 		return "", fmt.Errorf("SAML issuer mismatch %q", a.Issuer)
@@ -101,7 +102,7 @@ func (v *SAMLValidator) ValidateSignedAssertion(rawXML []byte, sigBase64 string,
 		return "", fmt.Errorf("invalid NotOnOrAfter timestamp: %w", err)
 	}
 	if now.Add(30*time.Second).Before(nb) || !now.Before(noa.Add(30*time.Second)) {
-		return "", fmt.Errorf("SAML assertion expired or not yet valid")
+		return "", errors.New("SAML assertion expired or not yet valid")
 	}
 
 	v.mu.Lock()

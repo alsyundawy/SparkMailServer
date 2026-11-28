@@ -15,6 +15,7 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -46,7 +47,7 @@ func (m *Manager) RegisterWebAuthnCredential(ctx context.Context, accountID, nam
 		return "", fmt.Errorf("invalid SPKI WebAuthn public key: %w", err)
 	}
 	if _, ok := pubAny.(*ecdsa.PublicKey); !ok {
-		return "", fmt.Errorf("expected ECDSA P-256 WebAuthn key")
+		return "", errors.New("expected ECDSA P-256 WebAuthn key")
 	}
 	id := uuid.NewString()
 	_, err = m.DB.Exec(ctx,
@@ -67,7 +68,7 @@ func (m *Manager) VerifyWebAuthnAssertion(ctx context.Context, accountID, creden
 		return false, err
 	}
 	if parsedClient.Challenge != expectedChallenge || parsedClient.Type != "webauthn.get" {
-		return false, fmt.Errorf("WebAuthn clientData challenge/type mismatch")
+		return false, errors.New("WebAuthn clientData challenge/type mismatch")
 	}
 
 	var spkiB64 string
@@ -76,7 +77,7 @@ func (m *Manager) VerifyWebAuthnAssertion(ctx context.Context, accountID, creden
 		accountID, credentialID,
 	).Scan(&spkiB64)
 	if err != nil {
-		return false, fmt.Errorf("registered WebAuthn credential not found")
+		return false, errors.New("registered WebAuthn credential not found")
 	}
 
 	der, err := base64.StdEncoding.DecodeString(spkiB64)
@@ -89,7 +90,7 @@ func (m *Manager) VerifyWebAuthnAssertion(ctx context.Context, accountID, creden
 	}
 	ecPub, ok := pubAny.(*ecdsa.PublicKey)
 	if !ok {
-		return false, fmt.Errorf("invalid key type")
+		return false, errors.New("invalid key type")
 	}
 	clientHash := sha256.Sum256(clientDataJSON)
 	signedPayload := append(append([]byte(nil), authData...), clientHash[:]...)

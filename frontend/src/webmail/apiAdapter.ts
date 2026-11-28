@@ -378,7 +378,9 @@ export function setupTotpViaApi(): Promise<{
 export async function fetchClientConfigViaApi(): Promise<MailClientConfigResponse | null> {
   if (!isLiveBackendExpected()) return null;
   try {
-    return await apiFetch<MailClientConfigResponse>("/api/v1/mail/client-config");
+    return await apiFetch<MailClientConfigResponse>(
+      "/api/v1/mail/client-config",
+    );
   } catch {
     return null;
   }

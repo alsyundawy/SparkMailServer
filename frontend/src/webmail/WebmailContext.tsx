@@ -243,8 +243,10 @@ function mergeClientConfigIntoPersistedState(
     hiddenSidebarTabs: cfg.preferences?.hidden_sidebar_tabs ?? [],
     userProfile: {
       ...prev.userProfile,
-      quotaUsedMb: pol?.used_mb ?? cfg.account?.used_mb ?? prev.userProfile.quotaUsedMb,
-      quotaTotalMb: pol?.quota_mb ?? cfg.account?.quota_mb ?? prev.userProfile.quotaTotalMb,
+      quotaUsedMb:
+        pol?.used_mb ?? cfg.account?.used_mb ?? prev.userProfile.quotaUsedMb,
+      quotaTotalMb:
+        pol?.quota_mb ?? cfg.account?.quota_mb ?? prev.userProfile.quotaTotalMb,
     },
     identities: mappedIdentities,
     sieveRules: mapRemoteSieveRules(cfg, prev.sieveRules),
@@ -286,8 +288,7 @@ function mergeClientConfigIntoPersistedState(
       signatureText: defaultSig ?? prev.syncSettings.signatureText,
       theme: acctTheme,
       outOfOfficeEnabled: ooo?.enabled ?? prev.syncSettings.outOfOfficeEnabled,
-      outOfOfficeSubject:
-        ooo?.subject || prev.syncSettings.outOfOfficeSubject,
+      outOfOfficeSubject: ooo?.subject || prev.syncSettings.outOfOfficeSubject,
       outOfOfficeMessage:
         ooo?.body_text || prev.syncSettings.outOfOfficeMessage,
       protocols: {
@@ -303,8 +304,8 @@ function mergeClientConfigIntoPersistedState(
         contacts: pol?.contacts_enabled ?? prev.syncSettings.modules.contacts,
         tasksBriefcase: Boolean(
           (pol?.tasks_enabled ?? true) ||
-            (pol?.briefcase_enabled ?? true) ||
-            (pol?.notes_enabled ?? true),
+          (pol?.briefcase_enabled ?? true) ||
+          (pol?.notes_enabled ?? true),
         ),
       },
     },
@@ -1475,7 +1476,11 @@ export function WebmailProvider({
         },
       }).catch(() => undefined);
     },
-    [workspacePrefs.density, workspacePrefs.layoutMode, workspacePrefs.threadMode],
+    [
+      workspacePrefs.density,
+      workspacePrefs.layoutMode,
+      workspacePrefs.threadMode,
+    ],
   );
 
   const toggleSidebarTab = useCallback(
@@ -1519,7 +1524,8 @@ export function WebmailProvider({
             patch?.theme === "light" || patch?.theme === "dark"
               ? patch.theme
               : prev.syncSettings.theme,
-          signatureText: patch?.signatureHtml ?? prev.syncSettings.signatureText,
+          signatureText:
+            patch?.signatureHtml ?? prev.syncSettings.signatureText,
         },
       }));
       await saveClientConfigViaApi({

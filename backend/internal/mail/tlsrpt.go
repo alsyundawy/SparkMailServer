@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -64,7 +65,7 @@ type rawTLSRPTReport struct {
 // ParseTLSRPTReport safely parses RFC 8460 JSON or .json.gz payloads with bounded decompression (CWE-409).
 func ParseTLSRPTReport(raw []byte) ([]TLSRPTAggregateSummary, error) {
 	if len(raw) == 0 {
-		return nil, fmt.Errorf("empty TLSRPT payload")
+		return nil, errors.New("empty TLSRPT payload")
 	}
 	jsonBytes := raw
 	if len(raw) >= 2 && raw[0] == 0x1f && raw[1] == 0x8b {
@@ -78,11 +79,11 @@ func ParseTLSRPTReport(raw []byte) ([]TLSRPTAggregateSummary, error) {
 			return nil, fmt.Errorf("failed decompressing TLSRPT gzip payload: %w", rErr)
 		}
 		if len(limited) > maxTLSRPTPayloadBytes {
-			return nil, fmt.Errorf("TLSRPT decompressed payload exceeds 8 MiB limit")
+			return nil, errors.New("TLSRPT decompressed payload exceeds 8 MiB limit")
 		}
 		jsonBytes = limited
 	} else if len(raw) > maxTLSRPTPayloadBytes {
-		return nil, fmt.Errorf("TLSRPT JSON payload exceeds 8 MiB limit")
+		return nil, errors.New("TLSRPT JSON payload exceeds 8 MiB limit")
 	}
 
 	var doc rawTLSRPTReport
@@ -90,7 +91,7 @@ func ParseTLSRPTReport(raw []byte) ([]TLSRPTAggregateSummary, error) {
 		return nil, fmt.Errorf("invalid RFC 8460 TLSRPT JSON: %w", err)
 	}
 	if len(doc.Policies) == 0 {
-		return nil, fmt.Errorf("TLSRPT report contains no policy entries")
+		return nil, errors.New("TLSRPT report contains no policy entries")
 	}
 
 	reportDate := strings.TrimSpace(doc.DateRange.StartDatetime)

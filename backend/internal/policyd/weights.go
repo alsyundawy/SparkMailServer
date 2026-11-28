@@ -12,6 +12,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -131,10 +132,10 @@ func ReverseIPForDNSBL(ipStr string) string {
 	}
 	v6 := ip.To16()
 	var parts [32]string
-	for i := 0; i < 16; i++ {
+	for i := range 16 {
 		b := v6[15-i]
-		parts[i*2] = fmt.Sprintf("%x", b&0x0f)
-		parts[i*2+1] = fmt.Sprintf("%x", (b>>4)&0x0f)
+		parts[i*2] = strconv.FormatUint(uint64(b&0x0f), 16)
+		parts[i*2+1] = strconv.FormatUint(uint64((b>>4)&0x0f), 16)
 	}
 	return strings.Join(parts[:], ".")
 }

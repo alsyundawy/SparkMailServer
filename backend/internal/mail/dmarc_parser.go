@@ -11,6 +11,7 @@ package mail
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -65,14 +66,14 @@ func ParseDMARCAggregateXML(rawXML []byte) (*DMARCSummary, error) {
 	var fb DMARCFeedback
 	for {
 		tok, err := dec.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
 			return nil, fmt.Errorf("invalid DMARC XML: %w", err)
 		}
 		if _, isDirective := tok.(xml.Directive); isDirective {
-			return nil, fmt.Errorf("security violation: XML DOCTYPE/entity directives prohibited in DMARC report (CWE-611)")
+			return nil, errors.New("security violation: XML DOCTYPE/entity directives prohibited in DMARC report (CWE-611)")
 		}
 	}
 

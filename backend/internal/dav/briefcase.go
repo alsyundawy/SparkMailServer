@@ -15,6 +15,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -22,9 +23,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"mail-hostname/backend/internal/agent/netfetch"
 	"mail-hostname/backend/internal/storage/blob"
+
+	"github.com/google/uuid"
 )
 
 type BriefcaseFile struct {
@@ -63,7 +65,7 @@ func (s *Service) PutBriefcaseFile(ctx context.Context, cas *blob.ContentAddress
 	if err == nil {
 		fileID = existingID
 		nextVer = curVer + 1
-	} else if err != sql.ErrNoRows {
+	} else if !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
 
@@ -128,13 +130,13 @@ func (s *Service) ConsumeShareLink(ctx context.Context, rawToken string) (fileID
 		hashShareToken(rawToken),
 	).Scan(&linkID, &fID, &maxDL, &dlCount, &exp, &digest, &fname)
 	if err != nil {
-		return "", "", "", fmt.Errorf("share link not found")
+		return "", "", "", errors.New("share link not found")
 	}
 	if exp.Valid && time.Now().UTC().After(exp.Time) {
-		return "", "", "", fmt.Errorf("share link expired")
+		return "", "", "", errors.New("share link expired")
 	}
 	if maxDL > 0 && dlCount >= maxDL {
-		return "", "", "", fmt.Errorf("share link download limit reached")
+		return "", "", "", errors.New("share link download limit reached")
 	}
 	if _, uErr := s.DB.Exec(ctx, `UPDATE briefcase_share_links SET download_count = download_count + 1 WHERE id = ?`, linkID); uErr != nil {
 		return "", "", "", uErr

@@ -11,13 +11,15 @@ package core
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/mail"
 	"strings"
 
-	"github.com/google/uuid"
 	agentv1 "mail-hostname/backend/gen/agent/v1"
 	"mail-hostname/backend/internal/agent/drivers"
+
+	"github.com/google/uuid"
 )
 
 var _ = agentv1.SyncMailAliasRequest{}
@@ -61,7 +63,7 @@ func validateAliasDestinations(srcEmail string, destinations []string) ([]string
 		cleanDests = append(cleanDests, destEmail)
 	}
 	if len(cleanDests) == 0 {
-		return nil, fmt.Errorf("alias requires at least one destination")
+		return nil, errors.New("alias requires at least one destination")
 	}
 	return cleanDests, nil
 }

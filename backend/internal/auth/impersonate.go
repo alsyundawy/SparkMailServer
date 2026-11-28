@@ -10,6 +10,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -28,7 +29,7 @@ func (m *Manager) ImpersonateAccount(ctx context.Context, admin core.ActorIdenti
 	}
 
 	if targetRole == core.RoleGlobalAdmin && !admin.IsGlobalAdmin() {
-		return "", nil, fmt.Errorf("security violation: cannot impersonate global_admin")
+		return "", nil, errors.New("security violation: cannot impersonate global_admin")
 	}
 	if !admin.CanWriteDomain(targetOrg, targetDomain) {
 		return "", nil, fmt.Errorf("forbidden: admin %s lacks delegation over target domain", admin.Email)

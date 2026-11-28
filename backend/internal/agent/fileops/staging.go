@@ -1,6 +1,7 @@
 package fileops
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -38,7 +39,7 @@ func EnsureStagingRoot(baseDir string) error {
 	}
 	clean := filepath.Clean(baseDir)
 	if clean == "/tmp" || strings.HasPrefix(clean, "/tmp/") {
-		return fmt.Errorf("security violation: /tmp forbidden for staging")
+		return errors.New("security violation: /tmp forbidden for staging")
 	}
 	return os.MkdirAll(clean, 0750)
 }

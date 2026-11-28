@@ -10,6 +10,7 @@ package drivers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -23,7 +24,7 @@ import (
 // SyncRspamdDomainPolicy writes per-domain score thresholds, greylisting, and ARC signing rules cleanly.
 func SyncRspamdDomainPolicy(ctx context.Context, profile config.DistroProfile, req *agentv1.SyncMailDomainPolicyRequest, skipReload bool) error {
 	if req == nil {
-		return fmt.Errorf("sync mail domain policy request is nil")
+		return errors.New("sync mail domain policy request is nil")
 	}
 	if err := ValidateDomain(req.GetDomainName()); err != nil {
 		return err
