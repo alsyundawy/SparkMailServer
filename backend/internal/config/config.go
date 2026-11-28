@@ -16,8 +16,8 @@ import (
 )
 
 const (
-	DefaultListenAdminAddr = "0.0.0.0:19443"
-	DefaultListenWebAddr   = "0.0.0.0:2083"
+	DefaultListenAdminAddr = "127.0.0.1:19440"
+	DefaultListenWebAddr   = "127.0.0.1:12080"
 	DefaultSocketPath      = "/run/sparkmail/agent.sock"
 	DefaultStagingDir      = "/var/sparkmail/tmp"
 	DefaultBackupDir       = "/var/sparkmail/backups"

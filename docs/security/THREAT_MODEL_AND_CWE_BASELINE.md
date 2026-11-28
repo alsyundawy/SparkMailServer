@@ -7,11 +7,11 @@
 
 | Boundary ID | Crossing Point                                                                             | Untrusted Input Entering                                                                    | Primary Assets Protected                                                    |
 | :---------- | :----------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------- |
-| **`TB-01`** | Internet -> Edge Proxy / Mail Ports (`25,53,80,443,465,587,993,995,2083,4190,19443`)       | External SMTP, HTTP/S, IMAP/POP3, ManageSieve, WebSocket, JMAP/DAV traffic                  | Mail relay reputation, TLS private keys, WAF integrity, auth endpoints      |
-| **`TB-02`** | Browser / Mobile Client -> `sparkmail-web` (`:2083`, `:19443`)                             | Cookies, CSRF headers, JSON/JMAP/XML/WebDAV payloads, `X-Forwarded-*` headers, file uploads | Session tokens, tenant/domain isolation, SQL data, HTML DOM                 |
+| **`TB-01`** | Internet -> Edge Proxy / Mail Ports (`25,80,443,465,587,993,995,4190,19443`)               | External SMTP, HTTP/S, IMAP/POP3, ManageSieve, WebSocket, JMAP/DAV traffic                  | Mail relay reputation, TLS private keys, WAF integrity, auth endpoints      |
+| **`TB-02`** | Browser / Mobile Client -> `sparkmail-web` (`127.0.0.1:12080/:80/:443` & `:19443`)         | Cookies, CSRF headers, JSON/JMAP/XML/WebDAV payloads, `X-Forwarded-*` headers, file uploads | Session tokens, tenant/domain isolation, SQL data, HTML DOM                 |
 | **`TB-03`** | `sparkmail-web` (unprivileged) -> `sparkmail-agent` (root) via `/run/sparkmail/agent.sock` | gRPC requests, file paths, domains, config editor text, queue IDs, DB credentials           | Root Linux host, `/etc/*`, `/var/vmail/*`, DKIM private keys, systemd units |
 | **`TB-04`** | Inbound Email / Attachments -> MIME Parser, ClamAV, Rspamd, Reading Pane                   | Untrusted MIME headers, HTML/SVG bodies, nested ZIP/TAR archives, Sieve vacation inputs     | Client browser (XSS), worker RAM/disk, Bayes training DB, outbound SMTP     |
-| **`TB-05`** | Control Plane -> External Services (PowerDNS, LDAP/AD, OIDC/SAML, Remote iCal, Webhooks)   | Admin-configured URLs, `.ics` feeds, XML assertions, LDAP DNs/filters                       | Internal cloud metadata (`169.254.169.254`), loopback services, IdP trust   |
+| **`TB-05`** | Control Plane -> External Services (DNS Webhooks, LDAP/AD, OIDC/SAML, Remote iCal)         | Admin-configured URLs, `.ics` feeds, XML assertions, LDAP DNs/filters                       | Internal cloud metadata (`169.254.169.254`), loopback services, IdP trust   |
 | **`TB-06`** | Shared Inbox Collaboration -> Outbound SMTP Builder                                        | Internal team `@mentions`, private comments, canned templates, shared drafts                | Customer confidentiality (zero private comment leakage)                     |
 
 ## 2. STRIDE Threat Analysis Matrix
@@ -29,11 +29,11 @@
 
 | Component                  | Minimum Enforced Version    | Mitigated Advisories / Rationale                                                                                 |
 | :------------------------- | :-------------------------- | :--------------------------------------------------------------------------------------------------------------- |
-| **PowerDNS Authoritative** | `>= 5.1.7`                  | Remediates `2026-11` (`CVE-2026-52682`), `2026-13` (`CVE-2026-73206`), `2026-14` (`CVE-2026-123756..123764`)     |
+| **Unbound DNSCache**       | `>= 1.26.2`                 | Validating DNSSEC & DANE loopback resolver (`sparkmail-dnscache` on `127.0.0.1:53`)                              |
 | **Coraza WAF + OWASP CRS** | `>= v3.8.1` (`CRS >= 4.30`) | Remediates `CVE-2026-107825` path normalization bypass (`<= v3.8.0`) & `CVE-2025-29914`                          |
 | **Dovecot**                | `2.4.5`                     | Mitigates `CVE-2026-24031`, `CVE-2026-27860`, `CVE-2026-73208`, `CVE-2026-33604` + enforces uniform `2.4` config |
 | **Postfix**                | `3.11.8`                    | Mitigates `CVE-2023-51764` & `CVE-2026-43964` SMTP bare-LF smuggling                                             |
-| **Rspamd**                 | `4.3.0`                     | `/checkv3` protocol, dual `RSA-2048 + Ed25519` DKIM, `ARC`, active RBLs (SORBS disabled)                         |
+| **Rspamd**                 | `4.3.1`                     | `/checkv3` protocol, dual `RSA-2048 + Ed25519` DKIM, `ARC`, active RBLs (SORBS disabled)                         |
 | **ClamAV**                 | `1.4.7 LTS / 1.5.5`         | Bounded archive scanning with EICAR/PE/ELF detection                                                             |
 | **Restic**                 | `>= 0.20.0`                 | Mitigates `Sec #22180/#22178`; cache forced to `/var/sparkmail/tmp/restic-cache`                                 |
 

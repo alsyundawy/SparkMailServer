@@ -10,6 +10,7 @@ interface CommandPaletteProps {
   onClose: () => void;
   onSelectTab: (tab: string, mode: "admin" | "webmail") => void;
   role: UserRole;
+  workspacePlane?: "admin" | "webmail" | null;
 }
 
 const COMMAND_PLACEHOLDER_KEY = "app.command_placeholder";
@@ -19,6 +20,7 @@ export const CommandPalette: React.FC<Readonly<CommandPaletteProps>> = ({
   onClose,
   onSelectTab,
   role,
+  workspacePlane = null,
 }) => {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
@@ -47,6 +49,7 @@ export const CommandPalette: React.FC<Readonly<CommandPaletteProps>> = ({
   const normalized = query.trim().toLowerCase();
   const filtered = NAV_ITEMS.filter(
     (item) =>
+      (!workspacePlane || item.mode === workspacePlane) &&
       canAccessFeature(role, item.feature) &&
       t(item.labelKey).toLowerCase().includes(normalized),
   );

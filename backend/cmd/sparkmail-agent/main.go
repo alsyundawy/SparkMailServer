@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"os/user"
 	"strconv"
 	"strings"
 	"syscall"
@@ -26,7 +27,16 @@ import (
 
 func parseAllowedUIDs(raw string) []int {
 	if strings.TrimSpace(raw) == "" {
-		return []int{0, os.Getuid()}
+		uids := []int{0}
+		if cur := os.Getuid(); cur != 0 {
+			uids = append(uids, cur)
+		}
+		if u, err := user.Lookup("sparkmail"); err == nil {
+			if uid, pErr := strconv.Atoi(u.Uid); pErr == nil && uid > 0 && uid != os.Getuid() {
+				uids = append(uids, uid)
+			}
+		}
+		return uids
 	}
 	var out []int
 	for tok := range strings.SplitSeq(raw, ",") {

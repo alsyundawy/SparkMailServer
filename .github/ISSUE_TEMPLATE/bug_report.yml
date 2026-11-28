@@ -32,8 +32,9 @@ body:
         - CalDAV / CardDAV / Briefcase WebDAV
         - PMG Gateway Rules / Quarantine / Tracking Center
         - Shared Inbox Collaboration
-        - Admin Console UI (:2087)
-        - Webmail SPA UI (:2083)
+        - Admin Console UI (:19443)
+        - Webmail SPA UI (:80/:443)
+        - Unbound DNSCache (sparkmail-dnscache)
         - Installer / CLI / Packaging (.deb / .rpm / SELinux)
     validations:
       required: true

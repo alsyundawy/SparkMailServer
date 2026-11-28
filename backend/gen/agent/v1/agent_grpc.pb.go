@@ -95,7 +95,7 @@ type SystemAgentServiceClient interface {
 	ManageRspamdQuarantine(ctx context.Context, in *ManageRspamdQuarantineRequest, opts ...grpc.CallOption) (*ManageRspamdQuarantineResponse, error)
 	ManagePostfixQueue(ctx context.Context, in *ManagePostfixQueueRequest, opts ...grpc.CallOption) (*ManagePostfixQueueResponse, error)
 	CheckRBLStatus(ctx context.Context, in *CheckRBLStatusRequest, opts ...grpc.CallOption) (*CheckRBLStatusResponse, error)
-	// PowerDNS >= 5.1.7 REST API Bridge & DNSSEC
+	// Unbound >= 1.26.2 DNS Cache (sparkmail-dnscache) & Cluster Webhook Sync
 	SyncDNSZone(ctx context.Context, in *SyncDNSZoneRequest, opts ...grpc.CallOption) (*OperationResponse, error)
 	RegisterDNSClusterNode(ctx context.Context, in *RegisterDNSClusterNodeRequest, opts ...grpc.CallOption) (*OperationResponse, error)
 	SyncDNSZoneToCluster(ctx context.Context, in *SyncDNSZoneToClusterRequest, opts ...grpc.CallOption) (*OperationResponse, error)
@@ -581,7 +581,7 @@ type SystemAgentServiceServer interface {
 	ManageRspamdQuarantine(context.Context, *ManageRspamdQuarantineRequest) (*ManageRspamdQuarantineResponse, error)
 	ManagePostfixQueue(context.Context, *ManagePostfixQueueRequest) (*ManagePostfixQueueResponse, error)
 	CheckRBLStatus(context.Context, *CheckRBLStatusRequest) (*CheckRBLStatusResponse, error)
-	// PowerDNS >= 5.1.7 REST API Bridge & DNSSEC
+	// Unbound >= 1.26.2 DNS Cache (sparkmail-dnscache) & Cluster Webhook Sync
 	SyncDNSZone(context.Context, *SyncDNSZoneRequest) (*OperationResponse, error)
 	RegisterDNSClusterNode(context.Context, *RegisterDNSClusterNodeRequest) (*OperationResponse, error)
 	SyncDNSZoneToCluster(context.Context, *SyncDNSZoneToClusterRequest) (*OperationResponse, error)

@@ -29,5 +29,5 @@ The privileged agent executes `restic check --read-data-subset=5%` and restores 
 1. Install OS packages and daemons via `sudo ./installer/install.sh`.
 2. Restore `/etc/sparkmail/master.key`, `/var/sparkmail/blobs`, `/var/vmail`, and mail configs from Restic snapshot.
 3. Restore database snapshot (PostgreSQL 17/18 via `psql` or SQLite WAL database) and run `sparkmail-cli migrate`.
-4. Verify SHA-256 audit log continuity (`sparkmail-cli audit`) and security posture (`curl -sf http://127.0.0.1:19443/api/v1/security/posture`).
-5. Restart services (`systemctl restart sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas-bridge postfix dovecot rspamd`).
+4. Verify SHA-256 audit log continuity (`sparkmail-cli audit`) and security posture (`curl -sf https://127.0.0.1:19443/api/v1/security/posture`).
+5. Restart services (`sparkmail-ctl restart` across `sparkmail-dnscache`, `sparkmail-cache`, `sparkmail-mta`, `sparkmail-store`, `sparkmail-antispam`, `sparkmail-antivirus`, `sparkmail-agent`, `sparkmail-web`, `sparkmail-worker`, `sparkmail-eas`, `sparkmail-proxy`).

@@ -12,6 +12,7 @@ cp "${ROOT_DIR}/packaging/rpm/sparkmailserver.spec" "${RPM_STAGE}/SPECS/"
 for bin in sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas-bridge sparkmail-cli; do
   (cd "${ROOT_DIR}/backend" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o "${RPM_STAGE}/SOURCES/${bin}" "./cmd/${bin}")
 done
+install -m 0755 "${ROOT_DIR}/scripts/sparkmail-ctl" "${RPM_STAGE}/SOURCES/sparkmail-ctl"
 cp -r "${ROOT_DIR}/frontend/dist" "${RPM_STAGE}/SOURCES/dist"
 cp "${ROOT_DIR}"/packaging/systemd/*.service "${RPM_STAGE}/SOURCES/"
 

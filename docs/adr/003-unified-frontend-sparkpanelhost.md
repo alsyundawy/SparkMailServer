@@ -14,7 +14,7 @@ Accepted
 
 ## Decision
 
-Standardize both the **Admin Console (`:19443`)** and **Webmail / Groupware / Shared Inbox SPA (`:2083`)** on **React `19` + TypeScript + Vite `8` + Tailwind CSS `v4` + `i18next`**, adopting Bento DataTable ergonomics, `@tanstack/react-virtual` (60fps `100k+` thread virtualization), and `DOMPurify` + sandboxed reading frames (`script-src 'self'`, default remote-image blocking).
+Standardize both the **Admin Console (`:19443`)** and **Webmail / Groupware / Shared Inbox SPA (`:80/:443`)** (strictly isolated via `AdminHandler`/`WebHandler` and `<meta name="sparkmail-workspace" />`) on **React `19` + TypeScript + Vite `8` + Tailwind CSS `v4` + `i18next`**, adopting Bento DataTable ergonomics, `@tanstack/react-virtual` (60fps `100k+` thread virtualization), and `DOMPurify` + sandboxed reading frames (`script-src 'self'`, default remote-image blocking).
 
 Every user-facing string across Admin, Webmail, Shared Inbox, Calendar/Contacts/Briefcase, Digests, and CLI wizards MUST be localized in both **English (`en`)** and **Indonesian (`id`)** with 100% CI-enforced JSON key parity.
 

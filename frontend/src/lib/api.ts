@@ -47,6 +47,19 @@ export function hasAuthSession(): boolean {
   return inMemoryAuthToken.length > 0;
 }
 
+export function getWorkspacePlane(): "webmail" | "admin" | null {
+  if (typeof document === "undefined") {
+    return null;
+  }
+  const plane = document
+    .querySelector('meta[name="sparkmail-workspace"]')
+    ?.getAttribute("content");
+  if (plane === "webmail" || plane === "admin") {
+    return plane;
+  }
+  return null;
+}
+
 export function isLiveBackendExpected(): boolean {
   if (typeof window === "undefined" || typeof document === "undefined") {
     return false;
@@ -57,7 +70,7 @@ export function isLiveBackendExpected(): boolean {
   if (meta === "1") {
     return true;
   }
-  // Vite local dev server (:3000) proxies /api and /healthz to the Go backend (:19443).
+  // Vite local dev server (:3000) proxies /api to the Go Admin listener (:19440) and /jmap|/dav|/ws to Webmail (:12080).
   return window.location.port === "3000";
 }
 

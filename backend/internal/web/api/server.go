@@ -26,21 +26,23 @@ import (
 )
 
 type Server struct {
-	Config        config.ControlPlaneConfig
-	DB            *store.Store
-	Repo          *core.Repo
-	Auth          *auth.Manager
-	Agent         *agentclient.Client
-	ProxyResolver *auth.TrustedProxyResolver
-	JMAP          *jmap.Server
-	DAV           *dav.Service
-	Collab        *collab.Service
-	Search        *search.Service
-	CAS           *blob.ContentAddressedStore
-	EAS           *eas.Bridge
-	SSEHub        *jmap.EventHub
-	RateLimiter   *ipRateLimiter
-	StaticHandler http.Handler
+	Config             config.ControlPlaneConfig
+	DB                 *store.Store
+	Repo               *core.Repo
+	Auth               *auth.Manager
+	Agent              *agentclient.Client
+	ProxyResolver      *auth.TrustedProxyResolver
+	JMAP               *jmap.Server
+	DAV                *dav.Service
+	Collab             *collab.Service
+	Search             *search.Service
+	CAS                *blob.ContentAddressedStore
+	EAS                *eas.Bridge
+	SSEHub             *jmap.EventHub
+	RateLimiter        *ipRateLimiter
+	StaticHandler      http.Handler
+	StaticWebHandler   http.Handler
+	StaticAdminHandler http.Handler
 }
 
 func NewServer(

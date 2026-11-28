@@ -14,10 +14,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/execsafe"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
 )
 
@@ -30,37 +28,45 @@ func RenderNginxVhostConfig(req *agentv1.SyncVirtualHostRequest) (string, error)
 		return "", err
 	}
 	dom := strings.ToLower(strings.TrimSpace(req.GetDomainName()))
-	port := req.GetProxyPort()
-	if port == 0 {
-		port = 2083
+	webPort := req.GetProxyPort()
+	if webPort == 0 {
+		webPort = 12080
 	}
+	adminUpstreamPort := uint32(19440)
 
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Managed by SparkMailServer agent\nserver {\n  listen 80;\n  listen [::]:80;\n  server_name %s autodiscover.%s;\n", dom, dom)
 	b.WriteString("  location ^~ /.well-known/acme-challenge/ { root /var/www/sparkmail-acme; }\n")
 	if req.GetForceHttps() {
 		b.WriteString("  location / { return 301 https://$host$request_uri; }\n")
+	} else {
+		fmt.Fprintf(&b, "  location / {\n    proxy_pass http://127.0.0.1:%d;\n    proxy_http_version 1.1;\n    proxy_set_header Host $host;\n    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    proxy_set_header X-Forwarded-Proto $scheme;\n  }\n", webPort)
 	}
 	b.WriteString("}\n\n")
 
 	if req.GetSslEnabled() {
-		fmt.Fprintf(&b, "server {\n  listen 443 ssl;\n  listen [::]:443 ssl;\n  http2 on;\n  server_name %s autodiscover.%s;\n", dom, dom)
-		fmt.Fprintf(&b, "  ssl_certificate /etc/letsencrypt/live/%s/fullchain.pem;\n", dom)
-		fmt.Fprintf(&b, "  ssl_certificate_key /etc/letsencrypt/live/%s/privkey.pem;\n", dom)
-		b.WriteString("  ssl_protocols TLSv1.2 TLSv1.3;\n")
-		b.WriteString("  add_header Strict-Transport-Security \"max-age=63072000; includeSubDomains\" always;\n")
-		b.WriteString("  add_header X-Frame-Options \"DENY\" always;\n")
-		b.WriteString("  add_header X-Content-Type-Options \"nosniff\" always;\n")
-		switch strings.ToLower(strings.TrimSpace(req.GetWafMode())) {
-		case "enforcing", "on":
-			b.WriteString("  coraza on;\n  coraza_rules_file /etc/nginx/coraza/sparkmail-coraza.conf;\n")
-		case "detection":
-			b.WriteString("  coraza on;\n  coraza_rules_file /etc/nginx/coraza/sparkmail-detection.conf;\n")
+		appendTLSBlock := func(listenSpec string, upstreamPort uint32, includeEAS bool) {
+			fmt.Fprintf(&b, "server {\n  listen %s ssl;\n  listen [::]:%s ssl;\n  http2 on;\n  server_name %s autodiscover.%s;\n", listenSpec, listenSpec, dom, dom)
+			fmt.Fprintf(&b, "  ssl_certificate /etc/letsencrypt/live/%s/fullchain.pem;\n", dom)
+			fmt.Fprintf(&b, "  ssl_certificate_key /etc/letsencrypt/live/%s/privkey.pem;\n", dom)
+			b.WriteString("  ssl_protocols TLSv1.2 TLSv1.3;\n")
+			b.WriteString("  add_header Strict-Transport-Security \"max-age=63072000; includeSubDomains\" always;\n")
+			b.WriteString("  add_header X-Frame-Options \"DENY\" always;\n")
+			b.WriteString("  add_header X-Content-Type-Options \"nosniff\" always;\n")
+			switch strings.ToLower(strings.TrimSpace(req.GetWafMode())) {
+			case "enforcing", "on":
+				b.WriteString("  coraza on;\n  coraza_rules_file /etc/nginx/coraza/sparkmail-coraza.conf;\n")
+			case "detection":
+				b.WriteString("  coraza on;\n  coraza_rules_file /etc/nginx/coraza/sparkmail-detection.conf;\n")
+			}
+			if includeEAS && req.GetEnableEasProxy() {
+				b.WriteString("  location /Microsoft-Server-ActiveSync {\n    proxy_pass http://127.0.0.1:2084;\n    proxy_http_version 1.1;\n    proxy_read_timeout 3600s;\n    proxy_send_timeout 3600s;\n    proxy_set_header Host $host;\n    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n  }\n")
+			}
+			fmt.Fprintf(&b, "  location / {\n    proxy_pass http://127.0.0.1:%d;\n    proxy_http_version 1.1;\n    proxy_set_header Upgrade $http_upgrade;\n    proxy_set_header Connection \"upgrade\";\n    proxy_set_header Host $host;\n    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    proxy_set_header X-Forwarded-Proto $scheme;\n  }\n}\n", upstreamPort)
 		}
-		if req.GetEnableEasProxy() {
-			b.WriteString("  location /Microsoft-Server-ActiveSync {\n    proxy_pass http://127.0.0.1:2084;\n    proxy_http_version 1.1;\n    proxy_read_timeout 3600s;\n    proxy_send_timeout 3600s;\n    proxy_set_header Host $host;\n    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n  }\n")
-		}
-		fmt.Fprintf(&b, "  location / {\n    proxy_pass http://127.0.0.1:%d;\n    proxy_http_version 1.1;\n    proxy_set_header Upgrade $http_upgrade;\n    proxy_set_header Connection \"upgrade\";\n    proxy_set_header Host $host;\n    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    proxy_set_header X-Forwarded-Proto $scheme;\n  }\n}\n", port)
+		appendTLSBlock("443", webPort, true)
+		b.WriteByte('\n')
+		appendTLSBlock("19443", adminUpstreamPort, false)
 	}
 	return b.String(), nil
 }
@@ -87,8 +93,7 @@ func SyncVirtualHost(ctx context.Context, profile config.DistroProfile, req *age
 		}
 		return fmt.Errorf("nginx -t validation failed cleanly: %w", err)
 	}
-	_, err = execsafe.RunDirect(ctx, 10*time.Second, systemctlBin, actionReload, "nginx")
-	return err
+	return reloadPreferredServiceUnit(ctx, "sparkmail-proxy", "nginx")
 }
 
 // SyncWAFRulesPolicy updates Coraza >= v3.8.1 mode policy cleanly.
@@ -116,6 +121,5 @@ func SyncWAFRulesPolicy(ctx context.Context, wafMode string, activeProfiles []st
 	if err := DefaultConfigValidator(ctx, "nginx", ""); err != nil {
 		return err
 	}
-	_, err := execsafe.RunDirect(ctx, 10*time.Second, systemctlBin, actionReload, "nginx")
-	return err
+	return reloadPreferredServiceUnit(ctx, "sparkmail-proxy", "nginx")
 }

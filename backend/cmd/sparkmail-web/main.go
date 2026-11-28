@@ -49,10 +49,15 @@ func loadOrInitMasterKey(keyPath string) ([]byte, error) {
 	return key, nil
 }
 
-func newSPAHandler(distDir string) http.Handler {
+func newSPAHandler(distDir, workspacePlane string) http.Handler {
 	cleanDist := filepath.Clean(distDir)
 	distFS := os.DirFS(cleanDist)
 	fileSrv := http.FileServer(http.FS(distFS))
+	plane := "webmail"
+	if workspacePlane == "admin" {
+		plane = "admin"
+	}
+	metaInjection := fmt.Sprintf(`<meta name="sparkmail-api" content="1" /><meta name="sparkmail-workspace" content="%s" /></head>`, plane)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rel := strings.TrimLeft(filepath.ToSlash(filepath.Clean("/"+r.URL.Path)), "/")
 		if rel != "" && rel != "." {
@@ -64,16 +69,16 @@ func newSPAHandler(distDir string) http.Handler {
 		if _, err := fs.Stat(distFS, "index.html"); err == nil {
 			indexBytes, rErr := fs.ReadFile(distFS, "index.html")
 			if rErr == nil {
-				// Advertise live SparkMail backend API capability synchronously to the SPA
-				// so standalone static preview builds never fire unauthenticated /healthz probes.
+				// Advertise live SparkMail backend API capability and isolated workspace plane (webmail vs admin)
+				// so port 80/443 strictly serves Webmail/Collab and port 19443 strictly serves Admin Console.
 				html := strings.Replace(
 					string(indexBytes),
 					"</head>",
-					`<meta name="sparkmail-api" content="1" /></head>`,
+					metaInjection,
 					1,
 				)
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
-				_, _ = w.Write([]byte(html)) // #nosec G705 -- static index.html read from distFS with constant meta tag
+				_, _ = w.Write([]byte(html)) // #nosec G705 -- static index.html read from distFS with fixed plane meta tag
 				return
 			}
 		}
@@ -126,20 +131,20 @@ func runWebServer(cfgPath, staticDir, masterKeyPath string, logger *slog.Logger)
 	defer func() { _ = agent.Close() }()
 
 	apiSrv := api.NewServer(cfg, db, agent, cas)
-	apiSrv.StaticHandler = newSPAHandler(staticDir)
-	rootHandler := apiSrv.Handler()
+	apiSrv.StaticWebHandler = newSPAHandler(staticDir, "webmail")
+	apiSrv.StaticAdminHandler = newSPAHandler(staticDir, "admin")
 
 	type listenerSpec struct {
 		role string
 		srv  *http.Server
 	}
 	listeners := []listenerSpec{
-		{role: "webmail", srv: newHTTPServer(cfg.ListenWebAddr, rootHandler)},
+		{role: "webmail", srv: newHTTPServer(cfg.ListenWebAddr, apiSrv.WebHandler())},
 	}
 	if cfg.ListenAdminAddr != "" && cfg.ListenAdminAddr != cfg.ListenWebAddr {
 		listeners = append(listeners, listenerSpec{
 			role: "admin",
-			srv:  newHTTPServer(cfg.ListenAdminAddr, rootHandler),
+			srv:  newHTTPServer(cfg.ListenAdminAddr, apiSrv.AdminHandler()),
 		})
 	}
 

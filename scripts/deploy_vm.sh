@@ -104,7 +104,7 @@ cmd_deploy() {
   run_privileged_ssh "mkdir -p '${VM_REMOTE_DIR}' && chown -R '${VM_USER}:${VM_USER}' '${VM_REMOTE_DIR}'"
   rsync -az --delete \
     -e "ssh -o BatchMode=yes -o ConnectTimeout=5 -p ${VM_PORT}" \
-    "${REPO_ROOT}/installer" "${REPO_ROOT}/packaging" "${REPO_ROOT}/dist" \
+    "${REPO_ROOT}/installer" "${REPO_ROOT}/packaging" "${REPO_ROOT}/scripts" "${REPO_ROOT}/thirdparty" "${REPO_ROOT}/dist" \
     "${VM_USER}@${VM_HOST}:${VM_REMOTE_DIR}/"
   if [[ -n ${PKG_PATH} ]]; then
     scp -P "${VM_PORT}" "${PKG_PATH}" "${VM_USER}@${VM_HOST}:${VM_REMOTE_DIR}/"
@@ -122,22 +122,22 @@ cmd_sync() {
     -e "ssh -o BatchMode=yes -o ConnectTimeout=5 -p ${VM_PORT}" \
     "${REPO_ROOT}/dist/bin/" \
     "${VM_USER}@${VM_HOST}:${VM_REMOTE_DIR}/dist/bin/"
-  run_privileged_ssh "install -m 0755 '${VM_REMOTE_DIR}'/dist/bin/sparkmail-* /usr/local/bin/ && systemctl restart sparkmail-agent sparkmail-web sparkmail-worker"
+  run_privileged_ssh "install -m 0755 '${VM_REMOTE_DIR}'/dist/bin/sparkmail-* /usr/local/bin/ && systemctl restart sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas"
 }
 
 cmd_status() {
   ensure_vm_reachable
-  run_privileged_ssh "systemctl status sparkmail-agent sparkmail-web sparkmail-worker --no-pager -l && ls -l /run/sparkmail/agent.sock && ss -tulnp"
+  run_privileged_ssh "sparkmail-ctl status || systemctl status sparkmail-agent sparkmail-web sparkmail-worker sparkmail-dnscache sparkmail-mta sparkmail-store sparkmail-proxy --no-pager -l; ls -l /run/sparkmail/agent.sock && ss -tulnp"
 }
 
 cmd_logs() {
   ensure_vm_reachable
-  run_privileged_ssh "journalctl -u sparkmail-agent -u sparkmail-web -n 100 --no-pager"
+  run_privileged_ssh "journalctl -u sparkmail-agent -u sparkmail-web -u sparkmail-dnscache -u sparkmail-proxy -n 100 --no-pager"
 }
 
 cmd_verify() {
   ensure_vm_reachable
-  run_ssh "(curl -fsSk https://127.0.0.1:19443/healthz 2>/dev/null || curl -fsS http://127.0.0.1:19443/healthz) && (curl -fsSk https://127.0.0.1:2083/healthz 2>/dev/null || curl -fsS http://127.0.0.1:2083/healthz)"
+  run_ssh "curl -fsSk https://127.0.0.1/healthz | grep -q 'webmail' && curl -fsSk https://127.0.0.1:19443/healthz | grep -q 'admin'"
 }
 
 main() {

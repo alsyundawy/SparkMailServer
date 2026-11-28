@@ -12,6 +12,10 @@ const SAMPLE_CONFIGS: Record<string, string> = {
   dovecot:
     "dovecot_config_version = 2.4.0\ndovecot_storage_version = 2.4.0\nprotocols = imap lmtp sieve\n",
   rspamd: 'bind_socket = "127.0.0.1:11334";\n',
+  unbound:
+    'server:\n  interface: 127.0.0.1\n  interface: ::1\n  qname-minimisation: yes\n  auto-trust-anchor-file: "/var/lib/unbound/root.key"\n',
+  nginx:
+    "server {\n  listen 443 ssl;\n  location / { proxy_pass http://127.0.0.1:12080; }\n}\n",
 };
 
 interface ConfigEditorPageProps {
@@ -136,6 +140,12 @@ export const ConfigEditorPage: React.FC<ConfigEditorPageProps> = ({
             </option>
             <option value="rspamd">
               Rspamd (/etc/rspamd/local.d/worker-proxy.inc)
+            </option>
+            <option value="unbound">
+              Unbound DNSCache (/etc/sparkmail/unbound/unbound.conf)
+            </option>
+            <option value="nginx">
+              Nginx Proxy (/etc/nginx/sites-available/sparkmail)
             </option>
           </select>
         }

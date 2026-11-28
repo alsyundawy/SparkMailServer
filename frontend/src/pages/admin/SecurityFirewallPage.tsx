@@ -22,18 +22,14 @@ const PROTECTED_PORTS = [
     status: "open",
   },
   {
-    port: "53 (TCP / UDP)",
-    service: "PowerDNS Authoritative DNS & DNSSEC",
-    status: "open",
-  },
-  {
     port: "80 / 443 (TCP)",
-    service: "Nginx + Coraza v3.8.1 WAF, JMAP, DAV & EAS",
+    service:
+      "SparkMail Webmail (:80/:443), JMAP, CalDAV/CardDAV, EAS & Coraza v3.8.1 WAF",
     status: "waf-protected",
   },
   {
-    port: "2083 / 19443 (TCP)",
-    service: "SparkMail Webmail (:2083) & Admin Console (:19443)",
+    port: "19443 (TCP)",
+    service: "SparkMail Admin Control Plane (:19443 HTTPS + Coraza WAF)",
     status: "rate-limited",
   },
   {
@@ -42,8 +38,9 @@ const PROTECTED_PORTS = [
     status: "restricted",
   },
   {
-    port: "127.0.0.1:2084, 10025, 10026, 11332–11334",
-    service: "Internal Loopback (EAS, Milter, Rspamd, PostgreSQL)",
+    port: "127.0.0.1:53 / 2084 / 10025–10026 / 11332–11334 / 12080 / 19440",
+    service:
+      "Internal Loopback (Unbound DNSCache, EAS, Milter, Rspamd, Web/Admin Upstreams)",
     status: "loopback-only",
   },
 ];

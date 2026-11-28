@@ -23,6 +23,7 @@ import { safeFixed } from "../lib/format";
 interface NavbarProps {
   account: MailboxAccount | null;
   workspaceMode: "admin" | "webmail";
+  workspacePlane?: "admin" | "webmail" | null;
   onSwitchWorkspace?: (mode: "admin" | "webmail") => void;
   onLogout: () => void;
   onOpenCommandPalette: () => void;
@@ -42,6 +43,7 @@ const BTN_ICON_CLS =
 export const Navbar: React.FC<Readonly<NavbarProps>> = ({
   account,
   workspaceMode,
+  workspacePlane = null,
   onSwitchWorkspace,
   onLogout,
   onOpenCommandPalette,
@@ -160,6 +162,25 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
                 <span className="xl:hidden">Webmail</span>
               </button>
             </div>
+          )}
+          {!onSwitchWorkspace && workspacePlane === "admin" && (
+            <a
+              href={
+                typeof window !== "undefined"
+                  ? `https://${window.location.hostname}/`
+                  : "https://localhost/"
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 text-[11px] font-semibold text-text-secondary hover:text-text-primary hover:border-accent-primary/50 whitespace-nowrap transition-colors"
+            >
+              <Mail
+                className="h-3.5 w-3.5 text-accent-primary"
+                aria-hidden="true"
+              />
+              <span className="hidden xl:inline">{t("app.open_webmail")}</span>
+              <span className="xl:hidden">Webmail</span>
+            </a>
           )}
         </div>
 

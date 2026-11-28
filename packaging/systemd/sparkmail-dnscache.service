@@ -1,0 +1,22 @@
+[Unit]
+Description=SparkMailServer Validating DNSSEC Cache Resolver (Unbound)
+After=network-online.target
+Wants=network-online.target
+Conflicts=unbound.service systemd-resolved.service
+
+[Service]
+Type=simple
+ExecStartPre=/bin/mkdir -p /run/sparkmail-dnscache /var/lib/unbound /etc/sparkmail/unbound/local.d
+ExecStartPre=-/bin/chown -R unbound:unbound /run/sparkmail-dnscache /var/lib/unbound
+ExecStartPre=-/opt/sparkmail/unbound/sbin/unbound-anchor -a /var/lib/unbound/root.key
+ExecStartPre=/opt/sparkmail/unbound/sbin/unbound-checkconf /etc/sparkmail/unbound/unbound.conf
+ExecStart=/opt/sparkmail/unbound/sbin/unbound -d -c /etc/sparkmail/unbound/unbound.conf
+ExecReload=/opt/sparkmail/unbound/sbin/unbound-control reload
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=true
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

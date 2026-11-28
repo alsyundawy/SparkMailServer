@@ -27,11 +27,11 @@ RestrictSUIDSGID=true
 MemoryDenyWriteExecute=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 SystemCallArchitectures=native
+ReadWritePaths=/var/lib/sparkmail /var/sparkmail/tmp
 CapabilityBoundingSet=
 AmbientCapabilities=
 LockPersonality=true
 RestrictRealtime=true
-ReadWritePaths=/var/lib/sparkmail /var/sparkmail/tmp
 
 [Install]
 WantedBy=multi-user.target

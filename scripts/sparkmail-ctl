@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# sparkmail-ctl: Zimbra-style service orchestrator for SparkMailServer systemd units
+set -euo pipefail
+
+readonly SPARKMAIL_UNITS=(
+  sparkmail-dnscache
+  sparkmail-cache
+  sparkmail-mta
+  sparkmail-store
+  sparkmail-antispam
+  sparkmail-antivirus
+  sparkmail-agent
+  sparkmail-web
+  sparkmail-worker
+  sparkmail-eas
+  sparkmail-proxy
+)
+
+usage() {
+  cat <<'EOF'
+Usage: sparkmail-ctl <status|start|stop|restart|reload> [service|all]
+
+Services:
+  sparkmail-dnscache   (Unbound validating DNSSEC cache resolver)
+  sparkmail-mta        (Postfix MTA)
+  sparkmail-store      (Dovecot IMAP/POP3/LMTP/ManageSieve)
+  sparkmail-antispam   (Rspamd DKIM/ARC/Milter engine)
+  sparkmail-antivirus  (ClamAV scanner)
+  sparkmail-cache      (Redis/Valkey cache)
+  sparkmail-proxy      (Nginx + Coraza WAF HTTP/HTTPS 80/443 & Admin 19443)
+  sparkmail-agent      (Privileged UNIX SO_PEERCRED system agent)
+  sparkmail-web        (Webmail & Admin control plane listeners)
+  sparkmail-worker     (Milter & background worker)
+  sparkmail-eas        (Exchange ActiveSync 16.1 bridge)
+EOF
+}
+
+if (($# < 1)); then
+  usage
+  exit 1
+fi
+
+ACTION="${1}"
+TARGET="${2:-all}"
+
+case "${ACTION}" in
+  status | start | stop | restart | reload) ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  *)
+    echo "Unsupported action '${ACTION}'." >&2
+    exit 1
+    ;;
+esac
+
+resolve_targets() {
+  if [[ ${TARGET} == "all" ]]; then
+    printf '%s\n' "${SPARKMAIL_UNITS[@]}"
+    return
+  fi
+  local candidate="${TARGET}"
+  if [[ ${candidate} != sparkmail-* ]]; then
+    candidate="sparkmail-${candidate}"
+  fi
+  for u in "${SPARKMAIL_UNITS[@]}"; do
+    if [[ ${u} == "${candidate}" ]]; then
+      printf '%s\n' "${u}"
+      return
+    fi
+  done
+  echo "Unknown SparkMail service '${TARGET}'." >&2
+  exit 1
+}
+
+mapfile -t UNITS < <(resolve_targets)
+
+if [[ ${ACTION} == "status" ]]; then
+  for u in "${UNITS[@]}"; do
+    state="$(systemctl is-active "${u}" 2>/dev/null || true)"
+    state="${state:-inactive}"
+    printf '%-24s %s\n' "${u}" "${state}"
+  done
+  exit 0
+fi
+
+for u in "${UNITS[@]}"; do
+  printf '[sparkmail-ctl] %s %s...\n' "${ACTION}" "${u}"
+  systemctl "${ACTION}" "${u}"
+done

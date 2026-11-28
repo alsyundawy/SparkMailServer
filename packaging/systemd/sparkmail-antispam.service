@@ -1,0 +1,20 @@
+[Unit]
+Description=SparkMailServer Antispam, DKIM/ARC & Milter Engine (Rspamd)
+After=network-online.target sparkmail-cache.service sparkmail-dnscache.service
+Wants=sparkmail-cache.service sparkmail-dnscache.service
+Conflicts=rspamd.service
+
+[Service]
+Type=simple
+User=_rspamd
+Group=_rspamd
+RuntimeDirectory=rspamd
+RuntimeDirectoryMode=0755
+ExecStartPre=/usr/bin/rspamadm configtest
+ExecStart=/usr/bin/rspamd -c /etc/rspamd/rspamd.conf -f
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=3s
+
+[Install]
+WantedBy=multi-user.target

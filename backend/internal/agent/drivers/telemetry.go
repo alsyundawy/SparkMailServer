@@ -135,13 +135,37 @@ func CollectDetailedTelemetry(ctx context.Context, profile config.DistroProfile)
 		resp.SpamBlocked_24H = stats.GetSpamCount()
 	}
 
-	for _, u := range []string{"postfix", "dovecot", "rspamd", profile.RedisServiceUnit, "nginx", "pdns", "crowdsec"} {
-		if u == "" {
+	unitSpecs := []struct {
+		primary  string
+		fallback string
+	}{
+		{"sparkmail-mta", "postfix"},
+		{"sparkmail-store", "dovecot"},
+		{"sparkmail-antispam", "rspamd"},
+		{"sparkmail-antivirus", "clamav-daemon"},
+		{"sparkmail-dnscache", "unbound"},
+		{"sparkmail-proxy", "nginx"},
+		{"sparkmail-cache", profile.RedisServiceUnit},
+		{"sparkmail-agent", ""},
+		{"sparkmail-web", ""},
+		{"sparkmail-worker", ""},
+		{"sparkmail-eas", "sparkmail-eas-bridge"},
+		{"crowdsec", ""},
+	}
+	for _, spec := range unitSpecs {
+		stUnit, err := QuerySystemdUnitStatus(ctx, spec.primary)
+		if err != nil {
 			continue
 		}
-		if stUnit, err := QuerySystemdUnitStatus(ctx, u); err == nil {
-			resp.Services = append(resp.Services, stUnit)
+		if stUnit.ActiveState != "active" && spec.fallback != "" {
+			if fb, fbErr := QuerySystemdUnitStatus(ctx, spec.fallback); fbErr == nil && fb.ActiveState == "active" {
+				stUnit.ActiveState = fb.ActiveState
+				stUnit.SubState = fb.SubState
+				stUnit.MainPid = fb.MainPid
+				stUnit.MemoryBytes = fb.MemoryBytes
+			}
 		}
+		resp.Services = append(resp.Services, stUnit)
 	}
 
 	return resp

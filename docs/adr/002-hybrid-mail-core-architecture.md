@@ -36,6 +36,6 @@ Adopt a **Hybrid Mail Core**:
 
 ## Consequences
 
-- Every mutation to Postfix, Dovecot, Rspamd, PowerDNS, or Nginx is validated by native syntax checks (`postfix check`, `doveconf -n`, `rspamadm configtest`, `pdnsutil`, `nginx -t`) prior to atomic commit and service reload.
+- Every mutation to Postfix, Dovecot, Rspamd, Unbound (`sparkmail-dnscache`), or Nginx is validated by native syntax checks (`postfix check`, `doveconf -n`, `rspamadm configtest`, `unbound-checkconf`, `nginx -t`) prior to atomic commit and service reload.
 - Quarantine release routes through a dedicated non-milter loopback transport (`127.0.0.1:10025` / LMTP) rather than global `non_smtpd_milters` pickup, preventing re-quarantine loops.
 - Optional Roundcube compatibility remains strictly non-default and hardened (`HKDF` subkey + POST token exchange).

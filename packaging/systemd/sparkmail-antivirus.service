@@ -1,0 +1,21 @@
+[Unit]
+Description=SparkMailServer Antivirus Malware Daemon (ClamAV)
+After=network-online.target
+ConditionPathExistsGlob=/var/lib/clamav/main.{c[vl]d,inc}
+ConditionPathExistsGlob=/var/lib/clamav/daily.{c[vl]d,inc}
+Conflicts=clamav-daemon.service clamd@scan.service
+
+[Service]
+Type=simple
+User=clamav
+Group=clamav
+RuntimeDirectory=clamav
+RuntimeDirectoryMode=0755
+ExecStart=/usr/sbin/clamd --foreground=true
+ExecReload=/bin/kill -USR2 $MAINPID
+Restart=on-failure
+RestartSec=10s
+TimeoutStartSec=420
+
+[Install]
+WantedBy=multi-user.target

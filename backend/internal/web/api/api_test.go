@@ -180,4 +180,35 @@ func TestFullHTTPAPIRBACEndpointsAuditAndWSOrigin(t *testing.T) {
 	if wsRec.Code != http.StatusForbidden {
 		t.Fatalf("expected HTTP 403 CSWSH Origin rejection, got %d", wsRec.Code)
 	}
+
+	// 5. Strict Webmail (:80/:443) vs Admin (:19443) listener plane isolation
+	webReq := func(method, target string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, target, nil)
+		req.Header.Set("Authorization", "Bearer "+loginPayload.Token)
+		rec := httptest.NewRecorder()
+		srv.WebHandler().ServeHTTP(rec, req)
+		return rec
+	}
+	admReq := func(method, target string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, target, nil)
+		req.Header.Set("Authorization", "Bearer "+loginPayload.Token)
+		rec := httptest.NewRecorder()
+		srv.AdminHandler().ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := webReq(http.MethodGet, "/api/v1/overview"); rec.Code != http.StatusForbidden {
+		t.Fatalf("expected webmail plane to block /api/v1/overview with 403, got %d", rec.Code)
+	}
+	if rec := webReq(http.MethodGet, "/api/v1/admin/mail-domains"); rec.Code != http.StatusForbidden {
+		t.Fatalf("expected webmail plane to block admin domains with 403, got %d", rec.Code)
+	}
+	if rec := webReq(http.MethodGet, "/api/v1/mail/folders"); rec.Code != http.StatusOK {
+		t.Fatalf("expected webmail plane to allow /api/v1/mail/folders, got %d", rec.Code)
+	}
+	if rec := admReq(http.MethodGet, "/api/v1/mail/folders"); rec.Code != http.StatusForbidden {
+		t.Fatalf("expected admin plane to block /api/v1/mail/folders with 403, got %d", rec.Code)
+	}
+	if rec := admReq(http.MethodGet, "/api/v1/overview"); rec.Code != http.StatusOK {
+		t.Fatalf("expected admin plane to allow /api/v1/overview, got %d", rec.Code)
+	}
 }

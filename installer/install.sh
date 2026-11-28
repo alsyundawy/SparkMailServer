@@ -47,19 +47,21 @@ install_distro_packages() {
     debian | ubuntu)
       export DEBIAN_FRONTEND=noninteractive
       apt-get update -qq
+      apt-get purge -y pdns-server >/dev/null 2>&1 || true
       apt-get install -y --no-install-recommends \
         postfix postfix-lmdb dovecot-core dovecot-imapd dovecot-lmtpd dovecot-sieve \
-        dovecot-managesieved rspamd clamav-daemon redis-server pdns-server \
-        nginx certbot restic nftables crowdsec sqlite3 jq curl ca-certificates
+        dovecot-managesieved rspamd clamav-daemon redis-server \
+        nginx certbot restic nftables crowdsec sqlite3 jq curl openssl ca-certificates
       ;;
     rocky | almalinux | rhel)
       local cache_pkg="redis"
       if [[ ${DISTRO_VER} -ge 10 ]]; then
         cache_pkg="valkey"
       fi
+      dnf remove -y pdns >/dev/null 2>&1 || true
       dnf install -y \
-        postfix dovecot dovecot-pigeonhole rspamd clamd "${cache_pkg}" pdns \
-        nginx certbot restic firewalld crowdsec sqlite jq curl ca-certificates
+        postfix dovecot dovecot-pigeonhole rspamd clamd "${cache_pkg}" \
+        nginx certbot restic firewalld crowdsec sqlite jq curl openssl ca-certificates
       ;;
     *)
       echo "ERROR: Unsupported Linux distribution '${DISTRO_ID}'." >&2
@@ -71,6 +73,19 @@ install_distro_packages() {
 deploy_configs_and_services() {
   local src_dir
   src_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+  if ! id -u unbound >/dev/null 2>&1; then
+    useradd --system --no-create-home --shell /usr/sbin/nologin --home-dir /var/lib/unbound unbound
+  fi
+  install -d -m 0755 /etc/sparkmail/unbound /etc/sparkmail/unbound/local.d
+  install -d -m 0750 -o unbound -g unbound /var/lib/unbound /run/sparkmail-dnscache
+  if [[ -f ${src_dir}/installer/unbound/sparkmail-dnscache.conf ]]; then
+    install -m 0644 "${src_dir}/installer/unbound/sparkmail-dnscache.conf" /etc/sparkmail/unbound/unbound.conf
+  fi
+
+  if [[ -x ${src_dir}/scripts/build_dnscache.sh ]]; then
+    "${src_dir}/scripts/build_dnscache.sh" || echo "[WARN] Skipping Unbound source compile; continuing with existing binary if present."
+  fi
 
   install -m 0644 "${src_dir}/installer/sysctl/99-sparkmail.conf" /etc/sysctl.d/99-sparkmail.conf
   sysctl --system >/dev/null 2>&1 || true
@@ -98,6 +113,9 @@ deploy_configs_and_services() {
         install -m 0755 "${src_dir}/dist/bin/${bin_name}" "/usr/local/bin/${bin_name}"
       fi
     done
+  fi
+  if [[ -f ${src_dir}/scripts/sparkmail-ctl ]]; then
+    install -m 0755 "${src_dir}/scripts/sparkmail-ctl" /usr/local/bin/sparkmail-ctl
   fi
 
   local web_dist="${src_dir}/dist/web"
@@ -127,8 +145,8 @@ deploy_configs_and_services() {
 
   if [[ ! -f /etc/sparkmail/sparkmail.yaml ]]; then
     cat >/etc/sparkmail/sparkmail.yaml <<'EOF'
-listen_admin_addr: "0.0.0.0:19443"
-listen_web_addr: "0.0.0.0:2083"
+listen_admin_addr: "127.0.0.1:19440"
+listen_web_addr: "127.0.0.1:12080"
 agent_socket_path: "/run/sparkmail/agent.sock"
 database_url: "/var/lib/sparkmail/sparkmail.db"
 staging_dir: "/var/sparkmail/tmp"
@@ -140,17 +158,62 @@ trusted_proxies:
 EOF
     chmod 0640 /etc/sparkmail/sparkmail.yaml
     chown root:sparkmail /etc/sparkmail/sparkmail.yaml
+  else
+    sed -i -e 's|0\.0\.0\.0:19443|127.0.0.1:19440|g' -e 's|0\.0\.0\.0:2083|127.0.0.1:12080|g' -e 's|127\.0\.0\.1:12083|127.0.0.1:12080|g' /etc/sparkmail/sparkmail.yaml
   fi
 
+  local fqdn ssl_cert ssl_key nginx_target
+  fqdn="$(hostname -f 2>/dev/null || hostname 2>/dev/null || echo localhost)"
+  ssl_cert="/etc/letsencrypt/live/${fqdn}/fullchain.pem"
+  ssl_key="/etc/letsencrypt/live/${fqdn}/privkey.pem"
+  if [[ ! -f ${ssl_cert} || ! -f ${ssl_key} ]]; then
+    install -d -m 0750 /etc/sparkmail/tls
+    ssl_cert="/etc/sparkmail/tls/fullchain.pem"
+    ssl_key="/etc/sparkmail/tls/privkey.pem"
+    if [[ ! -f ${ssl_cert} ]]; then
+      openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
+        -subj "/CN=${fqdn}" \
+        -keyout "${ssl_key}" -out "${ssl_cert}" >/dev/null 2>&1 || true
+    fi
+  fi
+
+  install -d -m 0755 /var/www/sparkmail-acme
+  if [[ -f ${src_dir}/installer/nginx/sparkmail.conf.template ]]; then
+    if [[ ${DISTRO_ID} == "debian" || ${DISTRO_ID} == "ubuntu" ]]; then
+      nginx_target="/etc/nginx/sites-available/sparkmail"
+      rm -f /etc/nginx/sites-enabled/default /etc/nginx/sites-enabled/sparkmail-2083*
+    else
+      nginx_target="/etc/nginx/conf.d/sparkmail.conf"
+    fi
+    sed \
+      -e "s|{{DOMAIN}}|${fqdn}|g" \
+      -e "s|{{SSL_CERT}}|${ssl_cert}|g" \
+      -e "s|{{SSL_KEY}}|${ssl_key}|g" \
+      "${src_dir}/installer/nginx/sparkmail.conf.template" >"${nginx_target}"
+    if [[ ${DISTRO_ID} == "debian" || ${DISTRO_ID} == "ubuntu" ]]; then
+      ln -sf /etc/nginx/sites-available/sparkmail /etc/nginx/sites-enabled/sparkmail
+    fi
+  fi
+
+  rm -f /etc/systemd/system/sparkmail-eas-bridge.service
   for unit_file in "${src_dir}"/packaging/systemd/*.service; do
     install -m 0644 "${unit_file}" "/etc/systemd/system/$(basename "${unit_file}")"
   done
+  if [[ ${DISTRO_ID} == "rocky" || ${DISTRO_ID} == "almalinux" || ${DISTRO_ID} == "rhel" ]]; then
+    sed -i -e 's|User=clamav|User=clamscan|' -e 's|Group=clamav|Group=clamscan|' -e 's|/usr/sbin/clamd --foreground=true|/usr/sbin/clamd -c /etc/clamd.d/scan.conf --foreground=yes|' /etc/systemd/system/sparkmail-antivirus.service
+    if [[ ${DISTRO_VER} -ge 10 ]]; then
+      sed -i -e 's|User=redis|User=valkey|' -e 's|Group=redis|Group=valkey|' -e 's|/usr/bin/redis-server /etc/redis/redis.conf|/usr/bin/valkey-server /etc/valkey/valkey.conf|' /etc/systemd/system/sparkmail-cache.service
+    fi
+  fi
+
+  systemctl disable --now postfix 'postfix@*' dovecot rspamd clamav-daemon clamd@scan redis-server redis valkey nginx pdns-server unbound 2>/dev/null || true
   systemctl daemon-reload
-  systemctl reload postfix || systemctl restart postfix || true
-  systemctl reload dovecot || systemctl restart dovecot || true
-  systemctl reload rspamd || true
+  systemctl enable --now sparkmail-dnscache sparkmail-cache sparkmail-mta sparkmail-store sparkmail-antispam sparkmail-proxy || true
+  systemctl reload-or-restart sparkmail-dnscache sparkmail-proxy 2>/dev/null || true
+  systemctl enable --now sparkmail-antivirus 2>/dev/null || true
   if [[ -x /usr/local/bin/sparkmail-agent && -x /usr/local/bin/sparkmail-web ]]; then
-    systemctl enable --now sparkmail-agent sparkmail-web sparkmail-worker || true
+    systemctl enable --now sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas || true
+    systemctl restart sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas || true
   fi
 }
 

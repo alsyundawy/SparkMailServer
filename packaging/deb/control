@@ -7,6 +7,6 @@ Maintainer: Harry Dertin Sutisna Alsyundawy <alsyundawy@gmail.com>
 Depends: adduser, ca-certificates, sqlite3
 Homepage: https://github.com/alsyundawy/SparkMailServer
 Description: Enterprise Unified Mail, Collaboration & Security Gateway Server
- SparkMailServer unifies Postfix 3.11.8, Dovecot 2.4.5, Rspamd 4.3, ClamAV,
- PowerDNS >= 5.1.7, CrowdSec, Restic >= 0.20.0, JMAP/CalDAV/CardDAV/WebDAV/EAS,
- and Shared Inbox collaboration under a privilege-separated Go control plane.
+ SparkMailServer unifies Postfix 3.11.8, Dovecot 2.4.5, Rspamd 4.3.1, ClamAV,
+ Unbound >= 1.26.2 (sparkmail-dnscache), CrowdSec, Restic >= 0.20.0,
+ JMAP/CalDAV/CardDAV/WebDAV/EAS, and Shared Inbox collaboration under a privilege-separated Go control plane.

@@ -36,7 +36,7 @@ service SystemAgentService {
   rpc ManagePostfixQueue(ManagePostfixQueueRequest) returns (ManagePostfixQueueResponse);
   rpc CheckRBLStatus(CheckRBLStatusRequest) returns (CheckRBLStatusResponse);
 
-  // PowerDNS >= 5.1.7 REST API Bridge & DNSSEC
+  // Unbound >= 1.26.2 DNS Cache (sparkmail-dnscache) & Cluster Webhook Sync
   rpc SyncDNSZone(SyncDNSZoneRequest) returns (OperationResponse);
   rpc RegisterDNSClusterNode(RegisterDNSClusterNodeRequest) returns (OperationResponse);
   rpc SyncDNSZoneToCluster(SyncDNSZoneToClusterRequest) returns (OperationResponse);
@@ -553,7 +553,7 @@ message GetSecurityPostureFactsResponse {
   bool bouncer_active = 3;
   bool coraza_installed = 4;
   string coraza_version = 5;
-  string powerdns_version = 6;
+  string unbound_version = 6;
   string dovecot_version = 7;
   string postfix_version = 8;
   string rspamd_version = 9;
