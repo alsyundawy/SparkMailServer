@@ -52,27 +52,20 @@ export function IdentitiesTemplatesTab() {
       setIdError("Enter display name and valid email address.");
       return;
     }
-    ctx.updateState((prev) => ({
-      ...prev,
-      identities: [
-        ...prev.identities,
-        {
-          id: `id-${Date.now()}`,
-          label: idLabel.trim() || "Alias",
-          displayName: idName.trim(),
-          email: idEmail.trim(),
-          organization: prev.userProfile.organization,
-          signature: idSig.trim() || `${idName.trim()}\n${idEmail.trim()}`,
-          isDefault: false,
-        },
-      ],
-    }));
+    void ctx
+      .addIdentity({
+        label: idLabel.trim() || "Alias",
+        displayName: idName.trim(),
+        email: idEmail.trim(),
+        organization: ctx.state.userProfile.organization,
+        signature: idSig.trim() || `${idName.trim()}\n${idEmail.trim()}`,
+      })
+      .catch(() => undefined);
     setIdLabel("");
     setIdName("");
     setIdEmail("");
     setIdSig("");
     setIdError("");
-    ctx.showToast("Sender identity created.");
   };
 
   const handleSaveTemplate = (e: React.SyntheticEvent<HTMLFormElement>) => {
@@ -144,10 +137,21 @@ export function IdentitiesTemplatesTab() {
                 <span className="text-xs font-semibold text-blue-600">
                   {ident.label}
                 </span>
-                {ident.isDefault && (
+                {ident.isDefault ? (
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">
                     Default
                   </span>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={`Delete identity ${ident.email}`}
+                    onClick={() =>
+                      void ctx.deleteIdentity(ident.id).catch(() => undefined)
+                    }
+                    className="p-1 text-slate-400 hover:text-red-600 rounded"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 )}
               </div>
               <p className="text-sm font-semibold truncate">

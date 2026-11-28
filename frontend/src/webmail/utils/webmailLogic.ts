@@ -821,12 +821,77 @@ export function buildVCardContent(contacts: Contact[]): string {
     .join("\r\n");
 }
 
+function validateAttachmentPolicy(
+  attachments: ReadonlyArray<{ name: string }> | undefined,
+  blockedExtensions: ReadonlyArray<string> | undefined,
+): string | null {
+  if (!attachments?.length || !blockedExtensions?.length) {
+    return null;
+  }
+  const normalizedBlocked = new Set(
+    blockedExtensions.map((ext) => ext.trim().toLowerCase()).filter(Boolean),
+  );
+  for (const att of attachments) {
+    const dotIdx = att.name.lastIndexOf(".");
+    if (dotIdx >= 0) {
+      const ext = att.name.slice(dotIdx).toLowerCase();
+      if (normalizedBlocked.has(ext) || normalizedBlocked.has(ext.slice(1))) {
+        return `Ekstensi lampiran diblokir kebijakan admin (${ext}): ${att.name}`;
+      }
+    }
+  }
+  return null;
+}
+
+function validateRecipientList(
+  raw: string | undefined,
+  label: string,
+): { addresses: string[]; error?: string } {
+  if (!raw || raw.trim().length === 0) {
+    return { addresses: [] };
+  }
+  const addresses = sanitizeEmailAddressList(raw);
+  const invalid = addresses.find((addr) => !isValidEmail(addr));
+  return {
+    addresses,
+    error: invalid ? `Format email ${label} tidak valid: ${invalid}` : undefined,
+  };
+}
+
+function validateComposeBodyAndLimits(input: {
+  subject: string;
+  body: string;
+  attachments?: ReadonlyArray<{ name: string }>;
+  maxMsgBytes?: number;
+  blockedExtensions?: ReadonlyArray<string>;
+}): string | null {
+  const normalizedPlainBody = stripHtmlToPlainText(input.body);
+  const bodyWithoutSignature = normalizedPlainBody
+    .replace(/(?:^|\n)--\n[\s\S]*$/, "")
+    .trim();
+  if (normalizedPlainBody.length === 0 || bodyWithoutSignature.length === 0) {
+    return "Isi pesan tidak boleh kosong.";
+  }
+  if (
+    input.maxMsgBytes &&
+    input.maxMsgBytes > 0 &&
+    input.body.length + input.subject.length > input.maxMsgBytes
+  ) {
+    return `Ukuran pesan melebihi batas maksimal server/COS (${Math.round(input.maxMsgBytes / (1024 * 1024))} MB).`;
+  }
+  return validateAttachmentPolicy(input.attachments, input.blockedExtensions);
+}
+
 export function validateComposeDraft(input: {
   to: string;
   cc?: string;
   bcc?: string;
   subject: string;
   body: string;
+  attachments?: ReadonlyArray<{ name: string }>;
+  maxRecipients?: number;
+  maxMsgBytes?: number;
+  blockedExtensions?: ReadonlyArray<string>;
 }): ValidationResult {
   const errors: Record<string, string> = {};
   const recipients = sanitizeEmailAddressList(input.to);
@@ -840,34 +905,30 @@ export function validateComposeDraft(input: {
     }
   }
 
-  if (input.cc && input.cc.trim().length > 0) {
-    const invalidCc = sanitizeEmailAddressList(input.cc).find(
-      (addr) => !isValidEmail(addr),
-    );
-    if (invalidCc) {
-      errors.cc = `Format email CC tidak valid: ${invalidCc}`;
-    }
-  }
+  const ccRes = validateRecipientList(input.cc, "CC");
+  if (ccRes.error) errors.cc = ccRes.error;
 
-  if (input.bcc && input.bcc.trim().length > 0) {
-    const invalidBcc = sanitizeEmailAddressList(input.bcc).find(
-      (addr) => !isValidEmail(addr),
-    );
-    if (invalidBcc) {
-      errors.bcc = `Format email BCC tidak valid: ${invalidBcc}`;
-    }
+  const bccRes = validateRecipientList(input.bcc, "BCC");
+  if (bccRes.error) errors.bcc = bccRes.error;
+
+  const totalRecipients =
+    recipients.length + ccRes.addresses.length + bccRes.addresses.length;
+  if (
+    !errors.to &&
+    input.maxRecipients &&
+    input.maxRecipients > 0 &&
+    totalRecipients > input.maxRecipients
+  ) {
+    errors.to = `Jumlah penerima (${totalRecipients}) melebihi batas COS (${input.maxRecipients}).`;
   }
 
   if (input.subject.trim().length === 0) {
     errors.subject = "Subjek pesan tidak boleh kosong.";
   }
 
-  const normalizedPlainBody = stripHtmlToPlainText(input.body);
-  const bodyWithoutSignature = normalizedPlainBody
-    .replace(/(?:^|\n)--\n[\s\S]*$/, "")
-    .trim();
-  if (normalizedPlainBody.length === 0 || bodyWithoutSignature.length === 0) {
-    errors.body = "Isi pesan tidak boleh kosong.";
+  const bodyErr = validateComposeBodyAndLimits(input);
+  if (bodyErr) {
+    errors.body = bodyErr;
   }
 
   return {

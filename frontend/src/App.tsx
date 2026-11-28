@@ -1,4 +1,11 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import React, {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type {
   MailboxAccount,
@@ -107,8 +114,8 @@ const DEFAULT_ACCOUNT: MailboxAccount = {
 };
 
 export function App(): React.ReactElement {
-  const { t } = useTranslation();
-  const { isDark, toggleDarkMode } = useDarkMode(true);
+  const { t, i18n } = useTranslation();
+  const { isDark, setDarkMode, toggleDarkMode } = useDarkMode(true);
   useVisualViewportHeight();
   const workspacePlane = useMemo(() => getWorkspacePlane(), []);
   const [apiEnabled, setApiEnabled] = useState(false);
@@ -152,11 +159,17 @@ export function App(): React.ReactElement {
             id: string;
             org_id: string;
             domain_id: string;
+            cos_id?: string;
+            cos_name?: string;
             email: string;
             display_name: string;
             role: MailboxAccount["role"];
             locale: MailboxAccount["locale"];
             theme: MailboxAccount["theme"];
+            quota_mb?: number;
+            used_mb?: number;
+            totp_enabled?: boolean;
+            effective_policy?: MailboxAccount["effective_policy"];
             impersonator_id?: string;
             must_change_password?: boolean;
           };
@@ -171,17 +184,33 @@ export function App(): React.ReactElement {
         if (sess.csrf_token && !hasAuthSession()) {
           setCsrfToken(sess.csrf_token);
         }
+        if (me.theme === "light") {
+          setDarkMode(false);
+        } else if (me.theme === "dark") {
+          setDarkMode(true);
+        } else {
+          // Keep current theme when account default is system
+        }
+        if (me.locale === "id" || me.locale === "en") {
+          void i18n.changeLanguage(me.locale);
+        }
         setAccount((prev) => ({
           ...prev,
           id: me.id,
           org_id: me.org_id || prev.org_id,
           domain_id: me.domain_id || prev.domain_id,
+          cos_id: me.cos_id ?? prev.cos_id,
+          cos_name: me.cos_name ?? prev.cos_name,
           email: me.email,
           local_part: me.email.split("@")[0] ?? prev.local_part,
           display_name: me.display_name || me.email,
           role: me.role,
           locale: me.locale === "id" ? "id" : "en",
-          theme: me.theme,
+          theme: me.theme || prev.theme,
+          quota_mb: me.quota_mb ?? prev.quota_mb,
+          used_mb: me.used_mb ?? prev.used_mb,
+          totp_enabled: me.totp_enabled ?? prev.totp_enabled,
+          effective_policy: me.effective_policy ?? prev.effective_policy,
           must_change_password: Boolean(me.must_change_password),
         }));
         setAuthStatus("authenticated");
@@ -195,7 +224,7 @@ export function App(): React.ReactElement {
     return () => {
       active = false;
     };
-  }, []);
+  }, [i18n, setDarkMode]);
 
   useEffect(() => {
     if (
@@ -242,6 +271,31 @@ export function App(): React.ReactElement {
     [],
   );
   useHotkeys(hotkeyBindings);
+
+  const handleToggleTheme = useCallback(() => {
+    const nextDark = !isDark;
+    toggleDarkMode();
+    if (apiEnabled) {
+      void apiFetch("/api/user/v1/profile/preferences", {
+        method: "PATCH",
+        body: JSON.stringify({ theme: nextDark ? "dark" : "light" }),
+      }).catch(() => undefined);
+    }
+  }, [apiEnabled, isDark, toggleDarkMode]);
+
+  const handleLocaleChange = useCallback(
+    (loc: "en" | "id") => {
+      void i18n.changeLanguage(loc);
+    },
+    [i18n],
+  );
+
+  const handleThemeSync = useCallback(
+    (dark: boolean) => {
+      setDarkMode(dark);
+    },
+    [setDarkMode],
+  );
 
   if (authStatus === "checking") {
     return (
@@ -315,7 +369,12 @@ export function App(): React.ReactElement {
     workspacePlane !== "webmail" && account.role !== "user";
 
   return (
-    <WebmailProvider key={account.email} account={account}>
+    <WebmailProvider
+      key={account.email}
+      account={account}
+      onThemeChange={handleThemeSync}
+      onLocaleChange={handleLocaleChange}
+    >
       <div className="min-h-dvh bg-bg-canvas text-text-primary flex flex-col">
         <ForcePasswordResetModal
           open={
@@ -356,7 +415,7 @@ export function App(): React.ReactElement {
           }}
           onOpenCommandPalette={() => setPaletteOpen(true)}
           isDark={isDark}
-          onToggleTheme={toggleDarkMode}
+          onToggleTheme={handleToggleTheme}
           isSidebarCollapsed={sidebarCollapsed}
           onToggleSidebar={() => {
             if (typeof window !== "undefined" && window.innerWidth < 768) {
@@ -378,6 +437,8 @@ export function App(): React.ReactElement {
             workspaceMode={workspaceMode}
             accountEmail={account.email}
             accountName={account.display_name}
+            isDark={isDark}
+            onToggleTheme={handleToggleTheme}
             isCollapsed={sidebarCollapsed}
             onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
             isMobileOpen={mobileMenuOpen}

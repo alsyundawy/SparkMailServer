@@ -9,11 +9,117 @@ export type UserRole =
 export type LocaleCode = "en" | "id";
 export type ThemeMode = "dark" | "light" | "system";
 
+export interface EffectiveMailboxPolicy {
+  account_id: string;
+  email: string;
+  cos_id: string;
+  cos_name: string;
+  quota_mb: number;
+  used_mb: number;
+  max_send_hour: number;
+  max_msg_bytes: number;
+  max_recipients_per_msg: number;
+  retention_days: number;
+  imap_enabled: boolean;
+  pop3_enabled: boolean;
+  jmap_enabled: boolean;
+  dav_enabled: boolean;
+  eas_enabled: boolean;
+  sieve_enabled: boolean;
+  smime_enabled: boolean;
+  contacts_enabled: boolean;
+  calendar_enabled: boolean;
+  tasks_enabled: boolean;
+  briefcase_enabled: boolean;
+  notes_enabled: boolean;
+  mfa_required: boolean;
+  totp_enabled: boolean;
+  polling_interval_sec: number;
+  session_timeout_min: number;
+  theme_default: string;
+  locale_default: string;
+  blocked_extensions: string[];
+}
+
+export interface MailServerRuntimeInfo {
+  host: string;
+  domain: string;
+  max_message_size_kb: number;
+  effective_max_msg_bytes: number;
+  ports: {
+    imap: number;
+    pop3: number;
+    smtp: number;
+    jmap: number;
+    caldav: number;
+  };
+}
+
+export interface WebmailClientPreferences {
+  hidden_sidebar_tabs: string[];
+  layout_mode: string;
+  reading_pane: string;
+  density: string;
+  conversations_on: boolean;
+  auto_load_images: boolean;
+  request_mdn: boolean;
+  desktop_alerts: boolean;
+}
+
+export interface MailClientConfigResponse {
+  account: MailboxAccount;
+  policy: EffectiveMailboxPolicy | null;
+  server: MailServerRuntimeInfo;
+  preferences: WebmailClientPreferences;
+  sieve: {
+    name: string;
+    rules: Array<{
+      name: string;
+      match_all: boolean;
+      conditions: Array<{ header: string; operator: string; value: string }>;
+      action: string;
+      action_arg: string;
+      stop: boolean;
+    }>;
+    compiled_sieve: string;
+  };
+  autoresponder: {
+    subject: string;
+    body_text: string;
+    days_interval: number;
+    enabled: boolean;
+  };
+  identities: Array<{
+    id: string;
+    display_name: string;
+    from_email: string;
+    reply_to: string;
+    signature_html: string;
+    is_default: boolean;
+  }>;
+  app_passwords: Array<{
+    id: string;
+    name: string;
+    scopes: string[];
+    last_used_at?: string | null;
+    created_at: string;
+  }>;
+  sessions: Array<{
+    id: string;
+    ip_address: string;
+    user_agent: string;
+    expires_at: string;
+    created_at: string;
+    is_current: boolean;
+  }>;
+}
+
 export interface MailboxAccount {
   id: string;
   org_id: string;
   domain_id: string;
   cos_id?: string | null;
+  cos_name?: string;
   email: string;
   local_part: string;
   display_name?: string;
@@ -29,6 +135,7 @@ export interface MailboxAccount {
   must_change_password?: boolean;
   totp_enabled: boolean;
   litigation_hold: boolean;
+  effective_policy?: EffectiveMailboxPolicy;
   last_login_at?: string;
   last_login_ip?: string;
   created_at: string;

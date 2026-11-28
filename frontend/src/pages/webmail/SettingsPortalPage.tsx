@@ -9,7 +9,7 @@ import { SyncProtocolsTab } from "../../webmail/components/settings/SyncProtocol
 type SettingsTabId = "sync" | "identities" | "sieve" | "security";
 
 const TABS: Array<{ id: SettingsTabId; label: string }> = [
-  { id: "sync", label: "Protocols & Server" },
+  { id: "sync", label: "General & Sidebar" },
   { id: "identities", label: "Identities & Templates" },
   { id: "sieve", label: "Scheduled Sieve Filters" },
   { id: "security", label: "2FA, Autoconfig & OOO" },
@@ -23,11 +23,11 @@ export const SettingsPortalPage: React.FC = () => {
     <div className="space-y-5">
       <PageHeader
         title={t("nav.self_service", {
-          defaultValue: "Settings & Sync Portal",
+          defaultValue: "Settings",
         })}
         subtitle={t("settings.subtitle", {
           defaultValue:
-            "Manage IMAP/CalDAV/CardDAV/ActiveSync protocols, identities, 28 universal templates, scheduled Sieve filters, 2FA, mobile QR autoconfig, and Out-of-Office replies.",
+            "Customize sidebar menu visibility, theme, language, admin-enforced COS limits & server endpoints, identities, Sieve rules, 2FA, and Out-of-Office replies.",
         })}
         actions={
           <div

@@ -138,16 +138,16 @@ export function SecurityAutoconfigTab() {
       return;
     }
     setOooError("");
-    ctx.setSyncSettings((prev) => ({
-      ...prev,
-      outOfOfficeEnabled: oooEnabled,
-      outOfOfficeStartDate: oooStartDate,
-      outOfOfficeEndDate: oooEndDate,
-      outOfOfficeSubject: oooSubject.trim() || "Out of Office",
-      outOfOfficeOnlyContacts: oooOnlyContacts,
-      outOfOfficeMessage: oooMessage.trim(),
-    }));
-    ctx.showToast("Out-of-Office responder updated.");
+    void ctx
+      .saveAutoresponderConfig({
+        enabled: oooEnabled,
+        startDate: oooStartDate,
+        endDate: oooEndDate,
+        subject: oooSubject.trim() || "Out of Office",
+        onlyContacts: oooOnlyContacts,
+        message: oooMessage.trim(),
+      })
+      .catch(() => undefined);
   };
 
   const oooStatusKey = getOutOfOfficeStatus({
@@ -156,18 +156,26 @@ export function SecurityAutoconfigTab() {
     outOfOfficeEndDate: oooEndDate,
   });
   const oooMeta = OOO_STATUS_LABELS[oooStatusKey] ?? OOO_STATUS_LABELS.nonaktif;
+  const mfaRequired = Boolean(ctx.effectivePolicy?.mfa_required);
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section className="lg:col-span-6 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="inline-flex items-center gap-2 text-sm font-semibold">
               <ShieldCheck className="w-4 h-4 text-blue-600" />
               Two-Factor Authentication (TOTP)
             </span>
-            <span className="text-xs font-semibold text-emerald-600">
-              {syncSettings.twoFactorEnabled ? "Enabled" : "Disabled"}
+            <span className="inline-flex items-center gap-2 text-xs font-semibold">
+              {mfaRequired && (
+                <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                  Required by Admin COS
+                </span>
+              )}
+              <span className="text-emerald-600">
+                {syncSettings.twoFactorEnabled ? "Enabled" : "Disabled"}
+              </span>
             </span>
           </div>
           <p className="text-xs text-slate-500">

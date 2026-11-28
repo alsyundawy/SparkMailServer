@@ -4,6 +4,20 @@ All notable changes to **SparkMailServer** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-11-28
+
+### Added
+
+- **Authoritative Admin/COS Policy Binding for Webmail (`cos_service.go`, `handlers_webmail_collab.go`, `handlers_auth_overview.go`):**
+  - Expanded `EffectiveMailboxPolicy` with mailbox usage (`used_mb`), recipient limit (`max_recipients_per_msg`), per-module toggles (`contacts_enabled`, `calendar_enabled`, `tasks_enabled`, `briefcase_enabled`, `notes_enabled`), `mfa_required`, `totp_enabled`, polling/session timeouts, default theme/locale, and `blocked_extensions`.
+  - Enriched `/api/v1/auth/login` and `/api/v1/auth/session` responses via `buildAccountPayload()` with COS metadata and resolved effective policies.
+  - Added end-user webmail config & sync endpoints (`GET`/`PUT /api/v1/mail/client-config`, `GET /api/v1/mail/sieve`, `GET`/`PUT /api/v1/mail/autoresponder`, `POST`/`DELETE /api/v1/mail/identities` / `/{id}`, `GET`/`DELETE /api/v1/auth/sessions` / `/{id}`, and `DELETE /api/v1/auth/app-passwords/{id}`).
+  - Enforced server-side recipient limits and `min(COS, MTA)` max message sizes in `handleMailSend()`, and `sieve_enabled` checks in `handleVisualSieve()`.
+- **Sidebar Quick Settings & COS-Gated Webmail UI (`SidebarQuickSettings.tsx`, `Sidebar.tsx`, `SyncProtocolsTab.tsx`, `WebmailContext.tsx`, `ComposeModal.tsx`):**
+  - Added `SidebarQuickSettings` directly in the webmail sidebar for toggling optional workspace tabs (COS-disabled modules show locked Admin COS badges), Light/Dark theme, EN/ID language, 3-pane layout mode, and live quota bar.
+  - Renamed `nav.self_service` to **Settings** (`Pengaturan`) and updated `SettingsPortalPage` / `SyncProtocolsTab` to display read-only Admin/MTA/COS limits while persisting signature, layout, theme, and sidebar visibility to `/api/v1/mail/client-config`.
+  - Wired Out-of-Office (`SecurityAutoconfigTab`) and Sender Identity CRUD (`IdentitiesTemplatesTab`) to live backend endpoints, and enforced COS attachment/recipient/size/S/MIME limits inside `ComposeModal`.
+
 ## [1.1.0] - 2026-11-28
 
 ### Changed

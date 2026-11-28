@@ -125,8 +125,21 @@ export function SieveRulesTab() {
     setRuleError("");
   };
 
+  const sieveDisabled = Boolean(
+    ctx.effectivePolicy && !ctx.effectivePolicy.sieve_enabled,
+  );
+
   return (
     <div className="space-y-5">
+      {sieveDisabled && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-700 dark:text-amber-300 font-medium"
+        >
+          Sieve filtering is disabled for your mailbox by your administrator&apos;s
+          Class of Service policy.
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold">
@@ -140,7 +153,8 @@ export function SieveRulesTab() {
         <button
           type="button"
           onClick={ctx.runSieveRulesNow}
-          className="min-h-[38px] px-3.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl inline-flex items-center gap-1.5"
+          disabled={sieveDisabled}
+          className="min-h-[38px] px-3.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-50"
         >
           <Play className="w-3.5 h-3.5" />
           <span>Run Filters on Inbox</span>
@@ -150,7 +164,9 @@ export function SieveRulesTab() {
       <form
         onSubmit={handleCreateRule}
         noValidate
-        className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 space-y-3"
+        className={`p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 space-y-3 ${
+          sieveDisabled ? "opacity-60 pointer-events-none" : ""
+        }`}
       >
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
           <input

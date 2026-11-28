@@ -282,7 +282,7 @@ test.describe("SparkMailServer Cross-Device & Xiaomi Redmi/POCO Responsive Matri
     await assertNoHorizontalOverflow(page, "desktop briefcase");
 
     await page
-      .getByRole("button", { name: /User Security & Sieve/i })
+      .getByRole("button", { name: /(Settings|Pengaturan|User Security & Sieve)/i })
       .first()
       .click();
     await expect(page.locator("main h1")).toBeVisible();

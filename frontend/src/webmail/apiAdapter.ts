@@ -1,10 +1,17 @@
 import { apiFetch, isLiveBackendExpected } from "../lib/api";
 import type {
   BriefcaseFileRecord,
+  MailClientConfigResponse,
   MailFolderItem,
   SharedCommentItem,
+  WebmailClientPreferences,
 } from "../types";
-import type { CalendarEvent, MailMessage, SieveFilterRule } from "./types";
+import type {
+  CalendarEvent,
+  MailMessage,
+  SenderIdentity,
+  SieveFilterRule,
+} from "./types";
 import { clearMailboxSnapshotFromIdb } from "./utils/offlineStore";
 
 interface RemoteThreadSummary {
@@ -217,6 +224,16 @@ export async function sendMailViaApi(input: {
   return { queued: res.status === "queued", messageId: res.message_id };
 }
 
+function mapSieveFieldToHeader(field: SieveFilterRule["field"]): string {
+  if (field === "sender") return "From";
+  return "Subject";
+}
+
+function mapSieveActionToGo(action: SieveFilterRule["actionType"]): string {
+  if (action === "move_folder") return "fileinto";
+  return "mark_read";
+}
+
 export async function saveSieveRulesViaApi(
   name: string,
   rules: SieveFilterRule[],
@@ -226,21 +243,17 @@ export async function saveSieveRulesViaApi(
   }
   const astRules = rules.map((r) => ({
     name: r.name,
-    enabled: r.enabled,
     match_all: true,
     conditions: [
       {
-        field: r.field,
+        header: mapSieveFieldToHeader(r.field),
         operator: "contains",
         value: r.contains,
       },
     ],
-    actions: [
-      {
-        type: r.actionType === "move_folder" ? "fileinto" : "addflag",
-        target: r.actionValue,
-      },
-    ],
+    action: mapSieveActionToGo(r.actionType),
+    action_arg: r.actionValue ?? "INBOX",
+    stop: true,
   }));
   const res = await apiFetch<{ compiled_sieve: string }>(MAIL_SIEVE_ENDPOINT, {
     method: "PUT",
@@ -360,4 +373,102 @@ export function setupTotpViaApi(): Promise<{
       body: JSON.stringify({}),
     },
   );
+}
+
+export async function fetchClientConfigViaApi(): Promise<MailClientConfigResponse | null> {
+  if (!isLiveBackendExpected()) return null;
+  try {
+    return await apiFetch<MailClientConfigResponse>("/api/v1/mail/client-config");
+  } catch {
+    return null;
+  }
+}
+
+export async function saveClientConfigViaApi(payload: {
+  locale?: string;
+  theme?: string;
+  signature_html?: string;
+  preferences?: Partial<WebmailClientPreferences>;
+}): Promise<MailClientConfigResponse | null> {
+  if (!isLiveBackendExpected()) return null;
+  try {
+    return await apiFetch<MailClientConfigResponse>(
+      "/api/v1/mail/client-config",
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      },
+    );
+  } catch {
+    return null;
+  }
+}
+
+export async function saveAutoresponderViaApi(payload: {
+  subject: string;
+  body_text: string;
+  days_interval: number;
+  enabled: boolean;
+}): Promise<boolean> {
+  if (!isLiveBackendExpected()) return false;
+  await apiFetch("/api/v1/mail/autoresponder", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+  return true;
+}
+
+export async function revokeAppPasswordViaApi(id: string): Promise<boolean> {
+  if (!isLiveBackendExpected()) return false;
+  await apiFetch(`/api/v1/auth/app-passwords/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  return true;
+}
+
+export async function revokeOwnSessionViaApi(id: string): Promise<boolean> {
+  if (!isLiveBackendExpected()) return false;
+  await apiFetch(`/api/v1/auth/sessions/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  return true;
+}
+
+export async function createIdentityViaApi(payload: {
+  display_name: string;
+  from_email: string;
+  reply_to?: string;
+  signature_html?: string;
+  is_default?: boolean;
+}): Promise<SenderIdentity | null> {
+  if (!isLiveBackendExpected()) return null;
+  const created = await apiFetch<{
+    id: string;
+    display_name: string;
+    from_email: string;
+    reply_to?: string;
+    signature_html?: string;
+    is_default?: boolean;
+  }>("/api/v1/mail/identities", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return {
+    id: created.id,
+    label: created.is_default ? "Primary Identity" : "Alias",
+    displayName: created.display_name,
+    email: created.from_email,
+    replyTo: created.reply_to,
+    organization: created.from_email.split("@")[1] ?? "localhost",
+    signature: created.signature_html ?? "",
+    isDefault: Boolean(created.is_default),
+  };
+}
+
+export async function deleteIdentityViaApi(id: string): Promise<boolean> {
+  if (!isLiveBackendExpected()) return false;
+  await apiFetch(`/api/v1/mail/identities/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  return true;
 }
