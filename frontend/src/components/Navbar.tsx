@@ -412,7 +412,7 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
                 <Mail className="h-4 w-4" aria-hidden="true" />
               </div>
             )}
-            <span className="hidden min-[360px]:inline sm:hidden font-bold tracking-tight text-sm text-text-primary whitespace-nowrap truncate max-w-[110px]">
+            <span className="hidden xs:inline sm:hidden font-bold tracking-tight text-sm text-text-primary whitespace-nowrap truncate max-w-27.5">
               {branding?.brand_name?.trim() || "SparkMail"}
             </span>
             <div className="hidden sm:flex items-center gap-1.5">

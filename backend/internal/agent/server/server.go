@@ -548,3 +548,7 @@ func (s *AgentServer) SyncMTAGlobalSettings(ctx context.Context, req *agentv1.Sy
 	}
 	return okOp("MTA global settings synchronized"), nil
 }
+
+func (s *AgentServer) SyncThreatIPBlocklists(ctx context.Context, req *agentv1.SyncThreatIPBlocklistsRequest) (*agentv1.SyncThreatIPBlocklistsResponse, error) {
+	return drivers.SyncThreatIPBlocklists(ctx, s.Profile, req, s.MailPaths.SkipExternalReload)
+}

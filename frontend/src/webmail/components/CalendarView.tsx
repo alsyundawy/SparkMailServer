@@ -165,7 +165,7 @@ export function CalendarView() {
           <button
             type="button"
             onClick={() => openCreateModal()}
-            className="w-full min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl flex items-center justify-center gap-2"
+            className="w-full min-h-10.5 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl flex items-center justify-center gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>New Event</span>
@@ -173,7 +173,7 @@ export function CalendarView() {
           <button
             type="button"
             onClick={handleExportIcs}
-            className="w-full min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5"
+            className="w-full min-h-9.5 px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export .ics</span>
@@ -188,7 +188,7 @@ export function CalendarView() {
             {calendars.map((cal) => (
               <label
                 key={cal.id}
-                className="min-h-[36px] px-2.5 py-1 rounded-xl flex items-center gap-2.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="min-h-9 px-2.5 py-1 rounded-xl flex items-center gap-2.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <input
                   type="checkbox"
@@ -252,7 +252,7 @@ export function CalendarView() {
                 type="button"
                 onClick={() => stepMonth(-1)}
                 aria-label="Previous month"
-                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800"
+                className="min-h-9 min-w-9 flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -263,7 +263,7 @@ export function CalendarView() {
                   setCurrentMonth(10);
                   setSelectedDate(TODAY_ISO);
                 }}
-                className="min-h-[36px] px-3 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-800"
+                className="min-h-9 px-3 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-800"
               >
                 Today
               </button>
@@ -271,7 +271,7 @@ export function CalendarView() {
                 type="button"
                 onClick={() => stepMonth(1)}
                 aria-label="Next month"
-                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800"
+                className="min-h-9 min-w-9 flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -291,7 +291,7 @@ export function CalendarView() {
                   key={m.id}
                   type="button"
                   onClick={() => setViewMode(m.id)}
-                  className={`min-h-[32px] px-3 py-1 text-xs font-medium rounded-lg ${
+                  className={`min-h-8 px-3 py-1 text-xs font-medium rounded-lg ${
                     viewMode === m.id
                       ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs"
                       : "text-slate-600 dark:text-slate-400"
@@ -304,7 +304,7 @@ export function CalendarView() {
             <button
               type="button"
               onClick={() => openCreateModal()}
-              className="lg:hidden min-h-[36px] px-3 text-xs font-semibold text-white bg-blue-600 rounded-xl inline-flex items-center gap-1"
+              className="lg:hidden min-h-9 px-3 text-xs font-semibold text-white bg-blue-600 rounded-xl inline-flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Event</span>
@@ -314,7 +314,7 @@ export function CalendarView() {
 
         <div className="flex-1 overflow-y-auto">
           {viewMode === "month" && (
-            <div className="flex flex-col h-full min-h-[500px]">
+            <div className="flex flex-col h-full min-h-125">
               <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40">
                 {DAY_SHORT.map((day) => (
                   <div
@@ -337,7 +337,7 @@ export function CalendarView() {
                   return (
                     <div
                       key={cell.dateStr}
-                      className={`p-1.5 sm:p-2 flex flex-col min-h-[72px] ${getMonthCellBgClass(
+                      className={`p-1.5 sm:p-2 flex flex-col min-h-18 ${getMonthCellBgClass(
                         isSelected,
                         cell.inCurrentMonth,
                       )}`}
@@ -368,7 +368,7 @@ export function CalendarView() {
                             className="w-full px-1.5 py-0.5 rounded text-left text-[11px] truncate flex items-center gap-1 bg-slate-100 dark:bg-slate-900"
                           >
                             <span
-                              className="w-1.5 h-1.5 rounded-[2px] shrink-0"
+                              className="w-1.5 h-1.5 rounded-xs shrink-0"
                               style={{
                                 backgroundColor:
                                   calendarColorMap.get(ev.calendarId) ??
@@ -397,7 +397,7 @@ export function CalendarView() {
                 return (
                   <div
                     key={dateStr}
-                    className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 flex flex-col min-h-[200px]"
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 flex flex-col min-h-50"
                   >
                     <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
                       <span className="text-xs font-semibold">

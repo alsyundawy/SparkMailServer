@@ -67,7 +67,7 @@ export function BriefcasePanel() {
               }}
               aria-label="Briefcase filename"
               placeholder="Filename (e.g. Architecture_Brief.pdf)"
-              className="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
+              className="w-full min-h-10.5 px-3.5 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
             />
           </div>
           <div className="sm:col-span-3">
@@ -79,7 +79,7 @@ export function BriefcasePanel() {
                   e.target.value as Exclude<BriefcaseCategory, "all">,
                 )
               }
-              className="w-full min-h-[42px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
+              className="w-full min-h-10.5 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
             >
               <option value="dokumen">Documents</option>
               <option value="presentasi">Presentations</option>
@@ -89,7 +89,7 @@ export function BriefcasePanel() {
           <div className="sm:col-span-3">
             <button
               type="submit"
-              className="w-full min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl flex items-center justify-center gap-2 whitespace-nowrap"
+              className="w-full min-h-10.5 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl flex items-center justify-center gap-2 whitespace-nowrap"
             >
               <Upload className="w-4 h-4" />
               <span>Save File</span>
@@ -116,7 +116,7 @@ export function BriefcasePanel() {
             key={cat.id}
             type="button"
             onClick={() => setFileCategory(cat.id)}
-            className={`min-h-[36px] px-3.5 py-1.5 text-xs font-medium rounded-xl whitespace-nowrap shrink-0 ${
+            className={`min-h-9 px-3.5 py-1.5 text-xs font-medium rounded-xl whitespace-nowrap shrink-0 ${
               fileCategory === cat.id
                 ? "bg-slate-900 text-white dark:bg-blue-600"
                 : "bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400"
@@ -157,7 +157,7 @@ export function BriefcasePanel() {
                   onClick={() =>
                     void ctx.createBriefcaseShareLink(file.id, file.name)
                   }
-                  className="min-h-[36px] px-2.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-800 inline-flex items-center gap-1"
+                  className="min-h-9 px-2.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-800 inline-flex items-center gap-1"
                 >
                   <Link2 className="w-3.5 h-3.5" />
                   <span>Copy Link</span>
@@ -171,7 +171,7 @@ export function BriefcasePanel() {
                       body: `Sharing Briefcase file "${file.name}" (${file.sizeLabel}).`,
                     })
                   }
-                  className="min-h-[36px] px-2.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-800 inline-flex items-center gap-1"
+                  className="min-h-9 px-2.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-800 inline-flex items-center gap-1"
                 >
                   <Share2 className="w-3.5 h-3.5" />
                   <span>Email</span>
@@ -180,7 +180,7 @@ export function BriefcasePanel() {
                   type="button"
                   onClick={() => ctx.deleteBriefcaseFile(file.id)}
                   aria-label={`Delete ${file.name}`}
-                  className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600"
+                  className="min-h-9 min-w-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

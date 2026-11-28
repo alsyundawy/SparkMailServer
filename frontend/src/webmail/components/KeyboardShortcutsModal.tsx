@@ -90,7 +90,7 @@ function KeyboardShortcutsModalInner({
             type="button"
             onClick={onClose}
             aria-label="Close keyboard shortcuts modal"
-            className="min-h-[38px] min-w-[38px] -mr-1.5 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="min-h-9.5 min-w-9.5 -mr-1.5 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="w-4 h-4" />
           </button>
@@ -158,7 +158,7 @@ function KeyboardShortcutsModalInner({
                       prev === item.id ? null : item.id,
                     );
                   }}
-                  className={`min-w-[44px] px-2.5 py-1.5 font-mono font-semibold text-[11px] rounded-lg border transition-colors shrink-0 disabled:opacity-40 ${
+                  className={`min-w-11 px-2.5 py-1.5 font-mono font-semibold text-[11px] rounded-lg border transition-colors shrink-0 disabled:opacity-40 ${
                     isCapturing
                       ? "bg-blue-600 text-white border-blue-600"
                       : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700"

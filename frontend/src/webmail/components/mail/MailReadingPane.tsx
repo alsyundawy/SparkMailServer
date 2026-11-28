@@ -200,7 +200,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
             aria-label="Back to message list"
             className={`${
               props.layoutMode === "list" ? "flex" : "md:hidden flex"
-            } min-h-[40px] min-w-[40px] -ml-1.5 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800`}
+            } min-h-10 min-w-10 -ml-1.5 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800`}
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -217,7 +217,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
                 originalMessageId: selectedMessage.id,
               })
             }
-            className="min-h-[38px] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl inline-flex items-center gap-1.5"
+            className="min-h-9.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl inline-flex items-center gap-1.5"
           >
             <Reply className="w-4 h-4" />
             <span>{t("webmail.reply", { defaultValue: "Reply" })}</span>
@@ -234,7 +234,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
                 originalMessageId: selectedMessage.id,
               })
             }
-            className="hidden sm:inline-flex min-h-[38px] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl items-center gap-1.5"
+            className="hidden sm:inline-flex min-h-9.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl items-center gap-1.5"
           >
             <ReplyAll className="w-4 h-4" />
             <span>Reply All</span>
@@ -250,7 +250,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
                 attachments: selectedMessage.attachments,
               })
             }
-            className="hidden sm:inline-flex min-h-[38px] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl items-center gap-1.5"
+            className="hidden sm:inline-flex min-h-9.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl items-center gap-1.5"
           >
             <Forward className="w-4 h-4" />
             <span>Forward</span>
@@ -260,7 +260,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
             type="button"
             data-testid="parse-to-calendar-btn"
             onClick={handleParseToCalendar}
-            className="min-h-[38px] px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-xl inline-flex items-center gap-1.5"
+            className="min-h-9.5 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-xl inline-flex items-center gap-1.5"
           >
             <CalendarPlus className="w-3.5 h-3.5" />
             <span>Parse to Calendar</span>
@@ -272,7 +272,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
             type="button"
             onClick={() => props.onToggleRead(selectedMessage.id)}
             aria-label={selectedMessage.isRead ? "Mark unread" : "Mark read"}
-            className="min-h-[38px] min-w-[36px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="min-h-9.5 min-w-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             {selectedMessage.isRead ? (
               <Mail className="w-4 h-4" />
@@ -287,7 +287,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
               setOpenMenu((m) => (m === "snooze" ? null : "snooze"))
             }
             aria-label="Snooze message"
-            className="min-h-[38px] min-w-[36px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="min-h-9.5 min-w-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <Clock className="w-4 h-4" />
           </button>
@@ -315,7 +315,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
             type="button"
             onClick={() => setOpenMenu((m) => (m === "move" ? null : "move"))}
             aria-label="Move to folder"
-            className="min-h-[38px] min-w-[36px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="min-h-9.5 min-w-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <FolderInput className="w-4 h-4" />
           </button>
@@ -352,7 +352,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
             type="button"
             onClick={() => setOpenMenu((m) => (m === "tags" ? null : "tags"))}
             aria-label="Manage labels"
-            className="min-h-[38px] min-w-[36px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="min-h-9.5 min-w-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <Tag className="w-4 h-4" />
           </button>
@@ -378,7 +378,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
             type="button"
             onClick={() => props.onToggleFlag(selectedMessage.id)}
             aria-label="Toggle follow-up flag"
-            className={`min-h-[38px] min-w-[36px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 ${
+            className={`min-h-9.5 min-w-9 flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 ${
               selectedMessage.isFlagged
                 ? "text-red-600"
                 : "text-slate-600 dark:text-slate-300"
@@ -391,7 +391,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
             type="button"
             onClick={() => props.onMoveFolder(selectedMessage.id, "archive")}
             aria-label="Archive"
-            className="min-h-[38px] min-w-[36px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="min-h-9.5 min-w-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <Archive className="w-4 h-4" />
           </button>
@@ -400,7 +400,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
             type="button"
             onClick={() => props.onDeleteMessage(selectedMessage)}
             aria-label="Delete"
-            className="min-h-[38px] min-w-[36px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:text-red-600 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="min-h-9.5 min-w-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:text-red-600 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -409,7 +409,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
             type="button"
             onClick={() => setOpenMenu((m) => (m === "more" ? null : "more"))}
             aria-label="More message actions"
-            className="min-h-[38px] min-w-[36px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="min-h-9.5 min-w-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <MoreHorizontal className="w-4 h-4" />
           </button>
@@ -569,7 +569,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
                 {selectedMessage.attachments.map((att) => (
                   <div
                     key={att.id}
-                    className="min-h-[50px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 flex items-center justify-between gap-2"
+                    className="min-h-12.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 flex items-center justify-between gap-2"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <Paperclip className="w-4 h-4 text-blue-600 shrink-0" />
@@ -658,7 +658,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
                 data-testid="generate-smart-replies-btn"
                 disabled={smartReplyLoading}
                 onClick={handleSmartReply}
-                className="min-h-[34px] px-3 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 border border-blue-200 rounded-xl inline-flex items-center gap-1.5"
+                className="min-h-8.5 px-3 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 border border-blue-200 rounded-xl inline-flex items-center gap-1.5"
               >
                 {smartReplyLoading ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -724,7 +724,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
                     }
                     e.target.value = "";
                   }}
-                  className="min-h-[32px] max-w-[240px] px-2.5 py-1 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg"
+                  className="min-h-8 max-w-60 px-2.5 py-1 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg"
                 >
                   <option value="" disabled>
                     Insert Reply Template ({replyTemplates.length})...
@@ -752,7 +752,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
               <button
                 type="submit"
                 disabled={!quickReplyText.trim()}
-                className="min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-45 rounded-xl flex items-center gap-2"
+                className="min-h-10.5 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-45 rounded-xl flex items-center gap-2"
               >
                 <Send className="w-4 h-4" />
                 <span>{props.isOnline ? "Send Reply" : "Queue Reply"}</span>

@@ -237,7 +237,7 @@ export function ComposeTemplatesMenu({
                       setEditTplBody(resp.body);
                     }}
                     aria-label={`Edit template ${resp.title}`}
-                    className="min-h-[28px] min-w-[28px] flex items-center justify-center rounded-md text-slate-400 hover:text-blue-600"
+                    className="min-h-7 min-w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-blue-600"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
@@ -354,7 +354,7 @@ export function UniversalTemplateQuickBar({
             if (tpl) onSelectTemplate(tpl);
             e.target.value = "";
           }}
-          className="min-h-[34px] max-w-[220px] px-2.5 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200"
+          className="min-h-8.5 max-w-55 px-2.5 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200"
         >
           <option value="" disabled>
             Draft Templates ({draftTemplates.length})...
@@ -375,7 +375,7 @@ export function UniversalTemplateQuickBar({
             if (tpl) onSelectTemplate(tpl);
             e.target.value = "";
           }}
-          className="min-h-[34px] max-w-[220px] px-2.5 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200"
+          className="min-h-8.5 max-w-55 px-2.5 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200"
         >
           <option value="" disabled>
             Reply Templates ({replyTemplates.length})...

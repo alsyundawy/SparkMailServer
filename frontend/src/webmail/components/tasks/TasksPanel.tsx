@@ -13,7 +13,7 @@ const PRIORITY_META: Record<
 };
 
 const INPUT_CLS =
-  "w-full min-h-[42px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100";
+  "w-full min-h-10.5 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100";
 
 export function TasksPanel() {
   const ctx = useWebmail();
@@ -109,7 +109,7 @@ export function TasksPanel() {
             />
             <button
               type="submit"
-              className="min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="min-h-10.5 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4" />
               <span>Add</span>
@@ -135,7 +135,7 @@ export function TasksPanel() {
             key={f.id}
             type="button"
             onClick={() => setTaskFilter(f.id)}
-            className={`min-h-[36px] px-3.5 py-1.5 text-xs font-medium rounded-xl ${
+            className={`min-h-9 px-3.5 py-1.5 text-xs font-medium rounded-xl ${
               taskFilter === f.id
                 ? "bg-slate-900 text-white dark:bg-blue-600"
                 : "bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400"
@@ -190,7 +190,7 @@ export function TasksPanel() {
                   type="button"
                   onClick={() => ctx.deleteTask(task.id)}
                   aria-label={`Delete task ${task.title}`}
-                  className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600"
+                  className="min-h-9.5 min-w-9.5 flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

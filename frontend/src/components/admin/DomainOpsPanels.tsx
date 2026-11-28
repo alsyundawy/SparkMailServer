@@ -275,7 +275,7 @@ const DomainOpsEditor: React.FC<DomainOpsEditorProps> = ({
                   Observed: {chk.observed}
                 </p>
                 {!chk.ok && (
-                  <p className="mt-1 text-[11px] text-accent-text break-words">
+                  <p className="mt-1 text-[11px] text-accent-text wrap-break-word">
                     Fix: {chk.fix_hint}
                   </p>
                 )}
@@ -438,7 +438,7 @@ const DomainOpsEditor: React.FC<DomainOpsEditorProps> = ({
               </button>
             </div>
             {stagedInfo ? (
-              <p className="font-mono text-[11px] text-accent-text break-words">
+              <p className="font-mono text-[11px] text-accent-text wrap-break-word">
                 {stagedInfo}
               </p>
             ) : null}

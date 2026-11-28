@@ -19,7 +19,7 @@ import {
 import { useWebmail } from "../../WebmailContext";
 
 const INPUT_CLS =
-  "w-full min-h-[40px] px-3 py-1.5 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100";
+  "w-full min-h-10 px-3 py-1.5 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100";
 
 const OOO_STATUS_LABELS: Record<string, { text: string; tone: string }> = {
   aktif: { text: "Active", tone: "text-emerald-600 dark:text-emerald-400" },
@@ -197,7 +197,7 @@ export function SecurityAutoconfigTab() {
             <button
               type="button"
               onClick={() => void handleSetupTotp()}
-              className="min-h-[38px] px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
+              className="min-h-9.5 px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
             >
               Generate / Rotate TOTP Secret
             </button>
@@ -294,7 +294,7 @@ export function SecurityAutoconfigTab() {
           </select>
           <button
             type="submit"
-            className="sm:col-span-3 min-h-[40px] px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl inline-flex items-center justify-center gap-1.5"
+            className="sm:col-span-3 min-h-10 px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl inline-flex items-center justify-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Generate Token</span>
@@ -411,7 +411,7 @@ export function SecurityAutoconfigTab() {
             </label>
             <button
               type="submit"
-              className="min-h-[38px] px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
+              className="min-h-9.5 px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
             >
               Save Vacation Responder
             </button>
@@ -484,7 +484,7 @@ export function SecurityAutoconfigTab() {
             />
             <button
               type="submit"
-              className="min-h-[40px] px-3 text-xs font-semibold text-white bg-slate-900 dark:bg-blue-600 rounded-xl"
+              className="min-h-10 px-3 text-xs font-semibold text-white bg-slate-900 dark:bg-blue-600 rounded-xl"
             >
               Block
             </button>

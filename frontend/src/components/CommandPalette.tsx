@@ -70,7 +70,7 @@ export const CommandPalette: React.FC<Readonly<CommandPaletteProps>> = ({
           onClose();
         }
       }}
-      className="fixed inset-0 z-50 m-0 h-screen h-dvh w-full max-h-none max-w-none flex items-start justify-center pt-[min(6rem,8dvh)] bg-black/60 backdrop-blur-sm border-0 p-3 sm:p-4 text-text-primary"
+      className="fixed inset-0 z-50 m-0 h-dvh w-full max-h-none max-w-none flex items-start justify-center pt-[min(6rem,8dvh)] bg-black/60 backdrop-blur-sm border-0 p-3 sm:p-4 text-text-primary"
     >
       <div className="w-full max-w-lg max-h-[84dvh] landscape-scroll-safe flex flex-col rounded-xl border border-border-subtle bg-bg-card shadow-2xl overflow-hidden">
         <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-3 bg-bg-elevated">

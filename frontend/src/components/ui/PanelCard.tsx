@@ -48,13 +48,13 @@ export const PanelCard: React.FC<PanelCardProps> = ({
           {icon && <div className="shrink-0">{icon}</div>}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-bold text-text-primary break-words">
+              <h2 className="text-sm font-bold text-text-primary wrap-break-word">
                 {title}
               </h2>
               {badge}
             </div>
             {subtitle && (
-              <p className="text-[11px] text-text-secondary break-words">
+              <p className="text-[11px] text-text-secondary wrap-break-word">
                 {subtitle}
               </p>
             )}

@@ -170,7 +170,7 @@ function AttachmentPreviewModalInner({
               onClick={() =>
                 setViewMode((m) => (m === "modal" ? "sidepanel" : "modal"))
               }
-              className="min-h-[36px] px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="min-h-9 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <PanelRight className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">
@@ -180,7 +180,7 @@ function AttachmentPreviewModalInner({
             <button
               type="button"
               onClick={() => onDownload(attachment)}
-              className="min-h-[36px] px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="min-h-9 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download</span>
@@ -189,7 +189,7 @@ function AttachmentPreviewModalInner({
               type="button"
               onClick={onClose}
               aria-label="Close attachment preview"
-              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="min-h-9 min-w-9 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <X className="w-4 h-4" />
             </button>
@@ -409,7 +409,7 @@ function AttachmentPreviewModalInner({
           {kind === "image" && (
             <div
               data-testid="attachment-preview-image"
-              className="min-h-[300px] flex items-center justify-center p-2 overflow-auto"
+              className="min-h-75 flex items-center justify-center p-2 overflow-auto"
             >
               <img
                 src={imageSrc}
@@ -440,7 +440,7 @@ function AttachmentPreviewModalInner({
                     <pre
                       className={`flex-1 px-3 py-1 text-slate-800 dark:text-slate-200 ${
                         wrapLines
-                          ? "whitespace-pre-wrap break-words"
+                          ? "whitespace-pre-wrap wrap-break-word"
                           : "whitespace-pre overflow-x-auto"
                       }`}
                     >

@@ -53,7 +53,7 @@ export function DataTable<T>({
       {(searchFilter || actionsHeader) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {searchFilter && (
-            <div className="relative flex-1 min-w-0 w-full sm:min-w-[200px] sm:max-w-xs">
+            <div className="relative flex-1 min-w-0 w-full sm:min-w-50 sm:max-w-xs">
               <Search
                 className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-text-muted"
                 aria-hidden="true"

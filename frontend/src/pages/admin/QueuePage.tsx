@@ -420,7 +420,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
         <button
           type="button"
           onClick={() => void triggerInspect(r.queue_id)}
-          className="min-h-[24px] font-mono text-xs font-semibold text-accent-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+          className="min-h-6 font-mono text-xs font-semibold text-accent-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
         >
           <FileText className="h-3 w-3" />
           {r.queue_id}
@@ -491,7 +491,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
               onClick={() => void triggerInspect(r.queue_id)}
               title="Inspect Headers & Envelope"
               aria-label="Inspect Headers & Envelope"
-              className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
+              className="min-h-7 min-w-7 inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
             >
               <Eye className="h-3.5 w-3.5" />
             </button>
@@ -500,7 +500,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
               onClick={() => void triggerItemAction("requeue", r.queue_id)}
               title="Requeue Message"
               aria-label="Requeue Message"
-              className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-accent-primary cursor-pointer"
+              className="min-h-7 min-w-7 inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-accent-primary cursor-pointer"
             >
               <RotateCw className="h-3.5 w-3.5" />
             </button>
@@ -510,7 +510,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
                 onClick={() => void triggerItemAction("release", r.queue_id)}
                 title="Release Message from Hold"
                 aria-label="Release Message from Hold"
-                className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-status-success cursor-pointer"
+                className="min-h-7 min-w-7 inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-status-success cursor-pointer"
               >
                 <PlayCircle className="h-3.5 w-3.5" />
               </button>
@@ -520,7 +520,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
                 onClick={() => void triggerItemAction("hold", r.queue_id)}
                 title="Put Message on Hold"
                 aria-label="Put Message on Hold"
-                className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-status-warning cursor-pointer"
+                className="min-h-7 min-w-7 inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-status-warning cursor-pointer"
               >
                 <PauseCircle className="h-3.5 w-3.5" />
               </button>
@@ -530,7 +530,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
               onClick={() => void triggerItemAction("delete", r.queue_id)}
               title="Delete from Queue"
               aria-label="Delete from Queue"
-              className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-status-danger cursor-pointer"
+              className="min-h-7 min-w-7 inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-status-danger cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -593,7 +593,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
             type="button"
             onClick={() => setErrorMsg(null)}
             aria-label="Dismiss error"
-            className="min-h-[24px] min-w-[24px] inline-flex items-center justify-center rounded text-text-secondary hover:text-text-primary cursor-pointer"
+            className="min-h-6 min-w-6 inline-flex items-center justify-center rounded text-text-secondary hover:text-text-primary cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -607,7 +607,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
             type="button"
             onClick={() => setFlashMsg(null)}
             aria-label="Dismiss notification"
-            className="min-h-[24px] min-w-[24px] inline-flex items-center justify-center rounded text-text-secondary hover:text-text-primary cursor-pointer"
+            className="min-h-6 min-w-6 inline-flex items-center justify-center rounded text-text-secondary hover:text-text-primary cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -738,7 +738,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
                   type="button"
                   onClick={() => setInspectModalOpen(false)}
                   aria-label="Close message inspection modal"
-                  className="min-h-[24px] min-w-[24px] inline-flex items-center justify-center rounded text-text-secondary hover:text-text-primary cursor-pointer"
+                  className="min-h-6 min-w-6 inline-flex items-center justify-center rounded text-text-secondary hover:text-text-primary cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>

@@ -24,7 +24,7 @@ interface WebmailProfileMenuProps {
 }
 
 const MENU_ITEM_CLS =
-  "w-full min-h-[36px] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-medium text-text-primary hover:bg-bg-elevated transition-colors text-left";
+  "w-full min-h-9 flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-medium text-text-primary hover:bg-bg-elevated transition-colors text-left";
 const PILL_ACTIVE_CLS = "bg-accent-primary text-white shadow-xs";
 const PILL_IDLE_CLS =
   "bg-bg-elevated text-text-secondary hover:text-text-primary";
@@ -199,7 +199,7 @@ export const WebmailProfileMenu: React.FC<WebmailProfileMenuProps> = ({
                 <button
                   type="button"
                   onClick={() => handleThemeSwitch(false)}
-                  className={`min-h-[28px] rounded-md flex items-center justify-center gap-1 font-semibold ${
+                  className={`min-h-7 rounded-md flex items-center justify-center gap-1 font-semibold ${
                     isDark ? PILL_IDLE_CLS : PILL_ACTIVE_CLS
                   }`}
                 >
@@ -209,7 +209,7 @@ export const WebmailProfileMenu: React.FC<WebmailProfileMenuProps> = ({
                 <button
                   type="button"
                   onClick={() => handleThemeSwitch(true)}
-                  className={`min-h-[28px] rounded-md flex items-center justify-center gap-1 font-semibold ${
+                  className={`min-h-7 rounded-md flex items-center justify-center gap-1 font-semibold ${
                     isDark ? PILL_ACTIVE_CLS : PILL_IDLE_CLS
                   }`}
                 >
@@ -228,7 +228,7 @@ export const WebmailProfileMenu: React.FC<WebmailProfileMenuProps> = ({
                 <button
                   type="button"
                   onClick={() => handleLocaleSwitch("en")}
-                  className={`min-h-[28px] rounded-md font-semibold ${
+                  className={`min-h-7 rounded-md font-semibold ${
                     activeLocale === "en" ? PILL_ACTIVE_CLS : PILL_IDLE_CLS
                   }`}
                 >
@@ -237,7 +237,7 @@ export const WebmailProfileMenu: React.FC<WebmailProfileMenuProps> = ({
                 <button
                   type="button"
                   onClick={() => handleLocaleSwitch("id")}
-                  className={`min-h-[28px] rounded-md font-semibold ${
+                  className={`min-h-7 rounded-md font-semibold ${
                     activeLocale === "id" ? PILL_ACTIVE_CLS : PILL_IDLE_CLS
                   }`}
                 >
@@ -292,7 +292,7 @@ export const WebmailProfileMenu: React.FC<WebmailProfileMenuProps> = ({
                 setOpen(false);
                 onLogout();
               }}
-              className="w-full min-h-[36px] flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-status-danger hover:bg-status-danger/10 transition-colors text-left"
+              className="w-full min-h-9 flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-status-danger hover:bg-status-danger/10 transition-colors text-left"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t("auth.sign_out")}</span>

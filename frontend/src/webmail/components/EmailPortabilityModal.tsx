@@ -194,7 +194,7 @@ function EmailPortabilityModalInner({
             type="button"
             onClick={onClose}
             aria-label="Close import/export dialog"
-            className="min-h-[38px] min-w-[38px] -mr-1.5 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="min-h-9.5 min-w-9.5 -mr-1.5 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="w-4 h-4" />
           </button>
@@ -247,7 +247,7 @@ function EmailPortabilityModalInner({
                     onChange={(e) =>
                       setTargetFolder(e.target.value as StoredMailFolder)
                     }
-                    className="w-full min-h-[40px] px-3 py-1.5 text-xs bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
+                    className="w-full min-h-10 px-3 py-1.5 text-xs bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
                   >
                     <option value="inbox">Inbox</option>
                     <option value="archive">Archive</option>
@@ -343,7 +343,7 @@ function EmailPortabilityModalInner({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[40px] px-4 py-2 text-xs font-medium text-slate-600 rounded-xl"
+                  className="min-h-10 px-4 py-2 text-xs font-medium text-slate-600 rounded-xl"
                 >
                   Cancel
                 </button>
@@ -356,7 +356,7 @@ function EmailPortabilityModalInner({
                     onImportMessages(parsedPreview, targetFolder);
                     onClose();
                   }}
-                  className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-40 rounded-xl inline-flex items-center gap-1.5"
+                  className="min-h-10 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-40 rounded-xl inline-flex items-center gap-1.5"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>Import ({parsedPreview.length})</span>
@@ -390,7 +390,7 @@ function EmailPortabilityModalInner({
                         setExportScope("folder");
                         setExportFolderId(e.target.value as MailFolderId);
                       }}
-                      className="w-full min-h-[36px] px-3 py-1.5 text-xs bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
+                      className="w-full min-h-9 px-3 py-1.5 text-xs bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
                     >
                       {EXPORTABLE_BUILTIN_FOLDERS.map((bf) => (
                         <option key={bf.id} value={bf.id}>
@@ -444,7 +444,7 @@ function EmailPortabilityModalInner({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[40px] px-4 py-2 text-xs font-medium text-slate-600 rounded-xl"
+                  className="min-h-10 px-4 py-2 text-xs font-medium text-slate-600 rounded-xl"
                 >
                   Cancel
                 </button>
@@ -453,7 +453,7 @@ function EmailPortabilityModalInner({
                   data-testid="export-mbox-btn"
                   disabled={exportTargetMessages.length === 0}
                   onClick={handleExportMbox}
-                  className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-40 rounded-xl inline-flex items-center gap-1.5"
+                  className="min-h-10 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-40 rounded-xl inline-flex items-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download .mbox ({exportTargetMessages.length})</span>

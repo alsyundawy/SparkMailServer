@@ -415,7 +415,7 @@ export const TrackingCenterPage: React.FC<TrackingCenterPageProps> = ({
                     type="button"
                     onClick={() => void removeSuppression(s.id)}
                     aria-label={`Remove ${s.address}`}
-                    className="min-h-[24px] min-w-[24px] inline-flex items-center justify-center rounded text-status-danger hover:bg-status-danger/10"
+                    className="min-h-6 min-w-6 inline-flex items-center justify-center rounded text-status-danger hover:bg-status-danger/10"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

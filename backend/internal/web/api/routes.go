@@ -163,6 +163,7 @@ func (s *Server) registerAdminControlRoutes(authed chi.Router) {
 		admin.Get("/api/v1/admin/mobile-devices", s.handleMobileDevices)
 		admin.Get("/api/v1/admin/transport-maps", s.handleTransportMaps)
 		admin.Get("/api/v1/security/firewall", s.handleFirewallMatrix)
+		admin.Get("/api/v1/security/firewall/blocklists", s.handleFirewallThreatBlocklists)
 	})
 
 	// Privileged Mutation Routes (Global/Domain Admins only)
@@ -261,6 +262,8 @@ func (s *Server) registerAdminControlRoutes(authed chi.Router) {
 		root.Post("/api/v1/security/crowdsec", s.handleCrowdSecControl)
 		root.Delete("/api/v1/security/crowdsec", s.handleCrowdSecControl)
 		root.Post("/api/v1/security/firewall/rehydrate", s.handleFirewallMatrix)
+		root.Put("/api/v1/security/firewall/blocklists", s.handleFirewallThreatBlocklists)
+		root.Post("/api/v1/security/firewall/blocklists/sync", s.handleFirewallThreatBlocklists)
 		root.Put("/api/v1/security/waf", s.handleFirewallMatrix)
 		root.Post("/api/v1/admin/backups/ops", s.handleBackupOps)
 		root.Get("/api/v1/admin/backups/snapshots", s.handleBackupsManage)

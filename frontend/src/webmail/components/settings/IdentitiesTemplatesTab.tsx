@@ -16,7 +16,7 @@ import {
 import { useWebmail } from "../../WebmailContext";
 
 const INPUT_CLS =
-  "w-full min-h-[40px] px-3 py-1.5 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100";
+  "w-full min-h-10 px-3 py-1.5 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100";
 
 export function IdentitiesTemplatesTab() {
   const ctx = useWebmail();
@@ -148,7 +148,7 @@ export function IdentitiesTemplatesTab() {
                     onClick={() =>
                       void ctx.deleteIdentity(ident.id).catch(() => undefined)
                     }
-                    className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center text-slate-400 hover:text-red-600 rounded"
+                    className="min-h-7 min-w-7 inline-flex items-center justify-center text-slate-400 hover:text-red-600 rounded"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -192,7 +192,7 @@ export function IdentitiesTemplatesTab() {
           />
           <button
             type="submit"
-            className="min-h-[40px] px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl inline-flex items-center justify-center gap-1.5"
+            className="min-h-10 px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl inline-flex items-center justify-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Identity</span>
@@ -220,7 +220,7 @@ export function IdentitiesTemplatesTab() {
                 key={kind}
                 type="button"
                 onClick={() => setTplKindFilter(kind)}
-                className={`min-h-[32px] px-2.5 rounded-lg text-xs font-medium capitalize ${
+                className={`min-h-8 px-2.5 rounded-lg text-xs font-medium capitalize ${
                   tplKindFilter === kind
                     ? "bg-blue-600 text-white"
                     : "bg-slate-100 dark:bg-slate-900 text-slate-600"
@@ -295,14 +295,14 @@ export function IdentitiesTemplatesTab() {
                   setTplSubject("");
                   setTplBody("");
                 }}
-                className="min-h-[36px] px-3 text-xs text-slate-500"
+                className="min-h-9 px-3 text-xs text-slate-500"
               >
                 Cancel Edit
               </button>
             )}
             <button
               type="submit"
-              className="min-h-[36px] px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
+              className="min-h-9 px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
             >
               {editingTplId ? "Update Template" : "Save Template"}
             </button>
@@ -320,7 +320,7 @@ export function IdentitiesTemplatesTab() {
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-95 overflow-y-auto pr-1">
           {filteredTemplates.map((tpl) => (
             <div
               key={tpl.id}

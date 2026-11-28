@@ -95,7 +95,7 @@ export const MailWorkspacePage: React.FC<MailWorkspacePageProps> = ({
           <button
             type="button"
             onClick={() => openCompose({ mode: "new" })}
-            className="lg:hidden min-h-[34px] px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-colors"
+            className="lg:hidden min-h-8.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-colors"
           >
             <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t("webmail.compose", { defaultValue: "Compose" })}</span>
@@ -104,7 +104,7 @@ export const MailWorkspacePage: React.FC<MailWorkspacePageProps> = ({
             type="button"
             onClick={() => setShowQuarantine((prev) => !prev)}
             data-testid="webmail-quarantine-btn"
-            className={`min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+            className={`min-h-8.5 px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
               quarantineItems.length > 0
                 ? "border-amber-400/50 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                 : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
@@ -122,7 +122,7 @@ export const MailWorkspacePage: React.FC<MailWorkspacePageProps> = ({
             type="button"
             onClick={triggerManualSync}
             disabled={isSyncing}
-            className="min-h-[34px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors"
+            className="min-h-8.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`}

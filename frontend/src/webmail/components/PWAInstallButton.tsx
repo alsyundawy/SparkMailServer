@@ -18,7 +18,7 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
 
   const sizeClass = compact
     ? "min-h-[38px] px-3 py-1.5 text-xs"
-    : "min-h-[42px] px-3.5 py-2 text-xs sm:text-sm";
+    : "min-h-10.5 px-3.5 py-2 text-xs sm:text-sm";
 
   if (canInstall) {
     return (
@@ -73,7 +73,7 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
                 aria-label={t("common.close", { defaultValue: "Close" })}
-                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="min-h-9 min-w-9 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -93,7 +93,7 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
             <button
               type="button"
               onClick={() => setShowIOSGuide(false)}
-              className="w-full min-h-[42px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors"
+              className="w-full min-h-10.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors"
             >
               {t("webmail.got_it", { defaultValue: "Got it" })}
             </button>

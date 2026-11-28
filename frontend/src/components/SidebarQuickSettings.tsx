@@ -257,7 +257,7 @@ const PanelBody: React.FC<PanelBodyProps> = ({
       <button
         type="button"
         onClick={webmail.resetSidebarTabs}
-        className="min-h-[24px] px-1 inline-flex items-center gap-1 text-[11px] font-medium text-accent-text hover:underline"
+        className="min-h-6 px-1 inline-flex items-center gap-1 text-[11px] font-medium text-accent-text hover:underline"
       >
         <RotateCcw className="h-3 w-3" aria-hidden="true" />
         <span>{t("sidebar.reset_menu", { defaultValue: "Reset" })}</span>
@@ -304,7 +304,7 @@ const PanelBody: React.FC<PanelBodyProps> = ({
       <button
         type="button"
         onClick={() => switchTheme(false)}
-        className={`min-h-[30px] rounded-lg px-2 flex items-center justify-center gap-1 font-medium ${
+        className={`min-h-7.5 rounded-lg px-2 flex items-center justify-center gap-1 font-medium ${
           isDark ? THEME_BTN_IDLE_CLS : THEME_BTN_ACTIVE_CLS
         }`}
       >
@@ -314,7 +314,7 @@ const PanelBody: React.FC<PanelBodyProps> = ({
       <button
         type="button"
         onClick={() => switchTheme(true)}
-        className={`min-h-[30px] rounded-lg px-2 flex items-center justify-center gap-1 font-medium ${
+        className={`min-h-7.5 rounded-lg px-2 flex items-center justify-center gap-1 font-medium ${
           isDark ? THEME_BTN_ACTIVE_CLS : THEME_BTN_IDLE_CLS
         }`}
       >
@@ -327,7 +327,7 @@ const PanelBody: React.FC<PanelBodyProps> = ({
       <button
         type="button"
         onClick={() => switchLanguage("en")}
-        className={`min-h-[28px] rounded-lg text-[11px] font-semibold ${
+        className={`min-h-7 rounded-lg text-[11px] font-semibold ${
           activeLocale === "en" ? SEG_ACTIVE_CLS : SEG_IDLE_CLS
         }`}
       >
@@ -336,7 +336,7 @@ const PanelBody: React.FC<PanelBodyProps> = ({
       <button
         type="button"
         onClick={() => switchLanguage("id")}
-        className={`min-h-[28px] rounded-lg text-[11px] font-semibold ${
+        className={`min-h-7 rounded-lg text-[11px] font-semibold ${
           activeLocale === "id" ? SEG_ACTIVE_CLS : SEG_IDLE_CLS
         }`}
       >
@@ -359,7 +359,7 @@ const PanelBody: React.FC<PanelBodyProps> = ({
                 })
                 .catch(() => undefined);
             }}
-            className={`flex-1 min-h-[28px] rounded-lg text-[11px] font-medium ${
+            className={`flex-1 min-h-7 rounded-lg text-[11px] font-medium ${
               webmail.workspacePrefs.layoutMode === opt.id
                 ? SEG_ACTIVE_CLS
                 : SEG_IDLE_CLS
@@ -380,7 +380,7 @@ const PanelBody: React.FC<PanelBodyProps> = ({
                 .savePreferencesToServer({ density: opt.id })
                 .catch(() => undefined);
             }}
-            className={`flex-1 min-h-[28px] rounded-lg text-[11px] font-medium ${
+            className={`flex-1 min-h-7 rounded-lg text-[11px] font-medium ${
               webmail.workspacePrefs.density === opt.id
                 ? SEG_ACTIVE_CLS
                 : SEG_IDLE_CLS
@@ -413,7 +413,7 @@ const PanelBody: React.FC<PanelBodyProps> = ({
         onClose();
         onOpenFullSettings();
       }}
-      className="w-full min-h-[32px] rounded-lg bg-accent-primary text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+      className="w-full min-h-8 rounded-lg bg-accent-primary text-white text-xs font-semibold flex items-center justify-center gap-1.5"
     >
       <span>
         {t("sidebar.all_settings", { defaultValue: "Full Settings" })}

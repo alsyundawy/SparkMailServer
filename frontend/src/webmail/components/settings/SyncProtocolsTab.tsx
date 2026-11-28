@@ -101,7 +101,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
             <button
               type="button"
               onClick={ctx.resetSidebarTabs}
-              className="min-h-[28px] px-1.5 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline rounded"
+              className="min-h-7 px-1.5 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline rounded"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Tabs</span>
@@ -161,7 +161,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
                       .savePreferencesToServer({ theme: "light" })
                       .catch(() => undefined)
                   }
-                  className={`min-h-[34px] text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 ${
+                  className={`min-h-8.5 text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 ${
                     isDarkTheme
                       ? SEGMENT_IDLE_CLS
                       : "bg-white text-slate-900 shadow-xs"
@@ -177,7 +177,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
                       .savePreferencesToServer({ theme: "dark" })
                       .catch(() => undefined)
                   }
-                  className={`min-h-[34px] text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 ${
+                  className={`min-h-8.5 text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 ${
                     isDarkTheme
                       ? "bg-slate-800 text-white shadow-xs"
                       : SEGMENT_IDLE_CLS
@@ -201,7 +201,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
                       .savePreferencesToServer({ locale: "en" })
                       .catch(() => undefined)
                   }
-                  className={`min-h-[34px] text-xs font-semibold rounded-lg ${
+                  className={`min-h-8.5 text-xs font-semibold rounded-lg ${
                     activeLocale === "en"
                       ? "bg-blue-600 text-white"
                       : SEGMENT_IDLE_CLS
@@ -216,7 +216,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
                       .savePreferencesToServer({ locale: "id" })
                       .catch(() => undefined)
                   }
-                  className={`min-h-[34px] text-xs font-semibold rounded-lg ${
+                  className={`min-h-8.5 text-xs font-semibold rounded-lg ${
                     activeLocale === "id"
                       ? "bg-blue-600 text-white"
                       : SEGMENT_IDLE_CLS
@@ -247,7 +247,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
                         })
                         .catch(() => undefined);
                     }}
-                    className={`flex-1 min-h-[32px] text-[11px] font-medium rounded-lg ${
+                    className={`flex-1 min-h-8 text-[11px] font-medium rounded-lg ${
                       ctx.workspacePrefs.layoutMode === opt.id
                         ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
                         : SEGMENT_IDLE_CLS
@@ -411,7 +411,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
             type="button"
             onClick={ctx.triggerManualSync}
             disabled={ctx.isSyncing}
-            className="min-h-[38px] px-3.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1.5"
+            className="min-h-9.5 px-3.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1.5"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${ctx.isSyncing ? "animate-spin" : ""}`}
@@ -421,7 +421,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
           <button
             type="submit"
             disabled={saving}
-            className="min-h-[38px] px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl disabled:opacity-60"
+            className="min-h-9.5 px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl disabled:opacity-60"
           >
             Save Preferences
           </button>

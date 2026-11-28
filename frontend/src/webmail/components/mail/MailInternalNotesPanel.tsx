@@ -128,12 +128,12 @@ export function MailInternalNotesPanel({
             onChange={(e) => setDraftComment(e.target.value)}
             placeholder="Add internal team note (never sent externally)..."
             aria-label="Add internal team note"
-            className="flex-1 min-w-0 min-h-[36px] px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/60 rounded-lg text-slate-900 dark:text-slate-100"
+            className="flex-1 min-w-0 min-h-9 px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/60 rounded-lg text-slate-900 dark:text-slate-100"
           />
           <button
             type="submit"
             disabled={!draftComment.trim()}
-            className="min-h-[36px] px-3 py-1.5 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-45 rounded-lg inline-flex items-center gap-1 whitespace-nowrap"
+            className="min-h-9 px-3 py-1.5 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-45 rounded-lg inline-flex items-center gap-1 whitespace-nowrap"
           >
             <MessageSquarePlus className="w-3.5 h-3.5" />
             <span>Add Note</span>

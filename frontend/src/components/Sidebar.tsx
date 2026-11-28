@@ -381,7 +381,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         aria-label="Primary Sidebar Navigation"
         aria-hidden={drawerHidden ? true : undefined}
         inert={drawerHidden}
-        className={`fixed inset-y-0 left-0 z-50 h-screen h-dvh md:sticky md:top-14 md:self-start md:h-[calc(100vh-3.5rem)] md:h-[calc(100dvh-3.5rem)] border-r border-border-subtle bg-bg-card flex flex-col shrink-0 transition-transform duration-200 ease-out select-none pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pb-[max(0.25rem,env(safe-area-inset-bottom))] ${
+        className={`fixed inset-y-0 left-0 z-50 h-dvh md:sticky md:top-14 md:self-start md:h-[calc(100dvh-3.5rem)] border-r border-border-subtle bg-bg-card flex flex-col shrink-0 transition-transform duration-200 ease-out select-none pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pb-[max(0.25rem,env(safe-area-inset-bottom))] ${
           isMobileOpen
             ? "translate-x-0 w-72 shadow-2xl"
             : "-translate-x-full md:translate-x-0 invisible md:visible"

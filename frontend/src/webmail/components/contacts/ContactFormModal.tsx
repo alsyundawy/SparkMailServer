@@ -13,7 +13,7 @@ interface ContactFormModalProps {
 }
 
 const INPUT_CLS =
-  "w-full min-h-[40px] px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100";
+  "w-full min-h-10 px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100";
 
 export function ContactFormModal(props: ContactFormModalProps) {
   if (!props.isOpen) return null;
@@ -88,7 +88,7 @@ function ContactFormModalInner({
             type="button"
             onClick={onClose}
             aria-label="Close contact dialog"
-            className="min-h-[40px] min-w-[40px] -mr-1.5 flex items-center justify-center rounded-lg text-slate-500"
+            className="min-h-10 min-w-10 -mr-1.5 flex items-center justify-center rounded-lg text-slate-500"
           >
             <X className="w-5 h-5" />
           </button>
@@ -279,13 +279,13 @@ function ContactFormModalInner({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[40px] px-4 text-xs font-medium text-slate-600 rounded-xl"
+              className="min-h-10 px-4 text-xs font-medium text-slate-600 rounded-xl"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="min-h-[40px] px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
+              className="min-h-10 px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
             >
               Save Contact
             </button>
