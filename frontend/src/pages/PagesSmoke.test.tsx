@@ -7,7 +7,10 @@ import { DomainsPage } from "./admin/DomainsPage";
 import { QuarantineAdminPage } from "./admin/QuarantineAdminPage";
 import { AccountsPage } from "./admin/AccountsPage";
 import { AuditLogsPage } from "./admin/AuditLogsPage";
+import { SecurityPosturePage } from "./admin/SecurityPosturePage";
+import { GatewayRulesPage } from "./admin/GatewayRulesPage";
 import { MailWorkspacePage } from "./webmail/MailWorkspacePage";
+import { LoginScreen } from "../components/LoginScreen";
 
 describe("SparkMailServer Pages & XSS Neutralization", () => {
   it("renders Admin Bento Overview & clean RBL banner", () => {
@@ -85,5 +88,29 @@ describe("SparkMailServer Pages & XSS Neutralization", () => {
     );
     fireEvent.click(screen.getByText(/Verify SHA-256 Chain/i));
     expect(screen.getByText(/Audit log SHA-256 chain intact/i)).toBeTruthy();
+  });
+
+  it("toggles password visibility on LoginScreen and renders Policyd/Amavis + Posture floors", () => {
+    render(
+      <I18nextProvider i18n={i18n}>
+        <LoginScreen onAuthenticated={() => undefined} />
+      </I18nextProvider>,
+    );
+    const pwInput = screen.getByLabelText<HTMLInputElement>(/^Password$/i);
+    expect(pwInput.type).toBe("password");
+    fireEvent.click(screen.getByRole("button", { name: /Show password/i }));
+    expect(pwInput.type).toBe("text");
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <SecurityPosturePage />
+        <GatewayRulesPage />
+      </I18nextProvider>,
+    );
+    expect(screen.getByText(/OpenSSL TLS/i)).toBeTruthy();
+    expect(
+      screen.getByText(/sparkmail-policyd Unified Policy Engine/i),
+    ).toBeTruthy();
+    expect(screen.getByText(/Amavisd-New Content Filter/i)).toBeTruthy();
   });
 });

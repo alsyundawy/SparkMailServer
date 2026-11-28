@@ -24,7 +24,8 @@ func ScanFileWithClamAV(ctx context.Context, filePath string) (clean bool, signa
 	if !filepath.IsAbs(cleaned) || strings.Contains(cleaned, "..") {
 		return false, "", fmt.Errorf("invalid file path %q", filePath)
 	}
-	out, runErr := execsafe.RunDirect(ctx, 30*time.Second, "/usr/bin/clamdscan", "--no-summary", "--fdpass", cleaned)
+	clamdscan := firstAllowedBinary("/opt/sparkmail/clamav/bin/clamdscan", "/usr/bin/clamdscan")
+	out, runErr := execsafe.RunDirect(ctx, 30*time.Second, clamdscan, "--no-summary", "--fdpass", cleaned)
 	trimmed := strings.TrimSpace(out)
 	if runErr == nil {
 		return true, "", nil

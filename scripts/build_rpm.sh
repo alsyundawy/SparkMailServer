@@ -9,11 +9,19 @@ rm -rf "${RPM_STAGE}"
 mkdir -p "${OUT_DIR}" "${RPM_STAGE}/BUILD" "${RPM_STAGE}/RPMS" "${RPM_STAGE}/SPECS" "${RPM_STAGE}/SOURCES"
 cp "${ROOT_DIR}/packaging/rpm/sparkmailserver.spec" "${RPM_STAGE}/SPECS/"
 
-for bin in sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas-bridge sparkmail-cli; do
-  (cd "${ROOT_DIR}/backend" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o "${RPM_STAGE}/SOURCES/${bin}" "./cmd/${bin}")
+for bin in sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas-bridge sparkmail-policyd sparkmail-cli; do
+  if [[ -d "${ROOT_DIR}/backend" ]]; then
+    (cd "${ROOT_DIR}/backend" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o "${RPM_STAGE}/SOURCES/${bin}" "./cmd/${bin}")
+  elif [[ -x "${ROOT_DIR}/dist/bin/${bin}" ]]; then
+    install -m 0755 "${ROOT_DIR}/dist/bin/${bin}" "${RPM_STAGE}/SOURCES/${bin}"
+  fi
 done
 install -m 0755 "${ROOT_DIR}/scripts/sparkmail-ctl" "${RPM_STAGE}/SOURCES/sparkmail-ctl"
-cp -r "${ROOT_DIR}/frontend/dist" "${RPM_STAGE}/SOURCES/dist"
+if [[ -d "${ROOT_DIR}/frontend/dist" ]]; then
+  cp -r "${ROOT_DIR}/frontend/dist" "${RPM_STAGE}/SOURCES/dist"
+elif [[ -d "${ROOT_DIR}/dist/web" ]]; then
+  cp -r "${ROOT_DIR}/dist/web" "${RPM_STAGE}/SOURCES/dist"
+fi
 cp "${ROOT_DIR}"/packaging/systemd/*.service "${RPM_STAGE}/SOURCES/"
 
 if command -v rpmbuild >/dev/null 2>&1; then

@@ -3,9 +3,9 @@
 # Isolated Admin Control Plane: port 19443     -> http://127.0.0.1:19440
 
 server {
-    listen 80;
-    listen [::]:80;
-    server_name {{DOMAIN}} autodiscover.{{DOMAIN}};
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name {{DOMAIN}} autodiscover.{{DOMAIN}} _;
 
     location ^~ /.well-known/acme-challenge/ {
         root /var/www/sparkmail-acme;
@@ -17,14 +17,15 @@ server {
 }
 
 server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
     http2 on;
-    server_name {{DOMAIN}} autodiscover.{{DOMAIN}};
+    server_name {{DOMAIN}} autodiscover.{{DOMAIN}} _;
 
     ssl_certificate {{SSL_CERT}};
     ssl_certificate_key {{SSL_KEY}};
     ssl_protocols TLSv1.2 TLSv1.3;
+    error_page 497 =301 https://$http_host$request_uri;
     add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
     add_header X-Frame-Options "DENY" always;
     add_header X-Content-Type-Options "nosniff" always;
@@ -51,14 +52,15 @@ server {
 }
 
 server {
-    listen 19443 ssl;
-    listen [::]:19443 ssl;
+    listen 19443 ssl default_server;
+    listen [::]:19443 ssl default_server;
     http2 on;
-    server_name {{DOMAIN}};
+    server_name {{DOMAIN}} _;
 
     ssl_certificate {{SSL_CERT}};
     ssl_certificate_key {{SSL_KEY}};
     ssl_protocols TLSv1.2 TLSv1.3;
+    error_page 497 =301 https://$http_host$request_uri;
     add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
     add_header X-Frame-Options "DENY" always;
     add_header X-Content-Type-Options "nosniff" always;

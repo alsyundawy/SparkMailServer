@@ -7,6 +7,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { DataTable, type DataColumn } from "../../components/ui/DataTable";
+import { PolicydAmavisPanels } from "./PolicydAmavisPanels";
 
 const RULES: ReadonlyArray<GatewayRuleItem> = [
   {
@@ -184,6 +185,7 @@ export const GatewayRulesPage: React.FC<GatewayRulesPageProps> = ({
       >
         <DataTable rows={rules} columns={COLS} getRowId={(r) => r.id} />
       </PanelCard>
+      <PolicydAmavisPanels apiEnabled={apiEnabled} />
     </div>
   );
 };

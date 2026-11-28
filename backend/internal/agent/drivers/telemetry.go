@@ -143,6 +143,8 @@ func CollectDetailedTelemetry(ctx context.Context, profile config.DistroProfile)
 		{"sparkmail-store", "dovecot"},
 		{"sparkmail-antispam", "rspamd"},
 		{"sparkmail-antivirus", "clamav-daemon"},
+		{"sparkmail-amavis", ""},
+		{"sparkmail-policyd", ""},
 		{"sparkmail-dnscache", "unbound"},
 		{"sparkmail-proxy", "nginx"},
 		{"sparkmail-cache", profile.RedisServiceUnit},

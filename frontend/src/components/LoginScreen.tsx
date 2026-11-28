@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { KeyRound, Lock, Mail } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Mail } from "lucide-react";
 import type { MailboxAccount } from "../types";
 import { apiFetch, APIError, setAuthSession } from "../lib/api";
 
@@ -31,6 +31,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const { t, i18n } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [totpCode, setTotpCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -131,12 +132,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             </label>
             <input
               id="sms-login-email"
-              type="email"
+              type="text"
+              inputMode="email"
               required
               autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="postmaster@sparkmail.local"
+              placeholder="mailadmin@domain.tld"
               className="w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2.5 text-xs text-text-primary outline-none focus:border-accent-primary"
             />
           </div>
@@ -148,20 +153,36 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             >
               {t("auth.password")}
             </label>
-            <div className="relative">
+            <div className="relative flex items-center">
               <input
                 id="sms-login-password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 required
                 autoComplete="current-password"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2.5 pr-9 text-xs text-text-primary outline-none focus:border-accent-primary"
+                className="w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2.5 pr-11 text-xs text-text-primary outline-none focus:border-accent-primary"
               />
-              <Lock
-                className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-text-muted"
-                aria-hidden="true"
-              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={
+                  showPassword
+                    ? t("auth.hide_password")
+                    : t("auth.show_password")
+                }
+                aria-pressed={showPassword}
+                className="absolute right-1 inline-flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
             </div>
           </div>
 

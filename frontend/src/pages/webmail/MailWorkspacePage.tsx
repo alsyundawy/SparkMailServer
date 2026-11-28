@@ -83,7 +83,7 @@ const THREADS: ReadonlyArray<MailThreadSummary> = [
   {
     id: "th-2",
     mailbox_id: "mb-inbox",
-    subject: "Server Maintenance Window — PowerDNS Upgrade",
+    subject: "Server Maintenance Window — Unbound sparkmail-dnscache Upgrade",
     from_name: "Operations",
     from_email: "ops@sparkmail.example.com",
     snippet:

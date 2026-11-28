@@ -19,7 +19,7 @@ privilege-separated Go + React 19 control plane.
 mkdir -p %{buildroot}/usr/local/bin
 mkdir -p %{buildroot}/usr/share/sparkmail/frontend
 mkdir -p %{buildroot}%{_unitdir}
-install -m 0755 %{_sourcedir}/sparkmail-agent %{_sourcedir}/sparkmail-web %{_sourcedir}/sparkmail-worker %{_sourcedir}/sparkmail-eas-bridge %{_sourcedir}/sparkmail-cli %{_sourcedir}/sparkmail-ctl %{buildroot}/usr/local/bin/
+install -m 0755 %{_sourcedir}/sparkmail-agent %{_sourcedir}/sparkmail-web %{_sourcedir}/sparkmail-worker %{_sourcedir}/sparkmail-eas-bridge %{_sourcedir}/sparkmail-policyd %{_sourcedir}/sparkmail-cli %{_sourcedir}/sparkmail-ctl %{buildroot}/usr/local/bin/
 cp -r %{_sourcedir}/dist %{buildroot}/usr/share/sparkmail/frontend/dist
 install -m 0644 %{_sourcedir}/sparkmail-*.service %{buildroot}%{_unitdir}/
 
@@ -28,6 +28,7 @@ install -m 0644 %{_sourcedir}/sparkmail-*.service %{buildroot}%{_unitdir}/
 /usr/local/bin/sparkmail-web
 /usr/local/bin/sparkmail-worker
 /usr/local/bin/sparkmail-eas-bridge
+/usr/local/bin/sparkmail-policyd
 /usr/local/bin/sparkmail-cli
 /usr/local/bin/sparkmail-ctl
 /usr/share/sparkmail/frontend/dist

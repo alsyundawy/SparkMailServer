@@ -20,10 +20,13 @@ import (
 	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/execsafe"
 )
 
-const (
-	postqueueBin = "/usr/sbin/postqueue"
-	postsuperBin = "/usr/sbin/postsuper"
-)
+func postqueueBinPath() string {
+	return firstAllowedBinary("/opt/sparkmail/postfix/sbin/postqueue", "/usr/sbin/postqueue")
+}
+
+func postsuperBinPath() string {
+	return firstAllowedBinary("/opt/sparkmail/postfix/sbin/postsuper", "/usr/sbin/postsuper")
+}
 
 var validQueueIDRegex = regexp.MustCompile(`^[A-Za-z0-9]{6,20}$`)
 
@@ -76,7 +79,7 @@ func ManagePostfixQueue(ctx context.Context, action, queueID string) (*agentv1.M
 	resp := &agentv1.ManagePostfixQueueResponse{Success: true}
 
 	if act == "list" || act == "" {
-		out, err := execsafe.RunDirect(ctx, 10*time.Second, postqueueBin, "-j")
+		out, err := execsafe.RunDirect(ctx, 10*time.Second, postqueueBinPath(), "-j")
 		if err != nil {
 			return nil, err
 		}
@@ -89,7 +92,7 @@ func ManagePostfixQueue(ctx context.Context, action, queueID string) (*agentv1.M
 	}
 
 	if act == "flush" {
-		if _, err := execsafe.RunDirect(ctx, 10*time.Second, postqueueBin, "-f"); err != nil {
+		if _, err := execsafe.RunDirect(ctx, 10*time.Second, postqueueBinPath(), "-f"); err != nil {
 			return nil, err
 		}
 		resp.Message = "queue flush initiated"
@@ -112,7 +115,7 @@ func ManagePostfixQueue(ctx context.Context, action, queueID string) (*agentv1.M
 	default:
 		return nil, fmt.Errorf("unsupported postfix queue action %q", action)
 	}
-	if _, err := execsafe.RunDirect(ctx, 10*time.Second, postsuperBin, flag, qid); err != nil {
+	if _, err := execsafe.RunDirect(ctx, 10*time.Second, postsuperBinPath(), flag, qid); err != nil {
 		return nil, err
 	}
 	resp.Message = fmt.Sprintf("queue item %s %s completed", qid, act)

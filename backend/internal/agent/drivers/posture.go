@@ -30,6 +30,10 @@ var EngineMinimumFloors = map[string]string{
 	"dovecot": "2.4.5",
 	"postfix": "3.11.8",
 	"rspamd":  "4.3.1",
+	"clamav":  "1.5.5",
+	"nginx":   "1.30.8",
+	"openssl": "3.5.9",
+	"amavis":  "2.15.0",
 }
 
 var semVerExtractRegex = regexp.MustCompile(`(\d+\.\d+(?:\.\d+)?)`)
@@ -38,6 +42,8 @@ var semVerExtractRegex = regexp.MustCompile(`(\d+\.\d+(?:\.\d+)?)`)
 type PostureObservedFacts struct {
 	CrowdSecActive          bool
 	BouncerActive           bool
+	PolicydActive           bool
+	AmavisActive            bool
 	CorazaInstalled         bool
 	CorazaVersion           string
 	UnboundVersion          string
@@ -45,6 +51,10 @@ type PostureObservedFacts struct {
 	PostfixVersion          string
 	RspamdVersion           string
 	ResticVersion           string
+	ClamavVersion           string
+	NginxVersion            string
+	OpensslVersion          string
+	AmavisVersion           string
 	DovecotMainConf         string
 	PostfixMasterCF         string
 	RspamdWorkerConf        string
@@ -131,6 +141,8 @@ func EvaluateSecurityPostureFacts(facts PostureObservedFacts) *agentv1.GetSecuri
 		Success:                    true,
 		CrowdsecActive:             facts.CrowdSecActive,
 		BouncerActive:              facts.BouncerActive,
+		PolicydActive:              facts.PolicydActive,
+		AmavisActive:               facts.AmavisActive,
 		CorazaInstalled:            facts.CorazaInstalled,
 		CorazaVersion:              facts.CorazaVersion,
 		UnboundVersion:             facts.UnboundVersion,
@@ -138,6 +150,10 @@ func EvaluateSecurityPostureFacts(facts PostureObservedFacts) *agentv1.GetSecuri
 		PostfixVersion:             facts.PostfixVersion,
 		RspamdVersion:              facts.RspamdVersion,
 		ResticVersion:              facts.ResticVersion,
+		NginxVersion:               facts.NginxVersion,
+		ClamavVersion:              facts.ClamavVersion,
+		OpensslVersion:             facts.OpensslVersion,
+		AmavisVersion:              facts.AmavisVersion,
 		RspamdLoopbackOnly:         VerifyRspamdLoopbackOnly(facts.RspamdWorkerConf),
 		DovecotVersionHeadersOk:    VerifyDovecot24Headers(facts.DovecotMainConf) == nil,
 		PostfixNoMiltersReleaseOk:  VerifyPostfixNoMiltersRelease(facts.PostfixMasterCF) == nil,
@@ -155,11 +171,21 @@ func EvaluateSecurityPostureFacts(facts PostureObservedFacts) *agentv1.GetSecuri
 		{"dovecot", facts.DovecotVersion},
 		{"postfix", facts.PostfixVersion},
 		{"rspamd", facts.RspamdVersion},
+		{"clamav", facts.ClamavVersion},
+		{"nginx", facts.NginxVersion},
+		{"openssl", facts.OpensslVersion},
+		{"amavis", facts.AmavisVersion},
 	}
 	for _, c := range checks {
 		if err := VerifyEngineFloor(c.name, c.ver); err != nil {
 			resp.Warnings = append(resp.Warnings, err.Error())
 		}
+	}
+	if !facts.PolicydActive {
+		resp.Warnings = append(resp.Warnings, "sparkmail-policyd unified policy daemon inactive")
+	}
+	if !facts.AmavisActive {
+		resp.Warnings = append(resp.Warnings, "sparkmail-amavis content filter daemon inactive")
 	}
 	if !resp.RspamdLoopbackOnly {
 		resp.Warnings = append(resp.Warnings, "Rspamd worker configuration binds beyond loopback")
@@ -185,30 +211,45 @@ func CollectSecurityPostureFacts(ctx context.Context, profile config.DistroProfi
 		}
 		return string(raw)
 	}
-	probeVer := func(candidates []string, args ...string) string {
+	probeVerRaw := func(candidates []string, args ...string) string {
 		for _, bin := range candidates {
 			if !execsafe.IsBinaryAllowlisted(bin) {
 				continue
 			}
-			out, err := execsafe.RunDirect(ctx, 5*time.Second, bin, args...)
+			out, err := execsafe.RunDirectCombined(ctx, 5*time.Second, bin, args...)
 			if err == nil && strings.TrimSpace(out) != "" {
-				if ver := semVerExtractRegex.FindString(out); ver != "" {
-					return ver
-				}
 				return strings.TrimSpace(out)
+			}
+			if err != nil && strings.Contains(bin, "amavis") && semVerExtractRegex.MatchString(err.Error()) {
+				return err.Error()
 			}
 		}
 		return ""
 	}
+	extractVer := func(out string) string {
+		if ver := semVerExtractRegex.FindString(out); ver != "" {
+			return ver
+		}
+		return strings.TrimSpace(out)
+	}
 
+	crowdsecUp := isSystemdUnitActive(ctx, "crowdsec")
+	bouncerUp := isSystemdUnitActive(ctx, "crowdsec-firewall-bouncer") || (crowdsecUp && isSystemdUnitActive(ctx, profile.FirewallEngine))
+	nginxOut := probeVerRaw([]string{"/opt/sparkmail/nginx/sbin/nginx", "/usr/sbin/nginx", "/usr/local/bin/nginx"}, "-V")
 	facts := PostureObservedFacts{
-		CrowdSecActive:   isSystemdUnitActive(ctx, "crowdsec"),
-		BouncerActive:    isSystemdUnitActive(ctx, "crowdsec-firewall-bouncer"),
-		UnboundVersion:   probeVer([]string{"/opt/sparkmail/unbound/sbin/unbound", "/usr/sbin/unbound"}, "-V"),
-		DovecotVersion:   probeVer([]string{"/opt/sparkmail/dovecot/sbin/dovecot", "/usr/sbin/dovecot"}, "--version"),
-		PostfixVersion:   probeVer([]string{"/opt/sparkmail/postfix/sbin/postconf", "/usr/sbin/postconf"}, "-h", "mail_version"),
-		RspamdVersion:    probeVer([]string{"/usr/bin/rspamadm"}, "--version"),
-		ResticVersion:    probeVer([]string{"/usr/bin/restic"}, "version"),
+		CrowdSecActive:   crowdsecUp,
+		BouncerActive:    bouncerUp,
+		PolicydActive:    isSystemdUnitActive(ctx, "sparkmail-policyd"),
+		AmavisActive:     isSystemdUnitActive(ctx, "sparkmail-amavis"),
+		UnboundVersion:   extractVer(probeVerRaw([]string{"/opt/sparkmail/unbound/sbin/unbound", "/usr/sbin/unbound"}, "-V")),
+		DovecotVersion:   extractVer(probeVerRaw([]string{"/opt/sparkmail/dovecot/sbin/dovecot", "/usr/sbin/dovecot"}, "--version")),
+		PostfixVersion:   extractVer(probeVerRaw([]string{"/opt/sparkmail/postfix/sbin/postconf", "/usr/sbin/postconf"}, "-h", "mail_version")),
+		RspamdVersion:    extractVer(probeVerRaw([]string{"/opt/sparkmail/rspamd/bin/rspamadm", "/usr/bin/rspamadm"}, "--version")),
+		ResticVersion:    extractVer(probeVerRaw([]string{"/opt/sparkmail/restic/bin/restic", "/usr/bin/restic"}, "version")),
+		ClamavVersion:    extractVer(probeVerRaw([]string{"/opt/sparkmail/clamav/bin/clamdscan", "/opt/sparkmail/clamav/sbin/clamd", "/usr/sbin/clamd", "/usr/bin/clamdscan"}, "--version")),
+		NginxVersion:     extractVer(nginxOut),
+		OpensslVersion:   extractVer(probeVerRaw([]string{"/opt/sparkmail/common/bin/openssl", "/usr/bin/openssl"}, "version")),
+		AmavisVersion:    extractVer(probeVerRaw([]string{"/opt/sparkmail/amavis/sbin/amavisd", "/usr/sbin/amavisd-new"}, "-V")),
 		DovecotMainConf:  readOpt(profile.DovecotDropIn),
 		PostfixMasterCF:  readOpt("/etc/postfix/master.cf"),
 		RspamdWorkerConf: readOpt(filepath.Join(profile.RspamdLocalDir, "worker-controller.inc")),
@@ -216,12 +257,15 @@ func CollectSecurityPostureFacts(ctx context.Context, profile config.DistroProfi
 	}
 
 	nginxModPath := filepath.Join(filepath.Dir(profile.NginxConfDir), "modules-enabled/50-mod-http-coraza.conf")
-	if rawMod := readOpt(nginxModPath); rawMod != "" {
+	if rawVer := readOpt("/opt/sparkmail/coraza/version"); rawVer != "" {
 		facts.CorazaInstalled = true
-		facts.CorazaVersion = "3.8.1"
+		facts.CorazaVersion = extractVer(rawVer)
 	} else if rawVer := readOpt("/etc/sparkmail/coraza.version"); rawVer != "" {
 		facts.CorazaInstalled = true
-		facts.CorazaVersion = strings.TrimSpace(rawVer)
+		facts.CorazaVersion = extractVer(rawVer)
+	} else if readOpt(nginxModPath) != "" || strings.Contains(strings.ToLower(nginxOut), "coraza") {
+		facts.CorazaInstalled = true
+		facts.CorazaVersion = "3.8.1"
 	}
 
 	switch profile.MACEngine {

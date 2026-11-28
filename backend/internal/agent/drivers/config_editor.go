@@ -44,6 +44,8 @@ func ResolveServiceConfigRoot(profile config.DistroProfile, service string) (Ser
 		return ServiceConfigSpec{RootDir: "/etc/rspamd", DefaultFile: "local.d/worker-proxy.inc"}, nil
 	case "unbound", "dnscache", "sparkmail-dnscache":
 		return ServiceConfigSpec{RootDir: filepath.Dir(profile.UnboundConfPath), DefaultFile: filepath.Base(profile.UnboundConfPath)}, nil
+	case "amavis", "amavisd", "sparkmail-amavis":
+		return ServiceConfigSpec{RootDir: "/etc/amavis", DefaultFile: "amavisd.conf"}, nil
 	case "nginx":
 		return ServiceConfigSpec{RootDir: filepath.Dir(profile.NginxConfDir), DefaultFile: "sites-available/sparkmail"}, nil
 	case "mariadb":
@@ -108,11 +110,16 @@ func DefaultConfigValidator(ctx context.Context, service string, _ string) error
 		_, err := execsafe.RunDirect(ctx, 15*time.Second, bin, "-n")
 		return err
 	case "rspamd", "sparkmail-antispam":
-		_, err := execsafe.RunDirect(ctx, 15*time.Second, "/usr/bin/rspamadm", "configtest")
+		bin := firstAllowedBinary("/opt/sparkmail/rspamd/bin/rspamadm", "/usr/bin/rspamadm")
+		_, err := execsafe.RunDirect(ctx, 15*time.Second, bin, "configtest")
 		return err
 	case "nginx", "sparkmail-proxy":
-		bin := firstAllowedBinary("/usr/sbin/nginx", "/usr/local/bin/nginx")
-		_, err := execsafe.RunDirect(ctx, 15*time.Second, bin, "-t")
+		bin := firstAllowedBinary("/opt/sparkmail/nginx/sbin/nginx", "/usr/sbin/nginx", "/usr/local/bin/nginx")
+		_, err := execsafe.RunDirectCombined(ctx, 15*time.Second, bin, "-t")
+		return err
+	case "amavis", "amavisd", "sparkmail-amavis":
+		bin := firstAllowedBinary("/opt/sparkmail/amavis/sbin/amavisd", "/usr/sbin/amavisd-new")
+		_, err := execsafe.RunDirectCombined(ctx, 15*time.Second, bin, "-c", amavisConfPath, "test-config")
 		return err
 	case "unbound", "dnscache", "sparkmail-dnscache":
 		bin := firstAllowedBinary("/opt/sparkmail/unbound/sbin/unbound-checkconf", "/usr/sbin/unbound-checkconf")

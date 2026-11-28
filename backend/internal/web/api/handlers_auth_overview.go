@@ -9,6 +9,7 @@
 package api
 
 import (
+	"context"
 	"crypto/rand"
 	"database/sql"
 	"encoding/base64"
@@ -22,6 +23,60 @@ import (
 	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
 	"github.com/go-chi/chi/v5"
 )
+
+type loginAccountRecord struct {
+	ID          string
+	OrgID       string
+	DomainID    string
+	Email       string
+	Hash        string
+	Status      string
+	Locale      string
+	Theme       string
+	Role        string
+	DisplayName string
+}
+
+func (s *Server) lookupLoginAccount(ctx context.Context, rawIdent string) (loginAccountRecord, error) {
+	ident := strings.ToLower(strings.TrimSpace(rawIdent))
+	var rec loginAccountRecord
+	if ident == "" {
+		return rec, sql.ErrNoRows
+	}
+	if strings.Contains(ident, "@") {
+		err := s.DB.QueryRow(ctx,
+			`SELECT id, org_id, domain_id, email, password_hash, status, locale, theme, role, display_name
+			 FROM accounts WHERE LOWER(email) = ? AND deleted_at IS NULL`,
+			ident,
+		).Scan(&rec.ID, &rec.OrgID, &rec.DomainID, &rec.Email, &rec.Hash, &rec.Status, &rec.Locale, &rec.Theme, &rec.Role, &rec.DisplayName)
+		return rec, err
+	}
+
+	// Single-tenant convenience: allow bare username when unambiguous across active accounts.
+	rows, err := s.DB.Query(ctx,
+		`SELECT id, org_id, domain_id, email, password_hash, status, locale, theme, role, display_name
+		 FROM accounts WHERE LOWER(local_part) = ? AND deleted_at IS NULL LIMIT 2`,
+		ident,
+	)
+	if err != nil {
+		return rec, err
+	}
+	defer func() { _ = rows.Close() }()
+	count := 0
+	for rows.Next() {
+		count++
+		if count > 1 {
+			return loginAccountRecord{}, sql.ErrNoRows
+		}
+		if err := rows.Scan(&rec.ID, &rec.OrgID, &rec.DomainID, &rec.Email, &rec.Hash, &rec.Status, &rec.Locale, &rec.Theme, &rec.Role, &rec.DisplayName); err != nil {
+			return loginAccountRecord{}, err
+		}
+	}
+	if count != 1 {
+		return loginAccountRecord{}, sql.ErrNoRows
+	}
+	return rec, rows.Err()
+}
 
 func issueCSRFToken() string {
 	buf := make([]byte, 24)
@@ -39,17 +94,12 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, "invalid JSON payload")
 		return
 	}
-	email := strings.ToLower(strings.TrimSpace(req.Email))
-	var accID, hash, status, locale, theme, role, displayName string
-	err := s.DB.QueryRow(r.Context(),
-		`SELECT id, password_hash, status, locale, theme, role, display_name FROM accounts WHERE email = ? AND deleted_at IS NULL`,
-		email,
-	).Scan(&accID, &hash, &status, &locale, &theme, &role, &displayName)
-	if err != nil || status != "active" {
+	acc, err := s.lookupLoginAccount(r.Context(), req.Email)
+	if err != nil || acc.Status != "active" {
 		respondError(w, http.StatusUnauthorized, "invalid credentials")
 		return
 	}
-	ok, err := auth.VerifyPassword(req.Password, hash)
+	ok, err := auth.VerifyPassword(req.Password, acc.Hash)
 	if err != nil || !ok {
 		respondError(w, http.StatusUnauthorized, "invalid credentials")
 		return
@@ -59,7 +109,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	var totpSecret string
 	if tErr := s.DB.QueryRow(r.Context(),
 		`SELECT secret_or_hash FROM auth_devices WHERE account_id = ? AND kind = 'totp' AND revoked_at IS NULL LIMIT 1`,
-		accID,
+		acc.ID,
 	).Scan(&totpSecret); tErr == nil {
 		if !auth.VerifyTOTPCode(totpSecret, req.TOTPCode, time.Now().UTC()) {
 			respondError(w, http.StatusUnauthorized, "TOTP verification code required or invalid")
@@ -67,13 +117,15 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	tok, sess, err := s.Auth.CreateSession(r.Context(), accID, "", clientIPFromCtx(r.Context()), r.UserAgent(), 12*time.Hour)
+	_ = s.Repo.EnsureDefaultMailboxes(r.Context(), acc.ID)
+
+	tok, sess, err := s.Auth.CreateSession(r.Context(), acc.ID, "", clientIPFromCtx(r.Context()), r.UserAgent(), 12*time.Hour)
 	if err != nil {
 		respondError(w, http.StatusInternalServerError, "session creation failed")
 		return
 	}
 	_, _ = s.Repo.AppendAuditLog(r.Context(), core.AuditEventInput{
-		ActorID: accID, ActorEmail: email, Action: "auth.login",
+		ActorID: acc.ID, ActorEmail: acc.Email, Action: "auth.login",
 		ResourceType: "session", ResourceID: sess.ID, IPAddress: clientIPFromCtx(r.Context()),
 	})
 
@@ -91,14 +143,14 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		"token":      tok,
 		"csrf_token": csrfToken,
 		"user": map[string]any{
-			"id":           accID,
-			"org_id":       "",
-			"domain_id":    "",
-			"email":        email,
-			"display_name": displayName,
-			"role":         role,
-			"locale":       locale,
-			"theme":        theme,
+			"id":           acc.ID,
+			"org_id":       acc.OrgID,
+			"domain_id":    acc.DomainID,
+			"email":        acc.Email,
+			"display_name": acc.DisplayName,
+			"role":         acc.Role,
+			"locale":       acc.Locale,
+			"theme":        acc.Theme,
 		},
 	})
 }
@@ -204,6 +256,7 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 		"crowdsec_active_bans": 0,
 		"queue_depth":          0,
 	}
+	services := make([]map[string]any, 0)
 	if s.Agent != nil {
 		if rpc, err := s.Agent.Service(); err == nil {
 			if tel, tErr := rpc.GetSystemTelemetry(r.Context(), &agentv1.GetSystemTelemetryRequest{}); tErr == nil {
@@ -214,6 +267,18 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 				telemetry["disk_total_mb"] = tel.GetDiskTotalMb()
 				telemetry["crowdsec_active_bans"] = tel.GetCrowdsecActiveBans()
 				telemetry["queue_depth"] = tel.GetQueueDepth()
+			}
+			if det, dErr := rpc.GetDetailedTelemetry(r.Context(), &agentv1.GetDetailedTelemetryRequest{}); dErr == nil {
+				for _, svc := range det.GetServices() {
+					services = append(services, map[string]any{
+						"unit":         svc.GetUnit(),
+						"display_name": svc.GetDisplayName(),
+						"active_state": svc.GetActiveState(),
+						"sub_state":    svc.GetSubState(),
+						"main_pid":     svc.GetMainPid(),
+						"memory_bytes": svc.GetMemoryBytes(),
+					})
+				}
 			}
 		}
 	}
@@ -237,6 +302,7 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 		"waf_blocked_24h":      telemetry["waf_blocked_24h"],
 		"crowdsec_active_bans": telemetry["crowdsec_active_bans"],
 		"telemetry":            telemetry,
+		"services":             services,
 	})
 }
 

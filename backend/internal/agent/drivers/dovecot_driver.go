@@ -58,7 +58,7 @@ func GetMailboxQuotaUsage(ctx context.Context, domainName string) ([]*agentv1.Ma
 		return nil, err
 	}
 	pattern := "*@" + strings.ToLower(strings.TrimSpace(domainName))
-	out, err := execsafe.RunDirect(ctx, 10*time.Second, doveadmBinPath, "quota", "get", "-u", pattern)
+	out, err := execsafe.RunDirect(ctx, 10*time.Second, activeDoveadmBin(), "quota", "get", "-u", pattern)
 	if err != nil {
 		return nil, fmt.Errorf("doveadm quota query failed: %w", err)
 	}

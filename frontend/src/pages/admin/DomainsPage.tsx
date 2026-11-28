@@ -145,7 +145,7 @@ export const DomainsPage: React.FC<DomainsPageProps> = ({
             type="button"
             onClick={() =>
               setStatusNote(
-                "PowerDNS Zone, SPF, DKIM, DMARC & MTA-STS synchronized cleanly.",
+                "Unbound (sparkmail-dnscache) records, SPF, DKIM, DMARC & MTA-STS synchronized cleanly.",
               )
             }
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"

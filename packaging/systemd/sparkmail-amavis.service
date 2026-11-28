@@ -1,0 +1,24 @@
+[Unit]
+Description=SparkMailServer Content Filter Daemon (amavisd-new 2.15.0)
+After=network-online.target sparkmail-antivirus.service sparkmail-dnscache.service
+Wants=sparkmail-antivirus.service sparkmail-dnscache.service
+Conflicts=amavis.service amavisd-new.service
+
+[Service]
+Type=simple
+User=amavis
+Group=amavis
+Environment="LD_LIBRARY_PATH=/opt/sparkmail/common/lib"
+Environment="PERL5LIB=/opt/sparkmail/amavis/lib"
+RuntimeDirectory=amavis
+RuntimeDirectoryMode=0755
+ExecStartPre=+/usr/bin/install -d -m 0750 -o amavis -g amavis /var/lib/amavis /var/lib/amavis/var /var/lib/amavis/tmp /var/lib/amavis/quarantine
+ExecStart=/usr/bin/bash -c 'if [[ -x /opt/sparkmail/amavis/sbin/amavisd ]]; then exec /opt/sparkmail/amavis/sbin/amavisd -c /etc/amavis/amavisd.conf foreground; else exec /usr/sbin/amavisd-new -c /etc/amavis/amavisd.conf foreground; fi'
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

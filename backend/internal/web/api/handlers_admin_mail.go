@@ -158,7 +158,25 @@ func (s *Server) handleCreateMailbox(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	_, _ = s.DB.Exec(r.Context(), `INSERT INTO mailboxes (id, account_id, name, role) VALUES (?, ?, 'INBOX', 'inbox')`, uuid.NewString(), id)
+	_ = s.Repo.EnsureDefaultMailboxes(r.Context(), id)
+	quotaMB := req.QuotaMB
+	if quotaMB <= 0 && strings.TrimSpace(req.COSID) != "" {
+		_ = s.DB.QueryRow(r.Context(), `SELECT quota_mb FROM classes_of_service WHERE id = ?`, req.COSID).Scan(&quotaMB)
+	}
+	if quotaMB <= 0 {
+		quotaMB = 10240
+	}
+	if s.Agent != nil {
+		if rpc, aErr := s.Agent.Service(); aErr == nil {
+			_, _ = rpc.SyncMailbox(r.Context(), &agentv1.SyncMailboxRequest{
+				DomainName:   domName,
+				LocalPart:    strings.ToLower(strings.TrimSpace(req.LocalPart)),
+				PasswordHash: hash,
+				QuotaMb:      uint64(quotaMB),
+				Active:       true,
+			})
+		}
+	}
 	_, _ = s.Repo.AppendAuditLog(r.Context(), core.AuditEventInput{
 		ActorID: actor.AccountID, ActorEmail: actor.Email, Action: "mailbox.create",
 		ResourceType: "account", ResourceID: id, IPAddress: clientIPFromCtx(r.Context()), Detail: map[string]string{"email": email},

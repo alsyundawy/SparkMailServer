@@ -247,6 +247,13 @@ func (s *AgentServer) ManageRspamdQuarantine(ctx context.Context, req *agentv1.M
 	return drivers.ManageRspamdQuarantine(ctx, req.GetAction(), req.GetDomainName(), req.GetQid())
 }
 
+func (s *AgentServer) SyncAmavisConfig(ctx context.Context, req *agentv1.SyncAmavisConfigRequest) (*agentv1.OperationResponse, error) {
+	if err := drivers.SyncAmavisConfig(ctx, req, s.MailPaths.SkipExternalReload); err != nil {
+		return nil, errStatus(err)
+	}
+	return okOp("amavisd configuration synchronized cleanly"), nil
+}
+
 func (s *AgentServer) ManagePostfixQueue(ctx context.Context, req *agentv1.ManagePostfixQueueRequest) (*agentv1.ManagePostfixQueueResponse, error) {
 	return drivers.ManagePostfixQueue(ctx, req.GetAction(), req.GetQueueId())
 }

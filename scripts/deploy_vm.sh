@@ -122,7 +122,7 @@ cmd_sync() {
     -e "ssh -o BatchMode=yes -o ConnectTimeout=5 -p ${VM_PORT}" \
     "${REPO_ROOT}/dist/bin/" \
     "${VM_USER}@${VM_HOST}:${VM_REMOTE_DIR}/dist/bin/"
-  run_privileged_ssh "install -m 0755 '${VM_REMOTE_DIR}'/dist/bin/sparkmail-* /usr/local/bin/ && systemctl restart sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas"
+  run_privileged_ssh "install -m 0755 '${VM_REMOTE_DIR}'/dist/bin/sparkmail-* /usr/local/bin/ && systemctl restart sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas sparkmail-policyd sparkmail-amavis"
 }
 
 cmd_status() {

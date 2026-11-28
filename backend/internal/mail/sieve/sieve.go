@@ -23,8 +23,18 @@ import (
 const (
 	DefaultVmailUID uint32 = 5000
 	DefaultVmailGID uint32 = 5000
-	sievecBinPath          = "/usr/bin/sievec"
+	sievecBinOpt           = "/opt/sparkmail/dovecot/bin/sievec"
+	sievecBinSys           = "/usr/bin/sievec"
 )
+
+func resolveSievecBinary() string {
+	for _, candidate := range []string{sievecBinOpt, sievecBinSys} {
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate
+		}
+	}
+	return ""
+}
 
 var safeScriptNameRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)
 
@@ -138,7 +148,8 @@ func stageWriteSieveFile(sieveDir, scriptName, scriptContent string, uid, gid ui
 }
 
 func compileSieveFile(ctx context.Context, sievePath string, uid, gid uint32) error {
-	if _, statErr := os.Stat(sievecBinPath); statErr != nil {
+	sievecBinPath := resolveSievecBinary()
+	if sievecBinPath == "" {
 		return nil
 	}
 	if os.Geteuid() == 0 {

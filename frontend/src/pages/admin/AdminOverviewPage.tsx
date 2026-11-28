@@ -47,6 +47,24 @@ const DEFAULT_SERVICES: ReadonlyArray<ServiceStatusItem> = [
     memory_bytes: 805306368,
   },
   {
+    unit: "sparkmail-amavis",
+    display_name: "SparkMail Amavisd-New Filter",
+    active_state: "active",
+    sub_state: "running",
+    version: "2.15.0",
+    port: "10024/10027",
+    memory_bytes: 94371840,
+  },
+  {
+    unit: "sparkmail-policyd",
+    display_name: "SparkMail Unified Policyd",
+    active_state: "active",
+    sub_state: "running",
+    version: "3.2.0",
+    port: "127.0.0.1:10031",
+    memory_bytes: 25165824,
+  },
+  {
     unit: "sparkmail-dnscache",
     display_name: "SparkMail Unbound DNSCache",
     active_state: "active",
@@ -142,7 +160,10 @@ export const AdminOverviewPage: React.FC<AdminOverviewPageProps> = ({
           className="lg:col-span-2"
         >
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {DEFAULT_SERVICES.map((svc) => (
+            {(metrics?.services && metrics.services.length > 0
+              ? metrics.services
+              : DEFAULT_SERVICES
+            ).map((svc) => (
               <div
                 key={svc.unit}
                 className="flex items-center justify-between rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2.5"
@@ -152,10 +173,18 @@ export const AdminOverviewPage: React.FC<AdminOverviewPageProps> = ({
                     {svc.display_name}
                   </p>
                   <p className="text-[11px] font-mono text-text-muted">
-                    v{svc.version} · :{svc.port}
+                    {[
+                      svc.version ? `v${svc.version}` : svc.unit,
+                      svc.port ? `:${svc.port}` : svc.sub_state,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                 </div>
-                <StatusBadge label={svc.active_state} tone="ok" />
+                <StatusBadge
+                  label={svc.active_state}
+                  tone={svc.active_state === "active" ? "ok" : "warn"}
+                />
               </div>
             ))}
           </div>

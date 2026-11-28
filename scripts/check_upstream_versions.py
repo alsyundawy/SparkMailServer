@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import http.client
 import json
+import os
 import re
 import sys
 import urllib.parse
@@ -15,29 +16,43 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 LOCK_PATH = ROOT_DIR / "thirdparty" / "versions.lock"
 
 
-def fetch_text(url: str, accept: str = "text/html,application/json") -> str:
-    parsed = urllib.parse.urlsplit(url)
-    if parsed.scheme != "https" or not parsed.netloc:
-        raise ValueError(f"Only HTTPS URLs are permitted: {url}")
-    path = parsed.path or "/"
-    if parsed.query:
-        path = f"{path}?{parsed.query}"
-    conn = http.client.HTTPSConnection(parsed.netloc, timeout=20)
-    try:
-        conn.request(
-            "GET",
-            path,
-            headers={
-                "User-Agent": "SparkMailServer-ReleaseChecker/1.0",
-                "Accept": accept,
-            },
-        )
-        resp = conn.getresponse()
-        if resp.status < 200 or resp.status >= 300:
-            raise ValueError(f"HTTP {resp.status} for {url}")
-        return resp.read().decode("utf-8", errors="replace")
-    finally:
-        conn.close()
+def fetch_text(
+    url: str, accept: str = "text/html,application/json", max_hops: int = 5
+) -> str:
+    current_url = url
+    for _ in range(max_hops):
+        parsed = urllib.parse.urlsplit(current_url)
+        if parsed.scheme != "https" or not parsed.netloc:
+            raise ValueError(f"Only HTTPS URLs are permitted: {current_url}")
+        path = parsed.path or "/"
+        if parsed.query:
+            path = f"{path}?{parsed.query}"
+        headers = {
+            "User-Agent": "SparkMailServer-ReleaseChecker/1.0",
+            "Accept": accept,
+        }
+        gh_token = os.environ.get("GITHUB_TOKEN", "").strip()
+        if gh_token and parsed.netloc == "api.github.com":
+            headers["Authorization"] = f"Bearer {gh_token}"
+
+        conn = http.client.HTTPSConnection(parsed.netloc, timeout=20)
+        try:
+            conn.request("GET", path, headers=headers)
+            resp = conn.getresponse()
+            if resp.status in (301, 302, 303, 307, 308):
+                loc = resp.getheader("Location")
+                if not loc:
+                    raise ValueError(
+                        f"HTTP {resp.status} without Location for {current_url}"
+                    )
+                current_url = urllib.parse.urljoin(current_url, loc)
+                continue
+            if resp.status < 200 or resp.status >= 300:
+                raise ValueError(f"HTTP {resp.status} for {current_url}")
+            return resp.read().decode("utf-8", errors="replace")
+        finally:
+            conn.close()
+    raise ValueError(f"Too many redirects fetching {url}")
 
 
 def parse_semver(ver: str) -> tuple[int, ...]:
@@ -52,14 +67,27 @@ def max_version(candidates: list[str]) -> str:
 
 
 def probe_postfix() -> str:
-    html = fetch_text("https://www.postfix.org/announcements.html")
-    matches = re.findall(r"postfix-(\d+\.\d+\.\d+)", html)
+    try:
+        html = fetch_text("https://www.postfix.org/announcements.html")
+        matches = re.findall(r"postfix-(\d+\.\d+\.\d+)", html)
+        if matches:
+            return max_version(matches)
+    except (http.client.HTTPException, OSError, ValueError, TimeoutError):
+        pass
+    html = fetch_text("https://ghostarchive.org/postfix/postfix-release/official/")
+    matches = re.findall(r"postfix-(\d+\.\d+\.\d+)\.tar\.gz", html)
     return max_version(matches)
 
 
 def probe_dovecot() -> str:
-    html = fetch_text("https://www.dovecot.org/releases/2.4/")
+    html = fetch_text("https://dovecot.org/releases/2.4/")
     matches = re.findall(r"dovecot-(\d+\.\d+\.\d+)\.tar", html)
+    return max_version(matches)
+
+
+def probe_pigeonhole() -> str:
+    html = fetch_text("https://pigeonhole.dovecot.org/releases/2.4/")
+    matches = re.findall(r"dovecot-pigeonhole-(\d+\.\d+\.\d+)\.tar", html)
     return max_version(matches)
 
 
@@ -79,6 +107,38 @@ def probe_nginx() -> str:
     return max_version(matches)
 
 
+def probe_openssl_lts() -> str:
+    payload = fetch_text(
+        "https://api.github.com/repos/openssl/openssl/releases?per_page=30",
+        accept="application/vnd.github+json",
+    )
+    items = json.loads(payload)
+    matches: list[str] = []
+    for item in items:
+        if item.get("prerelease") or item.get("draft"):
+            continue
+        tag = str(item.get("tag_name", ""))
+        m = re.fullmatch(r"openssl-(3\.5\.\d+)", tag)
+        if m:
+            matches.append(m.group(1))
+    return max_version(matches)
+
+
+def probe_amavis() -> str:
+    payload = fetch_text(
+        "https://gitlab.com/api/v4/projects/amavis%2Famavis/repository/tags?per_page=20",
+        accept="application/json",
+    )
+    items = json.loads(payload)
+    matches: list[str] = []
+    for item in items:
+        name = str(item.get("name", ""))
+        m = re.search(r"v?(\d+\.\d+\.\d+)$", name)
+        if m:
+            matches.append(m.group(1))
+    return max_version(matches)
+
+
 def probe_github_release(repo: str) -> str:
     payload = fetch_text(
         f"https://api.github.com/repos/{repo}/releases/latest",
@@ -86,9 +146,11 @@ def probe_github_release(repo: str) -> str:
     )
     data = json.loads(payload)
     tag = str(data.get("tag_name", "")).strip()
-    clean = re.sub(r"^[vV]", "", tag)
-    clean = re.sub(r"^clamav-", "", clean)
-    match = re.search(r"(\d+\.\d+\.\d+)", clean)
+    clean = re.sub(r"^[vVR]_", "", tag)
+    clean = re.sub(r"^[vV]", "", clean)
+    clean = re.sub(r"^clamav-|^curl-|^pcre2-", "", clean)
+    clean = clean.replace("_", ".")
+    match = re.search(r"(\d+\.\d+(?:\.\d+)?)", clean)
     if not match:
         raise ValueError(f"unexpected release tag {tag!r} from {repo}")
     return match.group(1)
@@ -121,13 +183,25 @@ def main() -> int:
     args = parser.parse_args()
 
     probes = {
+        "ZLIB_VERSION": lambda: probe_github_release("madler/zlib"),
+        "OPENSSL_VERSION": probe_openssl_lts,
+        "PCRE2_VERSION": lambda: probe_github_release("PCRE2Project/pcre2"),
+        "EXPAT_VERSION": lambda: probe_github_release("libexpat/libexpat"),
+        "NGHTTP2_VERSION": lambda: probe_github_release("nghttp2/nghttp2"),
+        "CURL_VERSION": lambda: probe_github_release("curl/curl"),
         "POSTFIX_VERSION": probe_postfix,
         "DOVECOT_VERSION": probe_dovecot,
+        "PIGEONHOLE_VERSION": probe_pigeonhole,
         "UNBOUND_VERSION": probe_unbound,
         "RSPAMD_VERSION": lambda: probe_github_release("rspamd/rspamd"),
         "CLAMAV_VERSION": lambda: probe_github_release("Cisco-Talos/clamav"),
         "CORAZA_NGINX_VERSION": lambda: probe_github_release("corazawaf/coraza"),
+        "LIBCORAZA_VERSION": lambda: probe_github_release("corazawaf/libcoraza"),
+        "CORAZA_NGINX_VERSION_MOD": lambda: probe_github_release(
+            "corazawaf/coraza-nginx"
+        ),
         "RESTIC_VERSION": lambda: probe_github_release("restic/restic"),
+        "AMAVIS_VERSION": probe_amavis,
         "NGINX_VERSION": probe_nginx,
     }
 
@@ -181,7 +255,7 @@ def main() -> int:
     else:
         for k, entry in report.items():
             print(
-                f"{k:<22} locked={entry['locked'] or '-':<8} official={entry['official'] or 'ERR':<8}"
+                f"{k:<26} locked={entry['locked'] or '-':<8} official={entry['official'] or 'ERR':<8}"
             )
 
     if args.check and outdated:

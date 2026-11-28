@@ -147,6 +147,61 @@ export interface OverviewMetrics {
   ram_total_mb: number;
   waf_blocked_24h: number;
   crowdsec_active_bans: number;
+  services?: ServiceStatusItem[];
+}
+
+export interface PolicydSettings {
+  id?: string;
+  enabled: boolean;
+  dry_run: boolean;
+  dnsbl_zones: string[];
+  defer_threshold: number;
+  reject_threshold: number;
+  greylist_enabled: boolean;
+  greylist_delay_sec: number;
+  greylist_max_age_days: number;
+  auto_whitelist_hits: number;
+  ipv4_prefix_len: number;
+  ipv6_prefix_len: number;
+  normalize_verp: boolean;
+  bypass_sasl_auth: boolean;
+  accounting_enabled: boolean;
+  max_msgs_per_window: number;
+  max_bytes_per_window: number;
+  window_seconds: number;
+}
+
+export interface PolicydEventItem {
+  id: string;
+  client_address: string;
+  ip_prefix: string;
+  sender: string;
+  recipient: string;
+  sasl_username: string;
+  stage: string;
+  verdict: string;
+  score: number;
+  reason: string;
+  dry_run: boolean;
+  latency_ms: number;
+  created_at: string;
+}
+
+export interface AmavisPolicyConfig {
+  id?: string;
+  domain_id?: string;
+  enabled: boolean;
+  spam_tag_level: number;
+  spam_tag2_level: number;
+  spam_kill_level: number;
+  virus_quarantine_enabled: boolean;
+  banned_files_quarantine: boolean;
+  av_scan_enabled: boolean;
+  dkim_verify: boolean;
+  max_levels: number;
+  max_files: number;
+  inet_socket_ports: string;
+  reinject_port: number;
 }
 
 export interface SecurityPostureReport {
@@ -158,6 +213,13 @@ export interface SecurityPostureReport {
   postfix_version: string;
   rspamd_version: string;
   restic_version: string;
+  nginx_version?: string;
+  clamav_version?: string;
+  openssl_version?: string;
+  amavis_version?: string;
+  policyd_active?: boolean;
+  amavis_active?: boolean;
+  warnings?: string[];
   checks: Array<{
     id: string;
     pillar: string;

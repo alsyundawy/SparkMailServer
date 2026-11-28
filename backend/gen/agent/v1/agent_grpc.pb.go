@@ -43,6 +43,7 @@ const (
 	SystemAgentService_GetRspamdStats_FullMethodName           = "/sparkmail.agent.v1.SystemAgentService/GetRspamdStats"
 	SystemAgentService_ManageRspamdList_FullMethodName         = "/sparkmail.agent.v1.SystemAgentService/ManageRspamdList"
 	SystemAgentService_ManageRspamdQuarantine_FullMethodName   = "/sparkmail.agent.v1.SystemAgentService/ManageRspamdQuarantine"
+	SystemAgentService_SyncAmavisConfig_FullMethodName         = "/sparkmail.agent.v1.SystemAgentService/SyncAmavisConfig"
 	SystemAgentService_ManagePostfixQueue_FullMethodName       = "/sparkmail.agent.v1.SystemAgentService/ManagePostfixQueue"
 	SystemAgentService_CheckRBLStatus_FullMethodName           = "/sparkmail.agent.v1.SystemAgentService/CheckRBLStatus"
 	SystemAgentService_SyncDNSZone_FullMethodName              = "/sparkmail.agent.v1.SystemAgentService/SyncDNSZone"
@@ -89,10 +90,11 @@ type SystemAgentServiceClient interface {
 	GetMailboxQuotaUsage(ctx context.Context, in *GetMailboxQuotaUsageRequest, opts ...grpc.CallOption) (*GetMailboxQuotaUsageResponse, error)
 	ManageAutoresponder(ctx context.Context, in *ManageAutoresponderRequest, opts ...grpc.CallOption) (*OperationResponse, error)
 	CompileAndInstallSieve(ctx context.Context, in *CompileAndInstallSieveRequest, opts ...grpc.CallOption) (*OperationResponse, error)
-	// Rspamd, Quarantine, Attachment Policy & Queue Management
+	// Rspamd, Quarantine, Attachment Policy, Amavis & Queue Management
 	GetRspamdStats(ctx context.Context, in *GetRspamdStatsRequest, opts ...grpc.CallOption) (*GetRspamdStatsResponse, error)
 	ManageRspamdList(ctx context.Context, in *ManageRspamdListRequest, opts ...grpc.CallOption) (*OperationResponse, error)
 	ManageRspamdQuarantine(ctx context.Context, in *ManageRspamdQuarantineRequest, opts ...grpc.CallOption) (*ManageRspamdQuarantineResponse, error)
+	SyncAmavisConfig(ctx context.Context, in *SyncAmavisConfigRequest, opts ...grpc.CallOption) (*OperationResponse, error)
 	ManagePostfixQueue(ctx context.Context, in *ManagePostfixQueueRequest, opts ...grpc.CallOption) (*ManagePostfixQueueResponse, error)
 	CheckRBLStatus(ctx context.Context, in *CheckRBLStatusRequest, opts ...grpc.CallOption) (*CheckRBLStatusResponse, error)
 	// Unbound >= 1.26.2 DNS Cache (sparkmail-dnscache) & Cluster Webhook Sync
@@ -261,6 +263,16 @@ func (c *systemAgentServiceClient) ManageRspamdQuarantine(ctx context.Context, i
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ManageRspamdQuarantineResponse)
 	err := c.cc.Invoke(ctx, SystemAgentService_ManageRspamdQuarantine_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemAgentServiceClient) SyncAmavisConfig(ctx context.Context, in *SyncAmavisConfigRequest, opts ...grpc.CallOption) (*OperationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OperationResponse)
+	err := c.cc.Invoke(ctx, SystemAgentService_SyncAmavisConfig_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -575,10 +587,11 @@ type SystemAgentServiceServer interface {
 	GetMailboxQuotaUsage(context.Context, *GetMailboxQuotaUsageRequest) (*GetMailboxQuotaUsageResponse, error)
 	ManageAutoresponder(context.Context, *ManageAutoresponderRequest) (*OperationResponse, error)
 	CompileAndInstallSieve(context.Context, *CompileAndInstallSieveRequest) (*OperationResponse, error)
-	// Rspamd, Quarantine, Attachment Policy & Queue Management
+	// Rspamd, Quarantine, Attachment Policy, Amavis & Queue Management
 	GetRspamdStats(context.Context, *GetRspamdStatsRequest) (*GetRspamdStatsResponse, error)
 	ManageRspamdList(context.Context, *ManageRspamdListRequest) (*OperationResponse, error)
 	ManageRspamdQuarantine(context.Context, *ManageRspamdQuarantineRequest) (*ManageRspamdQuarantineResponse, error)
+	SyncAmavisConfig(context.Context, *SyncAmavisConfigRequest) (*OperationResponse, error)
 	ManagePostfixQueue(context.Context, *ManagePostfixQueueRequest) (*ManagePostfixQueueResponse, error)
 	CheckRBLStatus(context.Context, *CheckRBLStatusRequest) (*CheckRBLStatusResponse, error)
 	// Unbound >= 1.26.2 DNS Cache (sparkmail-dnscache) & Cluster Webhook Sync
@@ -661,6 +674,9 @@ func (UnimplementedSystemAgentServiceServer) ManageRspamdList(context.Context, *
 }
 func (UnimplementedSystemAgentServiceServer) ManageRspamdQuarantine(context.Context, *ManageRspamdQuarantineRequest) (*ManageRspamdQuarantineResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ManageRspamdQuarantine not implemented")
+}
+func (UnimplementedSystemAgentServiceServer) SyncAmavisConfig(context.Context, *SyncAmavisConfigRequest) (*OperationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SyncAmavisConfig not implemented")
 }
 func (UnimplementedSystemAgentServiceServer) ManagePostfixQueue(context.Context, *ManagePostfixQueueRequest) (*ManagePostfixQueueResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ManagePostfixQueue not implemented")
@@ -1000,6 +1016,24 @@ func _SystemAgentService_ManageRspamdQuarantine_Handler(srv interface{}, ctx con
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SystemAgentServiceServer).ManageRspamdQuarantine(ctx, req.(*ManageRspamdQuarantineRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SystemAgentService_SyncAmavisConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SyncAmavisConfigRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemAgentServiceServer).SyncAmavisConfig(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SystemAgentService_SyncAmavisConfig_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemAgentServiceServer).SyncAmavisConfig(ctx, req.(*SyncAmavisConfigRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1573,6 +1607,10 @@ var SystemAgentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ManageRspamdQuarantine",
 			Handler:    _SystemAgentService_ManageRspamdQuarantine_Handler,
+		},
+		{
+			MethodName: "SyncAmavisConfig",
+			Handler:    _SystemAgentService_SyncAmavisConfig_Handler,
 		},
 		{
 			MethodName: "ManagePostfixQueue",

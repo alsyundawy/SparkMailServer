@@ -28,6 +28,8 @@ var allowedServiceUnits = map[string]string{
 	"sparkmail-store":           "SparkMail Dovecot Store",
 	"sparkmail-antispam":        "SparkMail Rspamd Antispam",
 	"sparkmail-antivirus":       "SparkMail ClamAV Scanner",
+	"sparkmail-amavis":          "SparkMail Amavisd-New Filter",
+	"sparkmail-policyd":         "SparkMail Unified Policyd",
 	"sparkmail-cache":           "SparkMail Redis/Valkey Cache",
 	"sparkmail-proxy":           "SparkMail Nginx Coraza Proxy",
 	"sparkmail-agent":           "SparkMail Privileged Agent",
@@ -67,6 +69,10 @@ func ResolveDistroServiceUnit(profile config.DistroProfile, logicalUnit string) 
 		return "sparkmail-antispam", nil
 	case "antivirus":
 		return "sparkmail-antivirus", nil
+	case "amavis", "amavisd", "amavisd-new":
+		return "sparkmail-amavis", nil
+	case "policyd":
+		return "sparkmail-policyd", nil
 	case "proxy":
 		return "sparkmail-proxy", nil
 	case "cache":
