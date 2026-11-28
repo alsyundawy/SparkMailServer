@@ -11,13 +11,18 @@ package api
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"mail-hostname/backend/internal/agent/drivers"
 	"mail-hostname/backend/internal/auth"
@@ -266,6 +271,17 @@ func TestEnterpriseRBLRPZDeliverabilityAndAdminParity(t *testing.T) {
 	rel2 := doJSONReq(t, handler, http.MethodGet, "/api/v1/quarantine/digest-release?token="+digPayload.Items[0].ReleaseToken, "", nil)
 	if rel2.Code != http.StatusGone {
 		t.Fatalf("expected 410 Gone on second single-use token replay, got %d %s", rel2.Code, rel2.Body.String())
+	}
+	// Predictable DatabaseURL / fallback keys must NOT forge valid digest tokens (CWE-321)
+	for _, weakKey := range []string{srv.Config.DatabaseURL, "sparkmail-digest-ephemeral"} {
+		payload := fmt.Sprintf("QID-DIGEST-1.%d", time.Now().UTC().Add(time.Hour).Unix())
+		mac := hmac.New(sha256.New, []byte(weakKey))
+		_, _ = mac.Write([]byte(payload))
+		forged := payload + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+		forgedRec := doJSONReq(t, handler, http.MethodGet, "/api/v1/quarantine/digest-release?token="+forged, "", nil)
+		if forgedRec.Code != http.StatusForbidden {
+			t.Fatalf("expected 403 Forbidden for predictable-key forged digest token, got %d %s", forgedRec.Code, forgedRec.Body.String())
+		}
 	}
 
 	// 9. IMAP Sync, Suppression List, IP Pools, Security Prefs & Hop Trace

@@ -82,6 +82,7 @@ html {
   text-size-adjust: 100%;
   overflow-x: clip;
   overscroll-behavior-x: none;
+  scroll-padding-top: 4.5rem;
 }
 
 body {
