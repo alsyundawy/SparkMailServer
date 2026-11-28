@@ -101,7 +101,8 @@ func SyncWAFRulesPolicy(ctx context.Context, wafMode string, activeProfiles []st
 	}
 	var b strings.Builder
 	b.WriteString("# SparkMailServer Coraza >= v3.8.1 Policy\n")
-	b.WriteString(mode + "\n")
+	b.WriteString(mode)
+	b.WriteByte('\n')
 	for _, p := range activeProfiles {
 		clean := strings.TrimSpace(p)
 		if clean == "" || strings.ContainsAny(clean, "/\\..\r\n") {

@@ -95,7 +95,7 @@ var knownProfiles = map[string]DistroProfile{
 func ResolveDistroProfile(distroID, versionID string) DistroProfile {
 	id := strings.ToLower(strings.TrimSpace(distroID))
 	ver := strings.TrimSpace(versionID)
-	major := strings.Split(ver, ".")[0]
+	major, _, _ := strings.Cut(ver, ".")
 
 	switch id {
 	case "debian":
@@ -133,7 +133,7 @@ func DetectDistroProfileFromOSRelease(rawContent string) DistroProfile {
 		content = string(raw)
 	}
 	var id, ver string
-	for _, line := range strings.Split(content, "\n") {
+	for line := range strings.SplitSeq(content, "\n") {
 		k, v, ok := strings.Cut(strings.TrimSpace(line), "=")
 		if !ok {
 			continue

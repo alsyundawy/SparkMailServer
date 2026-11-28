@@ -7,24 +7,44 @@ import { StatusBadge } from "../../components/ui/StatusBadge";
 
 const PROTECTED_PORTS = [
   {
-    port: "25 / 465 / 587",
-    service: "Postfix SMTP + Submission",
+    port: "25 / 465 / 587 (TCP)",
+    service: "Postfix SMTP Inbound, SMTPS & Submission",
     status: "open",
   },
   {
-    port: "993 / 4190",
-    service: "Dovecot IMAPS & ManageSieve",
+    port: "143 / 993 / 110 / 995 (TCP)",
+    service: "Dovecot IMAP/IMAPS & POP3/POP3S",
     status: "open",
   },
   {
-    port: "80 / 443",
-    service: "Nginx + Coraza v3.8.1 WAF",
+    port: "4190 (TCP)",
+    service: "Dovecot ManageSieve Visual Filter Compiler",
+    status: "open",
+  },
+  {
+    port: "53 (TCP / UDP)",
+    service: "PowerDNS Authoritative DNS & DNSSEC",
+    status: "open",
+  },
+  {
+    port: "80 / 443 (TCP)",
+    service: "Nginx + Coraza v3.8.1 WAF, JMAP, DAV & EAS",
     status: "waf-protected",
   },
   {
-    port: "2083 / 2087",
-    service: "SparkMail Webmail & Admin",
+    port: "2083 / 19443 (TCP)",
+    service: "SparkMail Webmail (:2083) & Admin Console (:19443)",
     status: "rate-limited",
+  },
+  {
+    port: "1688 / 22 (TCP)",
+    service: "Hardened OpenSSH Bastion / Management",
+    status: "restricted",
+  },
+  {
+    port: "127.0.0.1:2084, 10025, 10026, 11332–11334",
+    service: "Internal Loopback (EAS, Milter, Rspamd, PostgreSQL)",
+    status: "loopback-only",
   },
 ];
 

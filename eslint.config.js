@@ -1,8 +1,25 @@
+import fs from "node:fs";
+import path from "node:path";
+import process from "node:process";
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 import sonarjs from "eslint-plugin-sonarjs";
 import globals from "globals";
+
+// Type-checked ESLint runs in the full workspace (npm run lint, CI, and IDE);
+// isolated per-file sandboxes (e.g. Trunk) invoke ESLint from a temporary
+// working directory without sibling project sources, so fall back to AST rules.
+const isFullWorkspaceRun = (() => {
+  try {
+    return (
+      fs.realpathSync(process.cwd()) === fs.realpathSync(import.meta.dirname) &&
+      fs.existsSync(path.join(import.meta.dirname, "frontend/tsconfig.json"))
+    );
+  } catch {
+    return false;
+  }
+})();
 
 export default tseslint.config(
   {
@@ -19,11 +36,30 @@ export default tseslint.config(
     ],
   },
   js.configs.recommended,
-  ...tseslint.configs.recommended,
+  ...(isFullWorkspaceRun
+    ? tseslint.configs.recommendedTypeChecked
+    : tseslint.configs.recommended),
   sonarjs.configs.recommended,
+  {
+    files: ["**/*.js", "**/*.mjs"],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
   {
     files: ["frontend/src/**/*.{ts,tsx}"],
     languageOptions: {
+      ...(isFullWorkspaceRun
+        ? {
+            parserOptions: {
+              project: ["./frontend/tsconfig.json"],
+              tsconfigRootDir: import.meta.dirname,
+            },
+          }
+        : {}),
       globals: {
         ...globals.browser,
         ...globals.es2022,
@@ -56,6 +92,14 @@ export default tseslint.config(
       "**/*.spec.ts",
     ],
     languageOptions: {
+      ...(isFullWorkspaceRun
+        ? {
+            parserOptions: {
+              project: ["./tsconfig.json"],
+              tsconfigRootDir: import.meta.dirname,
+            },
+          }
+        : {}),
       globals: {
         ...globals.node,
         ...globals.browser,
@@ -63,4 +107,17 @@ export default tseslint.config(
       },
     },
   },
+  ...(isFullWorkspaceRun
+    ? [
+        {
+          files: ["frontend/src/**/*.test.{ts,tsx}"],
+          languageOptions: {
+            parserOptions: {
+              project: ["./frontend/tsconfig.json"],
+              tsconfigRootDir: import.meta.dirname,
+            },
+          },
+        },
+      ]
+    : []),
 );

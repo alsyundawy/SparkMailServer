@@ -35,7 +35,8 @@ cd .. && make build-all && make sbom
 ## Documentation, Wiki & Bilingual Guides
 
 - [Engineering Wiki Home](docs/wiki/Home.md) — Architecture, mobile UI testing, and deployment overview
-- [Bilingual Operator & User Guide (EN / ID)](docs/guides/USER_AND_ADMIN_GUIDE_EN_ID.md) — Complete Admin (`:2087`), Webmail (`:2083`), CLI & VM runbook
+- [Enterprise Firewall & Port Matrix (Zimbra Parity)](docs/security/FIREWALL_PORT_MATRIX.md) — Public, loopback-only (`127.0.0.1` / UNIX socket), outbound egress, `nftables`/`firewalld`/`UFW`, and anti-mainstream Admin (`:19443`) port reference
+- [Bilingual Operator & User Guide (EN / ID)](docs/guides/USER_AND_ADMIN_GUIDE_EN_ID.md) — Complete Admin (`:19443`), Webmail (`:2083`), CLI & VM runbook
 - [UI/UX Design System & Glossary](docs/design/UI_UX_DESIGN_SYSTEM.md) — OLED Dark & WCAG AAA Light design tokens, `21` viewport breakpoints, EN/ID terminology
 - [Master Execution Tasklist](TASKLIST.md) — `99` tracked implementation & verification tasks
 - [Changelog](CHANGELOG.md) · [Engineering Notes (DOCNOTE)](DOCNOTE.md) · [Disaster Recovery Runbook](docs/runbooks/DISASTER_RECOVERY.md)
@@ -44,4 +45,4 @@ cd .. && make build-all && make sbom
 
 - **Strict Privilege Separation (`sparkmail-web` -> `sparkmail-agent`):** Unprivileged HTTP/JMAP/DAV runtime communicates solely via UNIX domain socket gRPC verified by kernel `SO_PEERCRED` / `LOCAL_PEERCRED`.
 - **Dual Database Backend:** First-class support for **PostgreSQL 17/18** (`pgx/v5`, `GIN` FTS, declarative monthly range partitioning) and **SQLite WAL** (`modernc.org/sqlite` + `FTS5`).
-- **Cross-Browser & Xiaomi Redmi/POCO Responsive UI:** Dual workspace switcher (**Admin Console `:2087`** & **Webmail & Groupware `:2083`**), Dark OLED & WCAG AAA Light themes, `env(safe-area-inset-*)` cutouts, landscape height rules (`800x360`, `851x393`), synchronized `162`-key EN/ID localization, and live API/SQLite integration verified with zero console or HTTP errors.
+- **Cross-Browser & Xiaomi Redmi/POCO Responsive UI:** Dual workspace switcher (**Admin Console `:19443`** & **Webmail & Groupware `:2083`**), Dark OLED & WCAG AAA Light themes, `env(safe-area-inset-*)` cutouts, landscape height rules (`800x360`, `851x393`), synchronized `162`-key EN/ID localization, and live API/SQLite dual-listener integration verified with zero console or HTTP errors.

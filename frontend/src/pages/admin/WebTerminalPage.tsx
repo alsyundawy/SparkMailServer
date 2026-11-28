@@ -13,7 +13,7 @@ export const WebTerminalPage: React.FC = () => {
   ]);
   const [cmd, setCmd] = useState("");
 
-  const runCmd = (e: React.FormEvent) => {
+  const runCmd = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!cmd.trim()) return;
     setLines((prev) => [

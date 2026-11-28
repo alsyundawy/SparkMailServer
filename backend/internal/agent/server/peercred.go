@@ -11,6 +11,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net"
 
 	"google.golang.org/grpc/codes"
@@ -69,9 +70,7 @@ func (c *PeerCreds) Info() credentials.ProtocolInfo {
 
 func (c *PeerCreds) Clone() credentials.TransportCredentials {
 	cloned := make(map[int]bool, len(c.AllowedUIDs))
-	for k, v := range c.AllowedUIDs {
-		cloned[k] = v
-	}
+	maps.Copy(cloned, c.AllowedUIDs)
 	return &PeerCreds{AllowedUIDs: cloned}
 }
 

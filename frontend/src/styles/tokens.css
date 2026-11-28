@@ -101,12 +101,22 @@ body {
   overflow-wrap: break-word;
   overscroll-behavior-x: none;
   min-height: 100vh;
-  min-height: 100svh;
-  min-height: 100dvh;
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+}
+
+@supports (min-height: 100svh) {
+  body {
+    min-height: 100svh;
+  }
+}
+
+@supports (min-height: 100dvh) {
+  body {
+    min-height: 100dvh;
+  }
 }
 
 /* Compact vertical rhythm for landscape smartphones (e.g. Xiaomi Redmi 800x360, POCO 851x393) */

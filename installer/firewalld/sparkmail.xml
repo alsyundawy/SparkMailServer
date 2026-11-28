@@ -13,7 +13,8 @@
   <port protocol="tcp" port="587"/>
   <port protocol="tcp" port="993"/>
   <port protocol="tcp" port="995"/>
+  <port protocol="tcp" port="1688"/>
   <port protocol="tcp" port="2083"/>
-  <port protocol="tcp" port="2087"/>
+  <port protocol="tcp" port="19443"/>
   <port protocol="tcp" port="4190"/>
 </service>

@@ -138,10 +138,11 @@ func TestPasswordArgon2idTOTPAppPassProxyAndSAML(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	xmlBody := []byte(fmt.Sprintf(
+	xmlBody := fmt.Appendf(
+		nil,
 		`<Response ID="r1"><Assertion ID="a-999"><Issuer>https://idp.example.com</Issuer><Subject><NameID>alice@auth.example.com</NameID></Subject><Conditions NotBefore="%s" NotOnOrAfter="%s"/></Assertion></Response>`,
 		now.Add(-time.Minute).Format(time.RFC3339), now.Add(5*time.Minute).Format(time.RFC3339),
-	))
+	)
 	d := sha256.Sum256(xmlBody)
 	sigBytes, _ := rsa.SignPKCS1v15(rand.Reader, priv, crypto.SHA256, d[:])
 	sigB64 := base64.StdEncoding.EncodeToString(sigBytes)

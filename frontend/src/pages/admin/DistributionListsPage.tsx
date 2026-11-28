@@ -98,7 +98,7 @@ export const DistributionListsPage: React.FC<DistributionListsPageProps> = ({
     };
   }, [apiEnabled]);
 
-  const addList = (e: React.FormEvent) => {
+  const addList = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!addr.includes("@")) return;
     setLists((prev) => [

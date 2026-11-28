@@ -35,8 +35,20 @@
     "**/playwright-report/**": true,
     "**/test-results/**": true
   },
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
+  "css.validate": false,
+  "eslint.workingDirectories": [{ "mode": "auto" }],
+  "eslint.useFlatConfig": true,
   "sonarlint.pathToNodeExecutable": "/usr/local/bin/node",
-  "sonarlint.analysisExcludesStandalone": "**/node_modules/**, **/dist/**, backend/gen/**, **/.trunk/**, **/playwright-report/**, **/test-results/**, **/*.pb.go, **/*.min.js, **/*.min.css",
+  "sonarlint.analysisExcludesStandalone": "**/node_modules/**, **/dist/**, frontend/dist/**, backend/gen/**, **/.trunk/**, **/playwright-report/**, **/test-results/**, **/*.pb.go, **/*.min.js, **/*.min.css",
+  "sonarlint.analyzerProperties": {
+    "sonar.sources": "backend,frontend/src,installer,packaging,recipes,scripts",
+    "sonar.tests": "backend,frontend/src,tests/e2e",
+    "sonar.test.inclusions": "**/*_test.go,**/*.test.ts,**/*.test.tsx,**/*.spec.ts,**/*.spec.tsx",
+    "sonar.exclusions": "**/node_modules/**,**/dist/**,frontend/dist/**,backend/gen/**,**/.trunk/**,**/playwright-report/**,**/test-results/**,**/.ruff_cache/**,**/.mypy_cache/**,**/*.pb.go,**/*.min.js,**/*.min.css"
+  },
   "sonarlint.rules": {},
   "sonarlint.disableTelemetry": true,
   "sonarlint.output.showAnalyzerLogs": true

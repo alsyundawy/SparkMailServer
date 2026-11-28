@@ -21,7 +21,6 @@ import (
 
 	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
-	"golang.org/x/sys/unix"
 )
 
 // CollectSystemTelemetry gathers concise CPU, RAM, disk, CrowdSec, WAF, and Postfix queue telemetry.
@@ -70,7 +69,7 @@ func populateMemoryMetrics(resp *agentv1.GetDetailedTelemetryResponse) {
 		return
 	}
 	var totalKB, availKB uint64
-	for _, line := range strings.Split(string(rawMem), "\n") {
+	for line := range strings.SplitSeq(string(rawMem), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) < 2 {
 			continue
@@ -92,13 +91,10 @@ func populateMemoryMetrics(resp *agentv1.GetDetailedTelemetryResponse) {
 }
 
 func populateRootfsMount(resp *agentv1.GetDetailedTelemetryResponse) {
-	var st unix.Statfs_t
-	if err := unix.Statfs("/", &st); err != nil || st.Bsize <= 0 {
+	total, free, ok := readRootfsStatFS()
+	if !ok {
 		return
 	}
-	bsize := uint64(st.Bsize)
-	total := st.Blocks * bsize
-	free := st.Bavail * bsize
 	used := uint64(0)
 	if total >= free {
 		used = total - free

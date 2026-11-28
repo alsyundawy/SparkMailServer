@@ -112,7 +112,7 @@ func reconcileBCCMapFile(ctx context.Context, mapPath, srcEmail, target string, 
 			return err
 		}
 		var kept []string
-		for _, line := range strings.Split(existing, "\n") {
+		for line := range strings.SplitSeq(existing, "\n") {
 			tr := strings.TrimSpace(line)
 			if tr == "" {
 				continue

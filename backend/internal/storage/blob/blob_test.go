@@ -45,9 +45,7 @@ func TestContentAddressedDedupEncryptAndConcurrentGC(t *testing.T) {
 	var firstDigest string
 	var mu sync.Mutex
 	for range 8 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			digest, compSize, putErr := cas.PutContent(ctx, payload)
 			if putErr != nil {
 				t.Errorf("PutContent error: %v", putErr)
@@ -63,7 +61,7 @@ func TestContentAddressedDedupEncryptAndConcurrentGC(t *testing.T) {
 				t.Errorf("expected deduplicated identical digest, got %s vs %s", firstDigest, digest)
 			}
 			mu.Unlock()
-		}()
+		})
 	}
 	wg.Wait()
 

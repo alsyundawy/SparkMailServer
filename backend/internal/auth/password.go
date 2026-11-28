@@ -52,7 +52,7 @@ func VerifyPassword(plaintext, stored string) (bool, error) {
 	}
 	var m, t uint32
 	var p uint8
-	for _, kv := range strings.Split(parts[3], ",") {
+	for kv := range strings.SplitSeq(parts[3], ",") {
 		k, v, ok := strings.Cut(kv, "=")
 		if !ok {
 			continue

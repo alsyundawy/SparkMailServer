@@ -11,6 +11,7 @@ package mail
 import (
 	"context"
 	"database/sql"
+	"slices"
 	"strings"
 
 	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
@@ -42,8 +43,8 @@ func ResolveThreadID(ctx context.Context, db *store.Store, accountID, inReplyTo 
 	if inReplyTo != "" {
 		candidates = append(candidates, inReplyTo)
 	}
-	for i := len(candidates) - 1; i >= 0; i-- {
-		ref := strings.Trim(strings.TrimSpace(candidates[i]), "<>")
+	for _, rawRef := range slices.Backward(candidates) {
+		ref := strings.Trim(strings.TrimSpace(rawRef), "<>")
 		if ref == "" {
 			continue
 		}

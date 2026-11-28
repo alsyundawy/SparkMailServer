@@ -30,7 +30,7 @@ export const TasksPage: React.FC = () => {
   const [tasks, setTasks] = useState(INITIAL_TASKS);
   const [title, setTitle] = useState("");
 
-  const addTask = (e: React.FormEvent) => {
+  const addTask = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!title.trim()) return;
     setTasks((prev) => [

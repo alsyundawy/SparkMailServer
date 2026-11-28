@@ -31,7 +31,7 @@ export function useWebSocketPresence(
     }
 
     const sendHeartbeat = () => {
-      if (ws && ws.readyState === WebSocket.OPEN) {
+      if (ws?.readyState === WebSocket.OPEN) {
         ws.send(
           JSON.stringify({
             type: "presence",

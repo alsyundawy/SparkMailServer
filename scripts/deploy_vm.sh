@@ -79,6 +79,15 @@ run_ssh() {
   ssh -o BatchMode=yes -o ConnectTimeout=5 -p "${VM_PORT}" "${VM_USER}@${VM_HOST}" "$@"
 }
 
+run_privileged_ssh() {
+  local cmd="$1"
+  if [[ ${VM_USER} == "root" ]]; then
+    run_ssh "${cmd}"
+  else
+    run_ssh "sudo -n bash -lc $(printf '%q' "${cmd}")"
+  fi
+}
+
 ensure_vm_reachable() {
   if ! run_ssh "true" >/dev/null 2>&1; then
     printf '[ERROR] Staging VM %s@%s:%s is unreachable or SSH key auth is not configured.\n' \
@@ -92,7 +101,7 @@ cmd_deploy() {
     (cd "${REPO_ROOT}" && make build-all package-deb package-rpm VERSION="${SPARKMAIL_VERSION}")
   fi
   ensure_vm_reachable
-  run_ssh "mkdir -p '${VM_REMOTE_DIR}'"
+  run_privileged_ssh "mkdir -p '${VM_REMOTE_DIR}' && chown -R '${VM_USER}:${VM_USER}' '${VM_REMOTE_DIR}'"
   rsync -az --delete \
     -e "ssh -o BatchMode=yes -o ConnectTimeout=5 -p ${VM_PORT}" \
     "${REPO_ROOT}/installer" "${REPO_ROOT}/packaging" "${REPO_ROOT}/dist" \
@@ -100,7 +109,7 @@ cmd_deploy() {
   if [[ -n ${PKG_PATH} ]]; then
     scp -P "${VM_PORT}" "${PKG_PATH}" "${VM_USER}@${VM_HOST}:${VM_REMOTE_DIR}/"
   fi
-  run_ssh "bash '${VM_REMOTE_DIR}/installer/install.sh'"
+  run_privileged_ssh "bash '${VM_REMOTE_DIR}/installer/install.sh'"
 }
 
 cmd_sync() {
@@ -108,26 +117,27 @@ cmd_sync() {
     (cd "${REPO_ROOT}" && make build-all VERSION="${SPARKMAIL_VERSION}")
   fi
   ensure_vm_reachable
+  run_privileged_ssh "mkdir -p '${VM_REMOTE_DIR}/dist/bin' && chown -R '${VM_USER}:${VM_USER}' '${VM_REMOTE_DIR}'"
   rsync -az \
     -e "ssh -o BatchMode=yes -o ConnectTimeout=5 -p ${VM_PORT}" \
     "${REPO_ROOT}/dist/bin/" \
-    "${VM_USER}@${VM_HOST}:/usr/local/bin/"
-  run_ssh "systemctl restart sparkmail-agent sparkmail-web sparkmail-worker"
+    "${VM_USER}@${VM_HOST}:${VM_REMOTE_DIR}/dist/bin/"
+  run_privileged_ssh "install -m 0755 '${VM_REMOTE_DIR}'/dist/bin/sparkmail-* /usr/local/bin/ && systemctl restart sparkmail-agent sparkmail-web sparkmail-worker"
 }
 
 cmd_status() {
   ensure_vm_reachable
-  run_ssh "systemctl status sparkmail-agent sparkmail-web sparkmail-worker --no-pager -l && ls -l /run/sparkmail/agent.sock"
+  run_privileged_ssh "systemctl status sparkmail-agent sparkmail-web sparkmail-worker --no-pager -l && ls -l /run/sparkmail/agent.sock && ss -tulnp"
 }
 
 cmd_logs() {
   ensure_vm_reachable
-  run_ssh "journalctl -u sparkmail-agent -u sparkmail-web -n 100 --no-pager"
+  run_privileged_ssh "journalctl -u sparkmail-agent -u sparkmail-web -n 100 --no-pager"
 }
 
 cmd_verify() {
   ensure_vm_reachable
-  run_ssh "curl -fsSk https://127.0.0.1:2087/healthz && curl -fsSk https://127.0.0.1:2083/healthz"
+  run_ssh "(curl -fsSk https://127.0.0.1:19443/healthz 2>/dev/null || curl -fsS http://127.0.0.1:19443/healthz) && (curl -fsSk https://127.0.0.1:2083/healthz 2>/dev/null || curl -fsS http://127.0.0.1:2083/healthz)"
 }
 
 main() {
@@ -137,6 +147,11 @@ main() {
   fi
   local cmd="$1"
   shift
+  if [[ ${cmd} == "ssh" ]]; then
+    validate_inputs
+    run_ssh "$@"
+    return
+  fi
   while (($# > 0)); do
     case "$1" in
       --host)

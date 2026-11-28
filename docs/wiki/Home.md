@@ -17,4 +17,5 @@ Welcome to the official engineering, security, UI/UX, and operations wiki for **
 - [Database ERD & Index Strategy](../architecture/DATABASE_ERD_AND_INDEXES.md)
 - [JMAP & Protocol Mapping](../api/JMAP_AND_PROTOCOL_MAPPING.md)
 - [STRIDE Threat Model & CWE Baseline](../security/THREAT_MODEL_AND_CWE_BASELINE.md)
+- [Enterprise Firewall & Port Matrix (Zimbra Parity)](../security/FIREWALL_PORT_MATRIX.md)
 - [Disaster Recovery Runbook](../runbooks/DISASTER_RECOVERY.md)

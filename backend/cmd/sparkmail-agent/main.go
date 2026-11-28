@@ -29,7 +29,7 @@ func parseAllowedUIDs(raw string) []int {
 		return []int{0, os.Getuid()}
 	}
 	var out []int
-	for _, tok := range strings.Split(raw, ",") {
+	for tok := range strings.SplitSeq(raw, ",") {
 		if u, err := strconv.Atoi(strings.TrimSpace(tok)); err == nil && u >= 0 {
 			out = append(out, u)
 		}

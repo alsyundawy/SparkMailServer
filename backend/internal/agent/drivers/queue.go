@@ -42,7 +42,7 @@ type postqueueJSONEntry struct {
 // ParsePostqueueJSON parses NDJSON output produced by `postqueue -j`.
 func ParsePostqueueJSON(raw string) ([]*agentv1.PostfixQueueItem, error) {
 	var items []*agentv1.PostfixQueueItem
-	for _, line := range strings.Split(strings.TrimSpace(raw), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(raw), "\n") {
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" {
 			continue

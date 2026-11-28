@@ -2,7 +2,7 @@
 
 ## Dual-Plane Privilege Separation
 
-- **`sparkmail-web`** (`cmd/sparkmail-web`): Unprivileged HTTP/REST/JMAP/DAV control plane (`:2083` Webmail & Groupware, `:2087` Admin Console). Runs with `NoNewPrivileges=yes`, empty `CapabilityBoundingSet=`, `ProtectSystem=strict`, injects `<meta name="sparkmail-api" content="1" />` into SPA HTML responses, and communicates with OS drivers solely via UNIX domain socket (`/run/sparkmail/agent.sock`).
+- **`sparkmail-web`** (`cmd/sparkmail-web`): Unprivileged HTTP/REST/JMAP/DAV control plane binding dual listeners (**`:2083` Webmail & Groupware** and anti-mainstream **`:19443` Admin Console**). Runs with `NoNewPrivileges=yes`, empty `CapabilityBoundingSet=`, `ProtectSystem=strict`, injects `<meta name="sparkmail-api" content="1" />` into SPA HTML responses, and communicates with OS drivers solely via UNIX domain socket (`/run/sparkmail/agent.sock`). See [FIREWALL_PORT_MATRIX.md](../security/FIREWALL_PORT_MATRIX.md) for the complete external/internal port inventory.
 - **`sparkmail-agent`** (`cmd/sparkmail-agent`): Hardened root OS daemon verifying every incoming connection using kernel peer credentials (`SO_PEERCRED` on Linux, `LOCAL_PEERCRED` on macOS).
 - **`sparkmail-worker`** & **`sparkmail-eas-bridge`**: Isolated background HSM/retention/unsnooze/GC supervisor and optional ActiveSync `16.1` protocol bridge (`:2084`).
 

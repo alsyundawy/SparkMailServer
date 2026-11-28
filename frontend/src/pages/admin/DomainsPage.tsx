@@ -95,7 +95,7 @@ export const DomainsPage: React.FC<DomainsPageProps> = ({
     };
   }, [apiEnabled]);
 
-  const handleAdd = async (e: React.FormEvent) => {
+  const handleAdd = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const cleaned = newDom.trim().toLowerCase();
     if (!cleaned.includes(".")) return;
@@ -172,7 +172,12 @@ export const DomainsPage: React.FC<DomainsPageProps> = ({
       ) : null}
 
       <PanelCard title="Provision New Mail Domain">
-        <form onSubmit={handleAdd} className="flex flex-col gap-2 sm:flex-row">
+        <form
+          onSubmit={(e) => {
+            void handleAdd(e);
+          }}
+          className="flex flex-col gap-2 sm:flex-row"
+        >
           <input
             type="text"
             value={newDom}

@@ -2,7 +2,7 @@
   "app": {
     "brand": "SparkMailServer",
     "tagline": "Enterprise Mail, Collaboration & Gateway Suite",
-    "mode_admin": "Admin Console (:2087)",
+    "mode_admin": "Admin Console (:19443)",
     "mode_webmail": "Webmail & Collab (:2083)",
     "command_placeholder": "Search pages, domains, mailboxes, or commands (Cmd+K)...",
     "command_short": "Search pages or commands...",

@@ -57,7 +57,7 @@ export function isLiveBackendExpected(): boolean {
   if (meta === "1") {
     return true;
   }
-  // Vite local dev server (:3000) proxies /api and /healthz to the Go backend (:2087).
+  // Vite local dev server (:3000) proxies /api and /healthz to the Go backend (:19443).
   return window.location.port === "3000";
 }
 

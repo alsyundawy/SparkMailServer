@@ -7,7 +7,7 @@ info:
     dry-run rule simulation, edge relay transport maps, quarantine release (POST-confirmed),
     multi-level throttling, correlated Queue-ID tracking center, and mTLS HA cluster sync.
 servers:
-  - url: https://mail.example.com:2087/api/gateway/v1
+  - url: https://mail.example.com:19443/api/gateway/v1
 security:
   - sessionCookie: []
     csrfHeader: []

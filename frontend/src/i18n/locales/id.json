@@ -2,7 +2,7 @@
   "app": {
     "brand": "SparkMailServer",
     "tagline": "Suite Email, Kolaborasi & Gateway Perusahaan",
-    "mode_admin": "Konsol Admin (:2087)",
+    "mode_admin": "Konsol Admin (:19443)",
     "mode_webmail": "Webmail & Kolaborasi (:2083)",
     "command_placeholder": "Cari halaman, domain, kotak surat, atau perintah (Cmd+K)...",
     "command_short": "Cari halaman atau perintah...",

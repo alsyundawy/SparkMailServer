@@ -10,7 +10,7 @@
 | CSS Token          | OLED Dark Mode (`.dark`, Default) | WCAG AAA Light Mode (`:root`) | Semantic Usage                          |
 | :----------------- | :-------------------------------- | :---------------------------- | :-------------------------------------- |
 | `--bg-canvas`      | `#09090b`                         | `#f8fafc`                     | Root viewport canvas                    |
-| `--bg-card`        | `#121215`                         | `#ffffff`                     | `PanelCard`, `InfoBox`, modal body      |
+| `--bg-card`        | `#121215`                         | `#ffffff`                     | `PanelCard`, `MetricCard`, modal body   |
 | `--bg-surface`     | `#141418`                         | `#ffffff`                     | Elevated drawer / dropdown surface      |
 | `--bg-elevated`    | `#18181b`                         | `#f1f5f9`                     | Table header, hover row, input well     |
 | `--border-subtle`  | `#27272a`                         | `#cbd5e1`                     | 1px card/table/divider borders          |
@@ -33,19 +33,20 @@
 
 ### 1.3 Core Component & Accessibility Contracts (WCAG 2.2)
 
-1. **`InfoBox`:** Compact KPI tile (`icon` + `label` + `tabular-nums` value + optional `delta` badge).
+1. **`MetricCard`:** Compact KPI tile (`icon` + `label` + `tabular-nums` value + optional trend/delta badge).
 2. **`PanelCard`:** Bento container (`border: 1px solid var(--border-subtle)`, header slot, actions slot, zero excessive shadows).
 3. **`DataTable`:** AdminLTE-grade paginated/searchable/sortable table with explicit `<th scope="col">`, accessible filter `aria-label`, confirmation modal guard (`Modal.tsx`), localized empty state, and horizontal-scroll wrapper on narrow viewports.
-4. **`AccountXRayDrawer`:** Slide-over inspector showing mailbox quota, last logins, active sessions, MFA status, outbound limits, and `Login as User` impersonation trigger.
-5. **`CommandPalette` (`Cmd+K` / `Ctrl+K`):** Instant cross-navigation and localized (`en`/`id`) quick actions across all `30` Admin and Webmail/Groupware routes.
-6. **`SharedInboxPanel`:** Visually separated amber-accented (`--status-warning`) Private Internal Comments drawer so employees can never confuse team notes with external SMTP replies.
-7. **`MailWorkspacePage` & Sanitizer:** Renders semantic `<h1>`, interactive folder-empty state, `>= 24x24px` (`SC 2.5.8`) controls, and replaces blocked tracking `<img>` tags with `<span data-blocked-remote-src="true">` badges instead of broken `<img>` elements.
+4. **`CodeEditor`:** Lazy-loaded CodeMirror 6 configuration editor wired into `ConfigEditorPage.tsx` with native syntax pre-check and atomic rollback.
+5. **`AccountXRayDrawer`:** Slide-over inspector showing mailbox quota, last logins, active sessions, MFA status, outbound limits, and `Login as User` impersonation trigger.
+6. **`CommandPalette` (`Cmd+K` / `Ctrl+K`):** Instant cross-navigation and localized (`en`/`id`) quick actions across all `30` Admin and Webmail/Groupware routes.
+7. **`SharedInboxPanel`:** Visually separated amber-accented (`--status-warning`) Private Internal Comments drawer so employees can never confuse team notes with external SMTP replies.
+8. **`MailWorkspacePage` & Sanitizer:** Renders semantic `<h1>`, interactive folder-empty state, `>= 24x24px` (`SC 2.5.8`) controls, and replaces blocked tracking `<img>` tags with `<span data-blocked-remote-src="true">` badges instead of broken `<img>` elements.
 
 ## 2. Mobile-First & MIUI / HyperOS Viewport Contract
 
 - **21 Verified Viewports (`tests/e2e/responsive.spec.ts`):** `320x568`, `360x800` (Xiaomi Redmi), `375x812`, `390x844`, `393x851` (Xiaomi POCO), `412x915` (Samsung Galaxy), `430x932` (iPhone Pro Max), `480x854`, `600x960`, `640x480` (VGA), `768x1024`, `800x360` (mobile landscape), `834x1194`, `851x393` (POCO landscape), `1024x768`, `1280x800`, `1366x768`, `1440x900`, `1920x1080`, `2560x1440` (2K QHD), `3840x2160` (4K UHD).
 - **Viewport Rules:**
-  - `min-height: 100dvh` (`100svh` fallback) so mobile address bars never clip bottom composers or action bars.
+  - Feature-queried (`@supports (min-height: 100svh)` / `100dvh`) viewport sizing (`100vh` fallback) so mobile address bars never clip bottom composers or action bars without Stylelint duplicate-property conflicts.
   - `overflow-x: clip` and `overscroll-behavior-x: none` on `html, body` (`scrollWidth <= clientWidth` enforced across all `21` viewports x `4` browsers).
   - `env(safe-area-inset-top|right|bottom|left)` padding for notch/punch-hole and Xiaomi HyperOS/MIUI gesture bars.
   - Minimum `24px x 24px` hit targets (`SC 2.5.8`, `h-9 w-9` / `min-h-8` on compact action buttons, `48px` on mobile touch drawers), `inert` + scroll-lock on open mobile drawers, and `<meta name="theme-color">` synchronization on dark/light toggle.

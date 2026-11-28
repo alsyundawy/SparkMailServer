@@ -51,7 +51,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
     };
   }, [apiEnabled]);
 
-  const addEvent = (e: React.FormEvent) => {
+  const addEvent = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!summary.trim()) return;
     setEvents((prev) => [
