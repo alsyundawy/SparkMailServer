@@ -259,6 +259,8 @@ interface SidebarProps {
   readonly onSelectTab: (tab: string) => void;
   readonly role: UserRole;
   readonly workspaceMode: "admin" | "webmail";
+  readonly accountEmail?: string;
+  readonly accountName?: string;
   readonly isCollapsed?: boolean;
   readonly onToggleCollapse?: () => void;
   readonly isMobileOpen?: boolean;
@@ -270,6 +272,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectTab,
   role,
   workspaceMode,
+  accountEmail,
+  accountName,
   isCollapsed = false,
   onToggleCollapse,
   isMobileOpen = false,
@@ -339,14 +343,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="shrink-0 p-3 border-b border-border-subtle flex items-center justify-between gap-2">
           {showLabels && (
             <div className="px-1 min-w-0">
-              <div className="text-[10px] font-extrabold uppercase tracking-widest text-text-secondary truncate">
-                {role}
-              </div>
-              <div className="text-[11px] font-mono text-text-muted truncate">
-                {workspaceMode === "admin"
-                  ? t("app.mode_admin")
-                  : t("app.mode_webmail")}
-              </div>
+              {workspaceMode === "admin" ? (
+                <>
+                  <div className="text-[10px] font-extrabold uppercase tracking-widest text-text-secondary truncate">
+                    {role}
+                  </div>
+                  <div className="text-[11px] font-mono text-text-muted truncate">
+                    {t("app.mode_admin")}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="text-xs font-semibold text-text-primary truncate">
+                    {accountName || accountEmail || t("app.brand")}
+                  </div>
+                  <div className="text-[11px] font-mono text-text-muted truncate">
+                    {accountEmail || t("app.mode_webmail")}
+                  </div>
+                </>
+              )}
             </div>
           )}
           {onCloseMobile && (

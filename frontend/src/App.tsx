@@ -248,6 +248,47 @@ export function App(): React.ReactElement {
     );
   }
 
+  if (
+    workspacePlane === "admin" &&
+    apiEnabled &&
+    authStatus === "authenticated" &&
+    account.role === "user"
+  ) {
+    return (
+      <div className="min-h-dvh bg-bg-canvas text-text-primary flex items-center justify-center p-6">
+        <main className="w-full max-w-md">
+          <PanelCard title={t("app.mode_admin")} subtitle={account.email}>
+            <p className="text-sm text-text-secondary mb-4">
+              {t("auth.invalid_credentials")}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={
+                  typeof window !== "undefined"
+                    ? `https://${window.location.hostname}/`
+                    : "/"
+                }
+                className="rounded-lg bg-accent-primary px-3 py-2 text-xs font-semibold text-white"
+              >
+                {t("app.open_webmail")}
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  clearAuthSession();
+                  setAuthStatus("unauthenticated");
+                }}
+                className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 text-xs font-semibold text-text-secondary"
+              >
+                {t("auth.sign_out")}
+              </button>
+            </div>
+          </PanelCard>
+        </main>
+      </div>
+    );
+  }
+
   const ActivePage = ROUTE_COMPONENTS[currentTab] ?? ROUTE_COMPONENTS.overview;
   const canAccessAdmin =
     workspacePlane !== "webmail" && account.role !== "user";
@@ -302,6 +343,8 @@ export function App(): React.ReactElement {
           onSelectTab={setCurrentTab}
           role={account.role}
           workspaceMode={workspaceMode}
+          accountEmail={account.email}
+          accountName={account.display_name}
           isCollapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
           isMobileOpen={mobileMenuOpen}
