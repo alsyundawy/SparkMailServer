@@ -15,7 +15,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/web/store"
 )
 
 func TestContentAddressedDedupEncryptAndConcurrentGC(t *testing.T) {

@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
 )
 
 func TestPostscreenAndBareNewlineMitigation(t *testing.T) {
@@ -116,5 +116,49 @@ func TestDoveadmFolderParserQueueBulkAndChrony(t *testing.T) {
 	ms, ok := ParseChronyDriftMS("System time     : 0.000421518 seconds fast of NTP time\n")
 	if !ok || ms < 0.4 || ms > 0.5 {
 		t.Fatalf("unexpected chrony drift parse: ms=%f ok=%v", ms, ok)
+	}
+
+	// Test RenderMTAMainCFDirectives
+	mtaReq := &agentv1.SyncMTAGlobalSettingsRequest{
+		MilterEnabled:                      true,
+		MilterBindPort:                     7026,
+		MaxMessageSizeKb:                   51200,
+		RejectInvalidHeloHostname:          true,
+		RejectNonFqdnHeloHostname:          true,
+		RejectNonFqdnSender:                true,
+		RejectUnknownClientHostname:        true,
+		RejectUnknownReverseClientHostname: true,
+		RejectUnknownSenderDomain:          true,
+		RejectUnknownHeloHostname:          true,
+		ClientRbls:                         []string{"zen.spamhaus.org", "bl.spamcop.net"},
+		ClientRhsbls:                       []string{"dbl.spamhaus.org"},
+		ReverseClientRhsbls:                []string{"dbl.spamhaus.org"},
+		SenderRhsbls:                       []string{"dbl.spamhaus.org"},
+		PolicyServiceUrls:                  []string{"inet:127.0.0.1:10031"},
+	}
+	mtaDirectives, err := RenderMTAMainCFDirectives(mtaReq)
+	if err != nil {
+		t.Fatalf("RenderMTAMainCFDirectives failed: %v", err)
+	}
+	joinedMTA := strings.Join(mtaDirectives, "\n")
+	for _, want := range []string{
+		"smtpd_milters = inet:127.0.0.1:7026",
+		"message_size_limit = 52428800",
+		"reject_rbl_client zen.spamhaus.org",
+		"reject_rhsbl_client dbl.spamhaus.org",
+		"reject_unknown_client_hostname",
+		"reject_invalid_helo_hostname",
+		"reject_non_fqdn_sender",
+		"check_policy_service inet:127.0.0.1:10031",
+	} {
+		if !strings.Contains(joinedMTA, want) {
+			t.Fatalf("missing expected MTA directive %q in:\n%s", want, joinedMTA)
+		}
+	}
+
+	// Test bulk requeue_all
+	requeueIDs, reqFlag, rErr := FilterQueueIDsForBulkAction(items, "requeue_all", "")
+	if rErr != nil || reqFlag != "-r" || len(requeueIDs) != 2 {
+		t.Fatalf("unexpected bulk requeue_all: ids=%v flag=%s err=%v", requeueIDs, reqFlag, rErr)
 	}
 }

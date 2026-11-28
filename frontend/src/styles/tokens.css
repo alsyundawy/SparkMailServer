@@ -162,3 +162,19 @@ pre,
     scroll-behavior: auto !important;
   }
 }
+
+.app-shell-height {
+  min-height: var(--app-height, 100dvh);
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 640px) {
+  html,
+  body {
+    overscroll-behavior-x: none;
+    overflow-x: clip;
+  }
+}

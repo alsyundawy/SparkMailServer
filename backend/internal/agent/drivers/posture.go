@@ -17,9 +17,9 @@ import (
 	"strings"
 	"time"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/execsafe"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/agent/execsafe"
+	"mail-hostname/backend/internal/config"
 )
 
 // EngineMinimumFloors enforces security baseline versions across every core engine (SMS-AUD-06).

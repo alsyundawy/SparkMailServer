@@ -16,16 +16,16 @@ import (
 	"strings"
 	"time"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/drivers"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/netfetch"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/gateway"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/mail"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/policyd"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/threatintel"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/agent/drivers"
+	"mail-hostname/backend/internal/agent/netfetch"
+	"mail-hostname/backend/internal/core"
+	"mail-hostname/backend/internal/gateway"
+	"mail-hostname/backend/internal/mail"
+	"mail-hostname/backend/internal/policyd"
+	"mail-hostname/backend/internal/threatintel"
 )
 
 func (s *Server) threatService() *gateway.ThreatService {

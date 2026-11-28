@@ -19,13 +19,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/drivers"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/auth"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/gateway"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/storage/blob"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/agent/drivers"
+	"mail-hostname/backend/internal/auth"
+	"mail-hostname/backend/internal/config"
+	"mail-hostname/backend/internal/core"
+	"mail-hostname/backend/internal/gateway"
+	"mail-hostname/backend/internal/storage/blob"
+	"mail-hostname/backend/internal/web/store"
 )
 
 type apiStubRBLLookup struct {
@@ -296,5 +296,44 @@ func TestEnterpriseRBLRPZDeliverabilityAndAdminParity(t *testing.T) {
 	traceRec := doJSONReq(t, handler, http.MethodGet, "/api/v1/admin/tracking/trace", adminTok, nil)
 	if traceRec.Code != http.StatusOK || !strings.Contains(traceRec.Body.String(), "postscreen") {
 		t.Fatalf("tracking trace failed: %d %s", traceRec.Code, traceRec.Body.String())
+	}
+
+	// 10. Zimbra MTA Settings, Telemetry Charts & Extended Queue Inspection
+	mtaGet := doJSONReq(t, handler, http.MethodGet, "/api/v1/admin/mta/settings", adminTok, nil)
+	if mtaGet.Code != http.StatusOK || !strings.Contains(mtaGet.Body.String(), "milter_bind_port") {
+		t.Fatalf("mta settings get failed: %d %s", mtaGet.Code, mtaGet.Body.String())
+	}
+
+	mtaPut := doJSONReq(t, handler, http.MethodPut, "/api/v1/admin/mta/settings", adminTok, map[string]any{
+		"milter_enabled":                         true,
+		"milter_bind_port":                       7026,
+		"max_message_size_kb":                    102400,
+		"add_x_originating_ip":                   true,
+		"policy_service_urls":                    []string{"inet:127.0.0.1:10031"},
+		"reject_invalid_helo_hostname":           false,
+		"reject_non_fqdn_helo_hostname":          true,
+		"reject_non_fqdn_sender":                 true,
+		"reject_unknown_client_hostname":         true,
+		"reject_unknown_reverse_client_hostname": true,
+		"reject_unknown_sender_domain":           true,
+		"reject_unknown_helo_hostname":           false,
+		"client_rbls":                            []string{"zen.spamhaus.org", "b.barracudacentral.org"},
+		"client_rhsbls":                          []string{"dbl.spamhaus.org"},
+		"reverse_client_rhsbls":                  []string{"dbl.spamhaus.org"},
+		"sender_rhsbls":                          []string{"dbl.spamhaus.org"},
+	})
+	if mtaPut.Code != http.StatusOK || !strings.Contains(mtaPut.Body.String(), `"milter_bind_port":7026`) {
+		t.Fatalf("mta settings put failed: %d %s", mtaPut.Code, mtaPut.Body.String())
+	}
+
+	chartRec := doJSONReq(t, handler, http.MethodGet, "/api/v1/admin/telemetry/charts?range=24h", adminTok, nil)
+	if chartRec.Code != http.StatusOK || !strings.Contains(chartRec.Body.String(), "message_count") || !strings.Contains(chartRec.Body.String(), "advanced_stats") {
+		t.Fatalf("telemetry charts failed: %d %s", chartRec.Code, chartRec.Body.String())
+	}
+
+	// Verify queue inspect rejects empty id
+	qInspEmpty := doJSONReq(t, handler, http.MethodGet, "/api/v1/admin/queue/inspect", adminTok, nil)
+	if qInspEmpty.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 Bad Request on empty queue id, got %d", qInspEmpty.Code)
 	}
 }

@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/execsafe"
+	"mail-hostname/backend/internal/agent/execsafe"
 )
 
 // StageDKIMSelectorKeys generates RSA-2048 + Ed25519 keys for stagedSelector alongside the active selector cleanly (ZPG-DKIM-01).

@@ -11,9 +11,9 @@ package api
 import (
 	"net/http"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/cors"
+	"mail-hostname/backend/internal/core"
 )
 
 func (s *Server) Handler() http.Handler {
@@ -99,9 +99,14 @@ func (s *Server) registerAdminControlRoutes(authed chi.Router) {
 		admin.Get("/api/v1/admin/services", s.handleAdminServices)
 		admin.Get("/api/v1/admin/mail-domains", s.handleListDomains)
 		admin.Get("/api/v1/admin/accounts", s.handleListAccounts)
+		admin.Get("/api/v1/admin/accounts/{id}", s.handleAccountDetail)
 		admin.Get("/api/v1/admin/accounts/{id}/xray", s.handleAccountXRay)
+		admin.Get("/api/v1/admin/aliases", s.handleAliasesCRUD)
+		admin.Get("/api/v1/admin/aliases/{id}", s.handleAliasesCRUD)
 		admin.Get("/api/v1/admin/cos", s.handleCOSCRUD)
+		admin.Get("/api/v1/admin/cos/{id}", s.handleCOSCRUD)
 		admin.Get("/api/v1/admin/distribution-lists", s.handleDistributionLists)
+		admin.Get("/api/v1/admin/distribution-lists/{id}", s.handleDistributionLists)
 		admin.Get("/api/v1/admin/gateway/rules", s.handleGatewayRules)
 		admin.Get("/api/v1/admin/gateway/policyd", s.handleGatewayPolicyd)
 		admin.Get("/api/v1/admin/gateway/amavis", s.handleGatewayAmavis)
@@ -128,6 +133,9 @@ func (s *Server) registerAdminControlRoutes(authed chi.Router) {
 		admin.Get("/api/v1/admin/suppression-list", s.handleSuppressionList)
 		admin.Get("/api/v1/admin/ip-pools", s.handleIPPools)
 		admin.Get("/api/v1/admin/queue", s.handleQueueAdmin)
+		admin.Get("/api/v1/admin/queue/inspect", s.handleQueueInspect)
+		admin.Get("/api/v1/admin/mta/settings", s.handleMTAGlobalSettings)
+		admin.Get("/api/v1/admin/telemetry/charts", s.handleTelemetryCharts)
 	})
 
 	// Privileged Mutation Routes (Global/Domain Admins only)
@@ -141,13 +149,28 @@ func (s *Server) registerAdminControlRoutes(authed chi.Router) {
 		mut.Post("/api/v1/admin/mail-domains/{id}/dkim/rollover", s.handleDomainDKIMRollover)
 		mut.Delete("/api/v1/admin/mail-domains/{id}", s.handleDeleteDomain)
 		mut.Post("/api/v1/admin/mailboxes", s.handleCreateMailbox)
+		mut.Put("/api/v1/admin/accounts/{id}", s.handleAccountUpdate)
+		mut.Patch("/api/v1/admin/accounts/{id}", s.handleAccountUpdate)
+		mut.Delete("/api/v1/admin/accounts/{id}", s.handleAccountDelete)
 		mut.Post("/api/v1/admin/accounts/import-csv", s.handleBulkImportAccountsCSV)
 		mut.Post("/api/v1/admin/accounts/{id}/folders", s.handleAccountFoldersAndPrune)
 		mut.Put("/api/v1/admin/accounts/{id}/limits", s.handleAccountLimitsAndAutoresponder)
 		mut.Put("/api/v1/admin/accounts/{id}/autoresponder", s.handleAccountLimitsAndAutoresponder)
+		mut.Post("/api/v1/admin/aliases", s.handleAliasesCRUD)
+		mut.Put("/api/v1/admin/aliases/{id}", s.handleAliasesCRUD)
+		mut.Patch("/api/v1/admin/aliases/{id}", s.handleAliasesCRUD)
+		mut.Delete("/api/v1/admin/aliases/{id}", s.handleAliasesCRUD)
+		mut.Post("/api/v1/admin/aliases/import-csv", s.handleAliasesImportCSV)
 		mut.Post("/api/v1/admin/cos", s.handleCOSCRUD)
+		mut.Put("/api/v1/admin/cos/{id}", s.handleCOSCRUD)
+		mut.Patch("/api/v1/admin/cos/{id}", s.handleCOSCRUD)
+		mut.Delete("/api/v1/admin/cos/{id}", s.handleCOSCRUD)
 		mut.Post("/api/v1/admin/distribution-lists", s.handleDistributionLists)
+		mut.Put("/api/v1/admin/distribution-lists/{id}", s.handleDistributionLists)
+		mut.Delete("/api/v1/admin/distribution-lists/{id}", s.handleDistributionLists)
 		mut.Patch("/api/v1/admin/distribution-lists/{id}", s.handleManageDLMembers)
+		mut.Post("/api/v1/admin/distribution-lists/{id}/members", s.handleManageDLMembers)
+		mut.Delete("/api/v1/admin/distribution-lists/{id}/members/{memberId}", s.handleManageDLMembers)
 		mut.Post("/api/v1/admin/distribution-lists/{id}/import-csv", s.handleManageDLMembers)
 		mut.Post("/api/v1/admin/gateway/rules", s.handleGatewayRules)
 		mut.Put("/api/v1/admin/gateway/policyd", s.handleGatewayPolicyd)
@@ -170,11 +193,15 @@ func (s *Server) registerAdminControlRoutes(authed chi.Router) {
 		mut.Delete("/api/v1/admin/ip-pools", s.handleIPPools)
 		mut.Post("/api/v1/admin/queue", s.handleQueueAdmin)
 		mut.Post("/api/v1/admin/queue/bulk", s.handleQueueAdmin)
+		mut.Post("/api/v1/admin/queue/repair", s.handleQueueRepair)
+		mut.Put("/api/v1/admin/mta/settings", s.handleMTAGlobalSettings)
+		mut.Post("/api/v1/admin/mta/settings", s.handleMTAGlobalSettings)
 	})
 
 	// Host Superadmin Config Editor & OS-Level Controls
 	authed.Group(func(root chi.Router) {
 		root.Use(RequireRoles(core.RoleGlobalAdmin))
+		root.Get("/api/v1/terminal/ws", s.handleWebTerminalWS)
 		root.Get("/api/v1/admin/config", s.handleServiceConfigEditor)
 		root.Put("/api/v1/admin/config", s.handleServiceConfigEditor)
 		root.Post("/api/v1/security/postscreen", s.handlePostscreenAccess)

@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/threatintel"
+	"mail-hostname/backend/internal/threatintel"
 )
 
 // DNSResolver abstracts DNSBL, PTR, FCrDNS, and MX lookups for Unbound 127.0.0.1:53 and unit tests.

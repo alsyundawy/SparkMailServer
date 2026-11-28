@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isLiveBackendExpected } from "../lib/api";
 import type { PresencePeer } from "../types";
 
 export function useWebSocketPresence(
@@ -13,6 +14,7 @@ export function useWebSocketPresence(
   useEffect(() => {
     if (
       !enabled ||
+      !isLiveBackendExpected() ||
       !sharedInboxId ||
       !threadId ||
       typeof window === "undefined" ||

@@ -17,9 +17,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/policyd"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/config"
+	"mail-hostname/backend/internal/policyd"
+	"mail-hostname/backend/internal/web/store"
 )
 
 func runPolicyd(cfgPath, listenAddr, dnsAddr string, logger *slog.Logger) error {

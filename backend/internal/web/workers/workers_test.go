@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/storage/blob"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/storage/blob"
+	"mail-hostname/backend/internal/web/store"
 )
 
 func TestSupervisedWorkersExecuteAndShutdownCleanly(t *testing.T) {

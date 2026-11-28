@@ -12,7 +12,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/web/store"
 )
 
 // MigrateColdMessagesToTier transitions older hot messages into cold storage tier metadata cleanly (SMS-503).

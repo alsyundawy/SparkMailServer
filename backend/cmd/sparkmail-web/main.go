@@ -24,11 +24,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/storage/blob"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/agentclient"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/api"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/config"
+	"mail-hostname/backend/internal/storage/blob"
+	"mail-hostname/backend/internal/web/agentclient"
+	"mail-hostname/backend/internal/web/api"
+	"mail-hostname/backend/internal/web/store"
 )
 
 func loadOrInitMasterKey(keyPath string) ([]byte, error) {

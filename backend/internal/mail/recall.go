@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/web/store"
 )
 
 // RecallInternalUnreadMessage retracts unread internal organization messages within the recall window (`SMS-705`).

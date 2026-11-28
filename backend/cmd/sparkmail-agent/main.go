@@ -19,10 +19,10 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/drivers"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/fileops"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/server"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
+	"mail-hostname/backend/internal/agent/drivers"
+	"mail-hostname/backend/internal/agent/fileops"
+	"mail-hostname/backend/internal/agent/server"
+	"mail-hostname/backend/internal/config"
 )
 
 func parseAllowedUIDs(raw string) []int {

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   Activity,
   Archive,
+  BarChart3,
   Briefcase,
   Calendar,
   ChevronLeft,
@@ -24,6 +25,7 @@ import {
   Server,
   ShieldAlert,
   ShieldCheck,
+  Sliders,
   Smartphone,
   Terminal,
   UserCheck,
@@ -61,6 +63,13 @@ export const NAV_ITEMS: ReadonlyArray<NavItemDef> = [
     labelKey: "nav.accounts",
     icon: Users,
     feature: "accounts",
+    mode: "admin",
+  },
+  {
+    id: "aliases",
+    labelKey: "nav.aliases",
+    icon: Mail,
+    feature: "aliases",
     mode: "admin",
   },
   {
@@ -113,10 +122,24 @@ export const NAV_ITEMS: ReadonlyArray<NavItemDef> = [
     mode: "admin",
   },
   {
+    id: "telemetry",
+    labelKey: "nav.telemetry",
+    icon: BarChart3,
+    feature: "tracking",
+    mode: "admin",
+  },
+  {
     id: "queue",
     labelKey: "nav.queue",
     icon: Server,
     feature: "queue",
+    mode: "admin",
+  },
+  {
+    id: "mta",
+    labelKey: "nav.mta_settings",
+    icon: Sliders,
+    feature: "gateway_rules",
     mode: "admin",
   },
   {
@@ -342,7 +365,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       >
         <div className="shrink-0 p-3 border-b border-border-subtle flex items-center justify-between gap-2">
           {showLabels && (
-            <div className="px-1 min-w-0">
+            <div className="px-1 min-w-0 flex-1">
               {workspaceMode === "admin" ? (
                 <>
                   <div className="text-[10px] font-extrabold uppercase tracking-widest text-text-secondary truncate">

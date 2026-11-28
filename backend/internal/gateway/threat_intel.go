@@ -17,9 +17,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/netfetch"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/threatintel"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/agent/netfetch"
+	"mail-hostname/backend/internal/threatintel"
+	"mail-hostname/backend/internal/web/store"
 )
 
 // RPZThreatConfig stores persistent Unbound RPZ & 54-feed ThreatIntel configuration and sync telemetry.

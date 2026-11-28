@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/execsafe"
+	"mail-hostname/backend/internal/agent/execsafe"
 )
 
 // ApplySystemdResourceCaps writes cgroup v2 CPU/Memory drop-ins for noisy mail workers (ClamAV/Rspamd/Workers).

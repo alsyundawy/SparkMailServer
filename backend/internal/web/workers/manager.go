@@ -14,13 +14,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/collab"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/mail"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/policyd"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/storage/blob"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/threatintel"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
 	"github.com/google/uuid"
+	"mail-hostname/backend/internal/collab"
+	"mail-hostname/backend/internal/mail"
+	"mail-hostname/backend/internal/policyd"
+	"mail-hostname/backend/internal/storage/blob"
+	"mail-hostname/backend/internal/threatintel"
+	"mail-hostname/backend/internal/web/store"
 )
 
 type Job struct {
@@ -134,6 +134,13 @@ func NewDefaultManager(db *store.Store, cas *blob.ContentAddressedStore, logger 
 						logger.Info("quarantine digest batch ready", "pending_items", pending)
 					}
 					return nil
+				},
+			},
+			{
+				Name:     "mta_stats_sampler",
+				Interval: 1 * time.Minute,
+				Run: func(ctx context.Context) error {
+					return SampleMTAStats(ctx, db)
 				},
 			},
 		},

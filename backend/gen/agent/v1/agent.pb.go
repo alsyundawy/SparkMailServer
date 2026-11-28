@@ -1741,6 +1741,7 @@ type ManagePostfixQueueResponse struct {
 	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
 	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
 	Items         []*PostfixQueueItem    `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
+	InspectOutput string                 `protobuf:"bytes,4,opt,name=inspect_output,json=inspectOutput,proto3" json:"inspect_output,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1794,6 +1795,13 @@ func (x *ManagePostfixQueueResponse) GetItems() []*PostfixQueueItem {
 		return x.Items
 	}
 	return nil
+}
+
+func (x *ManagePostfixQueueResponse) GetInspectOutput() string {
+	if x != nil {
+		return x.InspectOutput
+	}
+	return ""
 }
 
 type CheckRBLStatusRequest struct {
@@ -6556,6 +6564,170 @@ func (x *SyncSecurityRulesAndVerifyResponse) GetJsonDetail() string {
 	return ""
 }
 
+type SyncMTAGlobalSettingsRequest struct {
+	state                              protoimpl.MessageState `protogen:"open.v1"`
+	MilterEnabled                      bool                   `protobuf:"varint,1,opt,name=milter_enabled,json=milterEnabled,proto3" json:"milter_enabled,omitempty"`
+	MilterBindPort                     int32                  `protobuf:"varint,2,opt,name=milter_bind_port,json=milterBindPort,proto3" json:"milter_bind_port,omitempty"`
+	MaxMessageSizeKb                   int32                  `protobuf:"varint,3,opt,name=max_message_size_kb,json=maxMessageSizeKb,proto3" json:"max_message_size_kb,omitempty"`
+	AddXOriginatingIp                  bool                   `protobuf:"varint,4,opt,name=add_x_originating_ip,json=addXOriginatingIp,proto3" json:"add_x_originating_ip,omitempty"`
+	PolicyServiceUrls                  []string               `protobuf:"bytes,5,rep,name=policy_service_urls,json=policyServiceUrls,proto3" json:"policy_service_urls,omitempty"`
+	RejectInvalidHeloHostname          bool                   `protobuf:"varint,6,opt,name=reject_invalid_helo_hostname,json=rejectInvalidHeloHostname,proto3" json:"reject_invalid_helo_hostname,omitempty"`
+	RejectNonFqdnHeloHostname          bool                   `protobuf:"varint,7,opt,name=reject_non_fqdn_helo_hostname,json=rejectNonFqdnHeloHostname,proto3" json:"reject_non_fqdn_helo_hostname,omitempty"`
+	RejectNonFqdnSender                bool                   `protobuf:"varint,8,opt,name=reject_non_fqdn_sender,json=rejectNonFqdnSender,proto3" json:"reject_non_fqdn_sender,omitempty"`
+	RejectUnknownClientHostname        bool                   `protobuf:"varint,9,opt,name=reject_unknown_client_hostname,json=rejectUnknownClientHostname,proto3" json:"reject_unknown_client_hostname,omitempty"`
+	RejectUnknownReverseClientHostname bool                   `protobuf:"varint,10,opt,name=reject_unknown_reverse_client_hostname,json=rejectUnknownReverseClientHostname,proto3" json:"reject_unknown_reverse_client_hostname,omitempty"`
+	RejectUnknownSenderDomain          bool                   `protobuf:"varint,11,opt,name=reject_unknown_sender_domain,json=rejectUnknownSenderDomain,proto3" json:"reject_unknown_sender_domain,omitempty"`
+	RejectUnknownHeloHostname          bool                   `protobuf:"varint,12,opt,name=reject_unknown_helo_hostname,json=rejectUnknownHeloHostname,proto3" json:"reject_unknown_helo_hostname,omitempty"`
+	ClientRbls                         []string               `protobuf:"bytes,13,rep,name=client_rbls,json=clientRbls,proto3" json:"client_rbls,omitempty"`
+	ClientRhsbls                       []string               `protobuf:"bytes,14,rep,name=client_rhsbls,json=clientRhsbls,proto3" json:"client_rhsbls,omitempty"`
+	ReverseClientRhsbls                []string               `protobuf:"bytes,15,rep,name=reverse_client_rhsbls,json=reverseClientRhsbls,proto3" json:"reverse_client_rhsbls,omitempty"`
+	SenderRhsbls                       []string               `protobuf:"bytes,16,rep,name=sender_rhsbls,json=senderRhsbls,proto3" json:"sender_rhsbls,omitempty"`
+	unknownFields                      protoimpl.UnknownFields
+	sizeCache                          protoimpl.SizeCache
+}
+
+func (x *SyncMTAGlobalSettingsRequest) Reset() {
+	*x = SyncMTAGlobalSettingsRequest{}
+	mi := &file_agent_v1_agent_proto_msgTypes[93]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncMTAGlobalSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncMTAGlobalSettingsRequest) ProtoMessage() {}
+
+func (x *SyncMTAGlobalSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_v1_agent_proto_msgTypes[93]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncMTAGlobalSettingsRequest.ProtoReflect.Descriptor instead.
+func (*SyncMTAGlobalSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_agent_v1_agent_proto_rawDescGZIP(), []int{93}
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetMilterEnabled() bool {
+	if x != nil {
+		return x.MilterEnabled
+	}
+	return false
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetMilterBindPort() int32 {
+	if x != nil {
+		return x.MilterBindPort
+	}
+	return 0
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetMaxMessageSizeKb() int32 {
+	if x != nil {
+		return x.MaxMessageSizeKb
+	}
+	return 0
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetAddXOriginatingIp() bool {
+	if x != nil {
+		return x.AddXOriginatingIp
+	}
+	return false
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetPolicyServiceUrls() []string {
+	if x != nil {
+		return x.PolicyServiceUrls
+	}
+	return nil
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetRejectInvalidHeloHostname() bool {
+	if x != nil {
+		return x.RejectInvalidHeloHostname
+	}
+	return false
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetRejectNonFqdnHeloHostname() bool {
+	if x != nil {
+		return x.RejectNonFqdnHeloHostname
+	}
+	return false
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetRejectNonFqdnSender() bool {
+	if x != nil {
+		return x.RejectNonFqdnSender
+	}
+	return false
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetRejectUnknownClientHostname() bool {
+	if x != nil {
+		return x.RejectUnknownClientHostname
+	}
+	return false
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetRejectUnknownReverseClientHostname() bool {
+	if x != nil {
+		return x.RejectUnknownReverseClientHostname
+	}
+	return false
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetRejectUnknownSenderDomain() bool {
+	if x != nil {
+		return x.RejectUnknownSenderDomain
+	}
+	return false
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetRejectUnknownHeloHostname() bool {
+	if x != nil {
+		return x.RejectUnknownHeloHostname
+	}
+	return false
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetClientRbls() []string {
+	if x != nil {
+		return x.ClientRbls
+	}
+	return nil
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetClientRhsbls() []string {
+	if x != nil {
+		return x.ClientRhsbls
+	}
+	return nil
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetReverseClientRhsbls() []string {
+	if x != nil {
+		return x.ReverseClientRhsbls
+	}
+	return nil
+}
+
+func (x *SyncMTAGlobalSettingsRequest) GetSenderRhsbls() []string {
+	if x != nil {
+		return x.SenderRhsbls
+	}
+	return nil
+}
+
 var File_agent_v1_agent_proto protoreflect.FileDescriptor
 
 const file_agent_v1_agent_proto_rawDesc = "" +
@@ -6715,11 +6887,12 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\fmessage_size\x18\x04 \x01(\x03R\vmessageSize\x12\x16\n" +
 	"\x06sender\x18\x05 \x01(\tR\x06sender\x12\x1c\n" +
 	"\trecipient\x18\x06 \x01(\tR\trecipient\x12!\n" +
-	"\fdelay_reason\x18\a \x01(\tR\vdelayReason\"\x8c\x01\n" +
+	"\fdelay_reason\x18\a \x01(\tR\vdelayReason\"\xb3\x01\n" +
 	"\x1aManagePostfixQueueResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12:\n" +
-	"\x05items\x18\x03 \x03(\v2$.sparkmail.agent.v1.PostfixQueueItemR\x05items\"4\n" +
+	"\x05items\x18\x03 \x03(\v2$.sparkmail.agent.v1.PostfixQueueItemR\x05items\x12%\n" +
+	"\x0einspect_output\x18\x04 \x01(\tR\rinspectOutput\"4\n" +
 	"\x15CheckRBLStatusRequest\x12\x1b\n" +
 	"\tserver_ip\x18\x01 \x01(\tR\bserverIp\"X\n" +
 	"\n" +
@@ -7123,7 +7296,26 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12\x1f\n" +
 	"\vjson_detail\x18\x03 \x01(\tR\n" +
-	"jsonDetail2\xb5,\n" +
+	"jsonDetail\"\xf1\x06\n" +
+	"\x1cSyncMTAGlobalSettingsRequest\x12%\n" +
+	"\x0emilter_enabled\x18\x01 \x01(\bR\rmilterEnabled\x12(\n" +
+	"\x10milter_bind_port\x18\x02 \x01(\x05R\x0emilterBindPort\x12-\n" +
+	"\x13max_message_size_kb\x18\x03 \x01(\x05R\x10maxMessageSizeKb\x12/\n" +
+	"\x14add_x_originating_ip\x18\x04 \x01(\bR\x11addXOriginatingIp\x12.\n" +
+	"\x13policy_service_urls\x18\x05 \x03(\tR\x11policyServiceUrls\x12?\n" +
+	"\x1creject_invalid_helo_hostname\x18\x06 \x01(\bR\x19rejectInvalidHeloHostname\x12@\n" +
+	"\x1dreject_non_fqdn_helo_hostname\x18\a \x01(\bR\x19rejectNonFqdnHeloHostname\x123\n" +
+	"\x16reject_non_fqdn_sender\x18\b \x01(\bR\x13rejectNonFqdnSender\x12C\n" +
+	"\x1ereject_unknown_client_hostname\x18\t \x01(\bR\x1brejectUnknownClientHostname\x12R\n" +
+	"&reject_unknown_reverse_client_hostname\x18\n" +
+	" \x01(\bR\"rejectUnknownReverseClientHostname\x12?\n" +
+	"\x1creject_unknown_sender_domain\x18\v \x01(\bR\x19rejectUnknownSenderDomain\x12?\n" +
+	"\x1creject_unknown_helo_hostname\x18\f \x01(\bR\x19rejectUnknownHeloHostname\x12\x1f\n" +
+	"\vclient_rbls\x18\r \x03(\tR\n" +
+	"clientRbls\x12#\n" +
+	"\rclient_rhsbls\x18\x0e \x03(\tR\fclientRhsbls\x122\n" +
+	"\x15reverse_client_rhsbls\x18\x0f \x03(\tR\x13reverseClientRhsbls\x12#\n" +
+	"\rsender_rhsbls\x18\x10 \x03(\tR\fsenderRhsbls2\xa7-\n" +
 	"\x12SystemAgentService\x12v\n" +
 	"\x13ProvisionMailDomain\x12..sparkmail.agent.v1.ProvisionMailDomainRequest\x1a/.sparkmail.agent.v1.ProvisionMailDomainResponse\x12f\n" +
 	"\x10DeleteMailDomain\x12+.sparkmail.agent.v1.DeleteMailDomainRequest\x1a%.sparkmail.agent.v1.OperationResponse\x12\\\n" +
@@ -7174,7 +7366,8 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\x1cInspectOrPruneMailboxFolders\x127.sparkmail.agent.v1.InspectOrPruneMailboxFoldersRequest\x1a8.sparkmail.agent.v1.InspectOrPruneMailboxFoldersResponse\x12\x7f\n" +
 	"\x16ManagePostfixQueueBulk\x121.sparkmail.agent.v1.ManagePostfixQueueBulkRequest\x1a2.sparkmail.agent.v1.ManagePostfixQueueBulkResponse\x12d\n" +
 	"\x0fSyncGeoFirewall\x12*.sparkmail.agent.v1.SyncGeoFirewallRequest\x1a%.sparkmail.agent.v1.OperationResponse\x12\x8b\x01\n" +
-	"\x1aSyncSecurityRulesAndVerify\x125.sparkmail.agent.v1.SyncSecurityRulesAndVerifyRequest\x1a6.sparkmail.agent.v1.SyncSecurityRulesAndVerifyResponseBDZBgithub.com/alsyundawy/SparkMailServer/backend/gen/agent/v1;agentv1b\x06proto3"
+	"\x1aSyncSecurityRulesAndVerify\x125.sparkmail.agent.v1.SyncSecurityRulesAndVerifyRequest\x1a6.sparkmail.agent.v1.SyncSecurityRulesAndVerifyResponse\x12p\n" +
+	"\x15SyncMTAGlobalSettings\x120.sparkmail.agent.v1.SyncMTAGlobalSettingsRequest\x1a%.sparkmail.agent.v1.OperationResponseB,Z*mail-hostname/backend/gen/agent/v1;agentv1b\x06proto3"
 
 var (
 	file_agent_v1_agent_proto_rawDescOnce sync.Once
@@ -7188,7 +7381,7 @@ func file_agent_v1_agent_proto_rawDescGZIP() []byte {
 	return file_agent_v1_agent_proto_rawDescData
 }
 
-var file_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 93)
+var file_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 94)
 var file_agent_v1_agent_proto_goTypes = []any{
 	(*OperationResponse)(nil),                    // 0: sparkmail.agent.v1.OperationResponse
 	(*ProvisionMailDomainRequest)(nil),           // 1: sparkmail.agent.v1.ProvisionMailDomainRequest
@@ -7283,6 +7476,7 @@ var file_agent_v1_agent_proto_goTypes = []any{
 	(*SyncGeoFirewallRequest)(nil),               // 90: sparkmail.agent.v1.SyncGeoFirewallRequest
 	(*SyncSecurityRulesAndVerifyRequest)(nil),    // 91: sparkmail.agent.v1.SyncSecurityRulesAndVerifyRequest
 	(*SyncSecurityRulesAndVerifyResponse)(nil),   // 92: sparkmail.agent.v1.SyncSecurityRulesAndVerifyResponse
+	(*SyncMTAGlobalSettingsRequest)(nil),         // 93: sparkmail.agent.v1.SyncMTAGlobalSettingsRequest
 }
 var file_agent_v1_agent_proto_depIdxs = []int32{
 	8,  // 0: sparkmail.agent.v1.SyncTransportMapsRequest.entries:type_name -> sparkmail.agent.v1.TransportMapEntry
@@ -7356,58 +7550,60 @@ var file_agent_v1_agent_proto_depIdxs = []int32{
 	88, // 68: sparkmail.agent.v1.SystemAgentService.ManagePostfixQueueBulk:input_type -> sparkmail.agent.v1.ManagePostfixQueueBulkRequest
 	90, // 69: sparkmail.agent.v1.SystemAgentService.SyncGeoFirewall:input_type -> sparkmail.agent.v1.SyncGeoFirewallRequest
 	91, // 70: sparkmail.agent.v1.SystemAgentService.SyncSecurityRulesAndVerify:input_type -> sparkmail.agent.v1.SyncSecurityRulesAndVerifyRequest
-	2,  // 71: sparkmail.agent.v1.SystemAgentService.ProvisionMailDomain:output_type -> sparkmail.agent.v1.ProvisionMailDomainResponse
-	0,  // 72: sparkmail.agent.v1.SystemAgentService.DeleteMailDomain:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 73: sparkmail.agent.v1.SystemAgentService.SyncMailbox:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 74: sparkmail.agent.v1.SystemAgentService.DeleteMailbox:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 75: sparkmail.agent.v1.SystemAgentService.SyncMailAlias:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 76: sparkmail.agent.v1.SystemAgentService.SyncMailDomainPolicy:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 77: sparkmail.agent.v1.SystemAgentService.SyncTransportMaps:output_type -> sparkmail.agent.v1.OperationResponse
-	12, // 78: sparkmail.agent.v1.SystemAgentService.GetMailboxQuotaUsage:output_type -> sparkmail.agent.v1.GetMailboxQuotaUsageResponse
-	0,  // 79: sparkmail.agent.v1.SystemAgentService.ManageAutoresponder:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 80: sparkmail.agent.v1.SystemAgentService.CompileAndInstallSieve:output_type -> sparkmail.agent.v1.OperationResponse
-	17, // 81: sparkmail.agent.v1.SystemAgentService.GetRspamdStats:output_type -> sparkmail.agent.v1.GetRspamdStatsResponse
-	0,  // 82: sparkmail.agent.v1.SystemAgentService.ManageRspamdList:output_type -> sparkmail.agent.v1.OperationResponse
-	21, // 83: sparkmail.agent.v1.SystemAgentService.ManageRspamdQuarantine:output_type -> sparkmail.agent.v1.ManageRspamdQuarantineResponse
-	0,  // 84: sparkmail.agent.v1.SystemAgentService.SyncAmavisConfig:output_type -> sparkmail.agent.v1.OperationResponse
-	24, // 85: sparkmail.agent.v1.SystemAgentService.ManagePostfixQueue:output_type -> sparkmail.agent.v1.ManagePostfixQueueResponse
-	27, // 86: sparkmail.agent.v1.SystemAgentService.CheckRBLStatus:output_type -> sparkmail.agent.v1.CheckRBLStatusResponse
-	0,  // 87: sparkmail.agent.v1.SystemAgentService.SyncDNSZone:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 88: sparkmail.agent.v1.SystemAgentService.RegisterDNSClusterNode:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 89: sparkmail.agent.v1.SystemAgentService.SyncDNSZoneToCluster:output_type -> sparkmail.agent.v1.OperationResponse
-	35, // 90: sparkmail.agent.v1.SystemAgentService.GetDNSClusterStatus:output_type -> sparkmail.agent.v1.GetDNSClusterStatusResponse
-	0,  // 91: sparkmail.agent.v1.SystemAgentService.SyncVirtualHost:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 92: sparkmail.agent.v1.SystemAgentService.IssueSSLCertificate:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 93: sparkmail.agent.v1.SystemAgentService.CreateDatabase:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 94: sparkmail.agent.v1.SystemAgentService.DeleteDatabase:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 95: sparkmail.agent.v1.SystemAgentService.ApplyFirewallRule:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 96: sparkmail.agent.v1.SystemAgentService.RehydrateFirewallBans:output_type -> sparkmail.agent.v1.OperationResponse
-	44, // 97: sparkmail.agent.v1.SystemAgentService.ListCrowdSecDecisions:output_type -> sparkmail.agent.v1.ListCrowdSecDecisionsResponse
-	0,  // 98: sparkmail.agent.v1.SystemAgentService.DeleteCrowdSecDecision:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 99: sparkmail.agent.v1.SystemAgentService.SyncWAFRulesPolicy:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 100: sparkmail.agent.v1.SystemAgentService.CreateBackup:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 101: sparkmail.agent.v1.SystemAgentService.RestoreBackup:output_type -> sparkmail.agent.v1.OperationResponse
-	0,  // 102: sparkmail.agent.v1.SystemAgentService.TestRestoreBackup:output_type -> sparkmail.agent.v1.OperationResponse
-	53, // 103: sparkmail.agent.v1.SystemAgentService.ListResticSnapshots:output_type -> sparkmail.agent.v1.ListResticSnapshotsResponse
-	55, // 104: sparkmail.agent.v1.SystemAgentService.GetSystemTelemetry:output_type -> sparkmail.agent.v1.GetSystemTelemetryResponse
-	61, // 105: sparkmail.agent.v1.SystemAgentService.GetDetailedTelemetry:output_type -> sparkmail.agent.v1.GetDetailedTelemetryResponse
-	63, // 106: sparkmail.agent.v1.SystemAgentService.ManageServiceUnit:output_type -> sparkmail.agent.v1.ManageServiceUnitResponse
-	65, // 107: sparkmail.agent.v1.SystemAgentService.RunDiagnosticTool:output_type -> sparkmail.agent.v1.RunDiagnosticToolResponse
-	67, // 108: sparkmail.agent.v1.SystemAgentService.GetSecurityPostureFacts:output_type -> sparkmail.agent.v1.GetSecurityPostureFactsResponse
-	70, // 109: sparkmail.agent.v1.SystemAgentService.OpenTerminal:output_type -> sparkmail.agent.v1.OpenTerminalResponse
-	72, // 110: sparkmail.agent.v1.SystemAgentService.ReadServiceConfig:output_type -> sparkmail.agent.v1.ReadServiceConfigResponse
-	74, // 111: sparkmail.agent.v1.SystemAgentService.WriteServiceConfig:output_type -> sparkmail.agent.v1.WriteServiceConfigResponse
-	0,  // 112: sparkmail.agent.v1.SystemAgentService.RollbackServiceConfig:output_type -> sparkmail.agent.v1.OperationResponse
-	78, // 113: sparkmail.agent.v1.SystemAgentService.ListServiceConfigBackups:output_type -> sparkmail.agent.v1.ListServiceConfigBackupsResponse
-	81, // 114: sparkmail.agent.v1.SystemAgentService.CheckRBLStatusDetailed:output_type -> sparkmail.agent.v1.CheckRBLStatusDetailedResponse
-	0,  // 115: sparkmail.agent.v1.SystemAgentService.SyncPostscreenPolicy:output_type -> sparkmail.agent.v1.OperationResponse
-	84, // 116: sparkmail.agent.v1.SystemAgentService.SyncUnboundHardenedRPZ:output_type -> sparkmail.agent.v1.SyncUnboundHardenedRPZResponse
-	87, // 117: sparkmail.agent.v1.SystemAgentService.InspectOrPruneMailboxFolders:output_type -> sparkmail.agent.v1.InspectOrPruneMailboxFoldersResponse
-	89, // 118: sparkmail.agent.v1.SystemAgentService.ManagePostfixQueueBulk:output_type -> sparkmail.agent.v1.ManagePostfixQueueBulkResponse
-	0,  // 119: sparkmail.agent.v1.SystemAgentService.SyncGeoFirewall:output_type -> sparkmail.agent.v1.OperationResponse
-	92, // 120: sparkmail.agent.v1.SystemAgentService.SyncSecurityRulesAndVerify:output_type -> sparkmail.agent.v1.SyncSecurityRulesAndVerifyResponse
-	71, // [71:121] is the sub-list for method output_type
-	21, // [21:71] is the sub-list for method input_type
+	93, // 71: sparkmail.agent.v1.SystemAgentService.SyncMTAGlobalSettings:input_type -> sparkmail.agent.v1.SyncMTAGlobalSettingsRequest
+	2,  // 72: sparkmail.agent.v1.SystemAgentService.ProvisionMailDomain:output_type -> sparkmail.agent.v1.ProvisionMailDomainResponse
+	0,  // 73: sparkmail.agent.v1.SystemAgentService.DeleteMailDomain:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 74: sparkmail.agent.v1.SystemAgentService.SyncMailbox:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 75: sparkmail.agent.v1.SystemAgentService.DeleteMailbox:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 76: sparkmail.agent.v1.SystemAgentService.SyncMailAlias:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 77: sparkmail.agent.v1.SystemAgentService.SyncMailDomainPolicy:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 78: sparkmail.agent.v1.SystemAgentService.SyncTransportMaps:output_type -> sparkmail.agent.v1.OperationResponse
+	12, // 79: sparkmail.agent.v1.SystemAgentService.GetMailboxQuotaUsage:output_type -> sparkmail.agent.v1.GetMailboxQuotaUsageResponse
+	0,  // 80: sparkmail.agent.v1.SystemAgentService.ManageAutoresponder:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 81: sparkmail.agent.v1.SystemAgentService.CompileAndInstallSieve:output_type -> sparkmail.agent.v1.OperationResponse
+	17, // 82: sparkmail.agent.v1.SystemAgentService.GetRspamdStats:output_type -> sparkmail.agent.v1.GetRspamdStatsResponse
+	0,  // 83: sparkmail.agent.v1.SystemAgentService.ManageRspamdList:output_type -> sparkmail.agent.v1.OperationResponse
+	21, // 84: sparkmail.agent.v1.SystemAgentService.ManageRspamdQuarantine:output_type -> sparkmail.agent.v1.ManageRspamdQuarantineResponse
+	0,  // 85: sparkmail.agent.v1.SystemAgentService.SyncAmavisConfig:output_type -> sparkmail.agent.v1.OperationResponse
+	24, // 86: sparkmail.agent.v1.SystemAgentService.ManagePostfixQueue:output_type -> sparkmail.agent.v1.ManagePostfixQueueResponse
+	27, // 87: sparkmail.agent.v1.SystemAgentService.CheckRBLStatus:output_type -> sparkmail.agent.v1.CheckRBLStatusResponse
+	0,  // 88: sparkmail.agent.v1.SystemAgentService.SyncDNSZone:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 89: sparkmail.agent.v1.SystemAgentService.RegisterDNSClusterNode:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 90: sparkmail.agent.v1.SystemAgentService.SyncDNSZoneToCluster:output_type -> sparkmail.agent.v1.OperationResponse
+	35, // 91: sparkmail.agent.v1.SystemAgentService.GetDNSClusterStatus:output_type -> sparkmail.agent.v1.GetDNSClusterStatusResponse
+	0,  // 92: sparkmail.agent.v1.SystemAgentService.SyncVirtualHost:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 93: sparkmail.agent.v1.SystemAgentService.IssueSSLCertificate:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 94: sparkmail.agent.v1.SystemAgentService.CreateDatabase:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 95: sparkmail.agent.v1.SystemAgentService.DeleteDatabase:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 96: sparkmail.agent.v1.SystemAgentService.ApplyFirewallRule:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 97: sparkmail.agent.v1.SystemAgentService.RehydrateFirewallBans:output_type -> sparkmail.agent.v1.OperationResponse
+	44, // 98: sparkmail.agent.v1.SystemAgentService.ListCrowdSecDecisions:output_type -> sparkmail.agent.v1.ListCrowdSecDecisionsResponse
+	0,  // 99: sparkmail.agent.v1.SystemAgentService.DeleteCrowdSecDecision:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 100: sparkmail.agent.v1.SystemAgentService.SyncWAFRulesPolicy:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 101: sparkmail.agent.v1.SystemAgentService.CreateBackup:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 102: sparkmail.agent.v1.SystemAgentService.RestoreBackup:output_type -> sparkmail.agent.v1.OperationResponse
+	0,  // 103: sparkmail.agent.v1.SystemAgentService.TestRestoreBackup:output_type -> sparkmail.agent.v1.OperationResponse
+	53, // 104: sparkmail.agent.v1.SystemAgentService.ListResticSnapshots:output_type -> sparkmail.agent.v1.ListResticSnapshotsResponse
+	55, // 105: sparkmail.agent.v1.SystemAgentService.GetSystemTelemetry:output_type -> sparkmail.agent.v1.GetSystemTelemetryResponse
+	61, // 106: sparkmail.agent.v1.SystemAgentService.GetDetailedTelemetry:output_type -> sparkmail.agent.v1.GetDetailedTelemetryResponse
+	63, // 107: sparkmail.agent.v1.SystemAgentService.ManageServiceUnit:output_type -> sparkmail.agent.v1.ManageServiceUnitResponse
+	65, // 108: sparkmail.agent.v1.SystemAgentService.RunDiagnosticTool:output_type -> sparkmail.agent.v1.RunDiagnosticToolResponse
+	67, // 109: sparkmail.agent.v1.SystemAgentService.GetSecurityPostureFacts:output_type -> sparkmail.agent.v1.GetSecurityPostureFactsResponse
+	70, // 110: sparkmail.agent.v1.SystemAgentService.OpenTerminal:output_type -> sparkmail.agent.v1.OpenTerminalResponse
+	72, // 111: sparkmail.agent.v1.SystemAgentService.ReadServiceConfig:output_type -> sparkmail.agent.v1.ReadServiceConfigResponse
+	74, // 112: sparkmail.agent.v1.SystemAgentService.WriteServiceConfig:output_type -> sparkmail.agent.v1.WriteServiceConfigResponse
+	0,  // 113: sparkmail.agent.v1.SystemAgentService.RollbackServiceConfig:output_type -> sparkmail.agent.v1.OperationResponse
+	78, // 114: sparkmail.agent.v1.SystemAgentService.ListServiceConfigBackups:output_type -> sparkmail.agent.v1.ListServiceConfigBackupsResponse
+	81, // 115: sparkmail.agent.v1.SystemAgentService.CheckRBLStatusDetailed:output_type -> sparkmail.agent.v1.CheckRBLStatusDetailedResponse
+	0,  // 116: sparkmail.agent.v1.SystemAgentService.SyncPostscreenPolicy:output_type -> sparkmail.agent.v1.OperationResponse
+	84, // 117: sparkmail.agent.v1.SystemAgentService.SyncUnboundHardenedRPZ:output_type -> sparkmail.agent.v1.SyncUnboundHardenedRPZResponse
+	87, // 118: sparkmail.agent.v1.SystemAgentService.InspectOrPruneMailboxFolders:output_type -> sparkmail.agent.v1.InspectOrPruneMailboxFoldersResponse
+	89, // 119: sparkmail.agent.v1.SystemAgentService.ManagePostfixQueueBulk:output_type -> sparkmail.agent.v1.ManagePostfixQueueBulkResponse
+	0,  // 120: sparkmail.agent.v1.SystemAgentService.SyncGeoFirewall:output_type -> sparkmail.agent.v1.OperationResponse
+	92, // 121: sparkmail.agent.v1.SystemAgentService.SyncSecurityRulesAndVerify:output_type -> sparkmail.agent.v1.SyncSecurityRulesAndVerifyResponse
+	0,  // 122: sparkmail.agent.v1.SystemAgentService.SyncMTAGlobalSettings:output_type -> sparkmail.agent.v1.OperationResponse
+	72, // [72:123] is the sub-list for method output_type
+	21, // [21:72] is the sub-list for method input_type
 	21, // [21:21] is the sub-list for extension type_name
 	21, // [21:21] is the sub-list for extension extendee
 	0,  // [0:21] is the sub-list for field type_name
@@ -7424,7 +7620,7 @@ func file_agent_v1_agent_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_v1_agent_proto_rawDesc), len(file_agent_v1_agent_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   93,
+			NumMessages:   94,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

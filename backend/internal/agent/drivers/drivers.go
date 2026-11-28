@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/execsafe"
+	"mail-hostname/backend/internal/agent/execsafe"
 )
 
 const (

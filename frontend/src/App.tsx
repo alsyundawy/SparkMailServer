@@ -25,6 +25,9 @@ import { LoginScreen } from "./components/LoginScreen";
 import { ForcePasswordResetModal } from "./components/admin/AccountsOpsPanels";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { PanelCard } from "./components/ui/PanelCard";
+import { clearWebmailClientCaches } from "./webmail/apiAdapter";
+import { useVisualViewportHeight } from "./webmail/hooks/useVisualViewportHeight";
+import { WebmailProvider } from "./webmail/WebmailContext";
 
 export interface WorkspaceRouteProps {
   readonly apiEnabled?: boolean;
@@ -39,6 +42,7 @@ const ROUTE_COMPONENTS: Record<
   overview: lazy(() => import("./pages/admin/AdminOverviewPage")),
   domains: lazy(() => import("./pages/admin/DomainsPage")),
   accounts: lazy(() => import("./pages/admin/AccountsPage")),
+  aliases: lazy(() => import("./pages/admin/AliasesPage")),
   "distribution-lists": lazy(
     () => import("./pages/admin/DistributionListsPage"),
   ),
@@ -48,7 +52,14 @@ const ROUTE_COMPONENTS: Record<
   "transport-maps": lazy(() => import("./pages/admin/TransportMapsPage")),
   quarantine: lazy(() => import("./pages/admin/QuarantineAdminPage")),
   tracking: lazy(() => import("./pages/admin/TrackingCenterPage")),
+  telemetry: lazy(() => import("./pages/admin/TelemetryStatsPage")),
   queue: lazy(() => import("./pages/admin/QueuePage")),
+  mta: lazy(() => import("./pages/admin/mta/MtaConfigPage")),
+  "mta-milter": lazy(() => import("./pages/admin/mta/MtaConfigPage")),
+  "mta-messages": lazy(() => import("./pages/admin/mta/MtaConfigPage")),
+  "mta-policy": lazy(() => import("./pages/admin/mta/MtaConfigPage")),
+  "mta-protocol": lazy(() => import("./pages/admin/mta/MtaConfigPage")),
+  "mta-dns": lazy(() => import("./pages/admin/mta/MtaConfigPage")),
   "security-firewall": lazy(() => import("./pages/admin/SecurityFirewallPage")),
   "config-editor": lazy(() => import("./pages/admin/ConfigEditorPage")),
   terminal: lazy(() => import("./pages/admin/WebTerminalPage")),
@@ -64,7 +75,11 @@ const ROUTE_COMPONENTS: Record<
   "hsm-storage": lazy(() => import("./pages/admin/HsmStoragePage")),
   "mobile-devices": lazy(() => import("./pages/admin/MobileDevicesPage")),
   webmail: lazy(() => import("./pages/webmail/MailWorkspacePage")),
-  "shared-inbox": lazy(() => import("./pages/webmail/MailWorkspacePage")),
+  "shared-inbox": lazy(() =>
+    import("./pages/webmail/MailWorkspacePage").then((mod) => ({
+      default: () => <mod.MailWorkspacePage isSharedInbox />,
+    })),
+  ),
   calendar: lazy(() => import("./pages/webmail/CalendarPage")),
   tasks: lazy(() => import("./pages/webmail/TasksPage")),
   contacts: lazy(() => import("./pages/webmail/ContactsPage")),
@@ -94,6 +109,7 @@ const DEFAULT_ACCOUNT: MailboxAccount = {
 export function App(): React.ReactElement {
   const { t } = useTranslation();
   const { isDark, toggleDarkMode } = useDarkMode(true);
+  useVisualViewportHeight();
   const workspacePlane = useMemo(() => getWorkspacePlane(), []);
   const [apiEnabled, setApiEnabled] = useState(false);
   const [authStatus, setAuthStatus] = useState<
@@ -280,6 +296,8 @@ export function App(): React.ReactElement {
                 onClick={() => {
                   clearAuthSession();
                   setAuthStatus("unauthenticated");
+                  void purgeOfflineClientCaches();
+                  clearWebmailClientCaches();
                 }}
                 className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 text-xs font-semibold text-text-secondary"
               >
@@ -297,126 +315,129 @@ export function App(): React.ReactElement {
     workspacePlane !== "webmail" && account.role !== "user";
 
   return (
-    <div className="min-h-dvh bg-bg-canvas text-text-primary flex flex-col">
-      <ForcePasswordResetModal
-        open={
-          apiEnabled &&
-          authStatus === "authenticated" &&
-          Boolean(account.must_change_password)
-        }
-        onCompleted={() =>
-          setAccount((prev) => ({ ...prev, must_change_password: false }))
-        }
-      />
-      <ImpersonationBanner
-        impersonatedEmail={impersonatedEmail}
-        onExit={() => setImpersonatedEmail(null)}
-      />
-      <Navbar
-        account={account}
-        workspaceMode={workspaceMode}
-        workspacePlane={workspacePlane}
-        onSwitchWorkspace={
-          workspacePlane
-            ? undefined
-            : (mode) => {
-                setWorkspaceMode(mode);
-                setCurrentTab(mode === "admin" ? "overview" : "webmail");
-              }
-        }
-        onLogout={() => {
-          if (apiEnabled) {
-            void apiFetch("/api/v1/auth/logout", { method: "POST" }).catch(
-              () => undefined,
-            );
-            clearAuthSession();
-            setAuthStatus("unauthenticated");
+    <WebmailProvider>
+      <div className="min-h-dvh bg-bg-canvas text-text-primary flex flex-col">
+        <ForcePasswordResetModal
+          open={
+            apiEnabled &&
+            authStatus === "authenticated" &&
+            Boolean(account.must_change_password)
           }
-          void purgeOfflineClientCaches();
-        }}
-        onOpenCommandPalette={() => setPaletteOpen(true)}
-        isDark={isDark}
-        onToggleTheme={toggleDarkMode}
-        isSidebarCollapsed={sidebarCollapsed}
-        onToggleSidebar={() => {
-          if (typeof window !== "undefined" && window.innerWidth < 768) {
-            setMobileMenuOpen((prev) => !prev);
-          } else {
-            setSidebarCollapsed((prev) => !prev);
+          onCompleted={() =>
+            setAccount((prev) => ({ ...prev, must_change_password: false }))
           }
-        }}
-        notifications={notifications}
-        telemetry={liveOverview}
-        canAccessAdmin={canAccessAdmin}
-        apiEnabled={apiEnabled}
-      />
-      <div className="flex flex-1 min-w-0">
-        <Sidebar
-          currentTab={currentTab}
-          onSelectTab={setCurrentTab}
-          role={account.role}
-          workspaceMode={workspaceMode}
-          accountEmail={account.email}
-          accountName={account.display_name}
-          isCollapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
-          isMobileOpen={mobileMenuOpen}
-          onCloseMobile={() => setMobileMenuOpen(false)}
         />
-        <main className="flex-1 min-w-0 p-3 sm:p-6">
-          <ErrorBoundary resetKey={currentTab}>
-            <Suspense
-              fallback={
-                <PanelCard
-                  title={t("app.brand")}
-                  subtitle={t("common.loading")}
-                >
-                  <div className="h-32 animate-pulse rounded-lg bg-bg-elevated" />
-                </PanelCard>
-              }
-            >
-              <ActivePage
-                apiEnabled={apiEnabled}
-                metrics={liveOverview}
-                onImpersonateAccount={(targetAcc) => {
-                  setImpersonatedEmail(targetAcc.email);
-                  if (apiEnabled) {
-                    void apiFetch("/api/v1/admin/impersonate", {
-                      method: "POST",
-                      body: JSON.stringify({
-                        target_account_id: targetAcc.id,
-                        reason: "Operator X-Ray inspection",
-                      }),
-                    }).catch(() => undefined);
-                  }
-                }}
-              />
-            </Suspense>
-          </ErrorBoundary>
-        </main>
+        <ImpersonationBanner
+          impersonatedEmail={impersonatedEmail}
+          onExit={() => setImpersonatedEmail(null)}
+        />
+        <Navbar
+          account={account}
+          workspaceMode={workspaceMode}
+          workspacePlane={workspacePlane}
+          onSwitchWorkspace={
+            workspacePlane
+              ? undefined
+              : (mode) => {
+                  setWorkspaceMode(mode);
+                  setCurrentTab(mode === "admin" ? "overview" : "webmail");
+                }
+          }
+          onLogout={() => {
+            if (apiEnabled) {
+              void apiFetch("/api/v1/auth/logout", { method: "POST" }).catch(
+                () => undefined,
+              );
+              clearAuthSession();
+              setAuthStatus("unauthenticated");
+            }
+            void purgeOfflineClientCaches();
+            clearWebmailClientCaches();
+          }}
+          onOpenCommandPalette={() => setPaletteOpen(true)}
+          isDark={isDark}
+          onToggleTheme={toggleDarkMode}
+          isSidebarCollapsed={sidebarCollapsed}
+          onToggleSidebar={() => {
+            if (typeof window !== "undefined" && window.innerWidth < 768) {
+              setMobileMenuOpen((prev) => !prev);
+            } else {
+              setSidebarCollapsed((prev) => !prev);
+            }
+          }}
+          notifications={notifications}
+          telemetry={liveOverview}
+          canAccessAdmin={canAccessAdmin}
+          apiEnabled={apiEnabled}
+        />
+        <div className="flex flex-1 min-w-0">
+          <Sidebar
+            currentTab={currentTab}
+            onSelectTab={setCurrentTab}
+            role={account.role}
+            workspaceMode={workspaceMode}
+            accountEmail={account.email}
+            accountName={account.display_name}
+            isCollapsed={sidebarCollapsed}
+            onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+            isMobileOpen={mobileMenuOpen}
+            onCloseMobile={() => setMobileMenuOpen(false)}
+          />
+          <main className="flex-1 min-w-0 p-3 sm:p-6">
+            <ErrorBoundary resetKey={currentTab}>
+              <Suspense
+                fallback={
+                  <PanelCard
+                    title={t("app.brand")}
+                    subtitle={t("common.loading")}
+                  >
+                    <div className="h-32 animate-pulse rounded-lg bg-bg-elevated" />
+                  </PanelCard>
+                }
+              >
+                <ActivePage
+                  apiEnabled={apiEnabled}
+                  metrics={liveOverview}
+                  onImpersonateAccount={(targetAcc) => {
+                    setImpersonatedEmail(targetAcc.email);
+                    if (apiEnabled) {
+                      void apiFetch("/api/v1/admin/impersonate", {
+                        method: "POST",
+                        body: JSON.stringify({
+                          target_account_id: targetAcc.id,
+                          reason: "Operator X-Ray inspection",
+                        }),
+                      }).catch(() => undefined);
+                    }
+                  }}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          </main>
+        </div>
+        <CommandPalette
+          isOpen={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          role={account.role}
+          workspacePlane={workspacePlane}
+          onSelectTab={(tab) => {
+            const isWebmailTab = [
+              "webmail",
+              "shared-inbox",
+              "calendar",
+              "tasks",
+              "contacts",
+              "briefcase",
+              "self-service",
+            ].includes(tab);
+            if (workspacePlane === "webmail" && !isWebmailTab) return;
+            if (workspacePlane === "admin" && isWebmailTab) return;
+            setWorkspaceMode(isWebmailTab ? "webmail" : "admin");
+            setCurrentTab(tab);
+          }}
+        />
       </div>
-      <CommandPalette
-        isOpen={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        role={account.role}
-        workspacePlane={workspacePlane}
-        onSelectTab={(tab) => {
-          const isWebmailTab = [
-            "webmail",
-            "shared-inbox",
-            "calendar",
-            "tasks",
-            "contacts",
-            "briefcase",
-            "self-service",
-          ].includes(tab);
-          if (workspacePlane === "webmail" && !isWebmailTab) return;
-          if (workspacePlane === "admin" && isWebmailTab) return;
-          setWorkspaceMode(isWebmailTab ? "webmail" : "admin");
-          setCurrentTab(tab);
-        }}
-      />
-    </div>
+    </WebmailProvider>
   );
 }
 

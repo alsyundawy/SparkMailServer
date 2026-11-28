@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/execsafe"
+	"mail-hostname/backend/internal/agent/execsafe"
 )
 
 // ScanFileWithClamAV scans a clean bounded file via clamdscan without shell invocation.

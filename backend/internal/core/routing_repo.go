@@ -15,9 +15,12 @@ import (
 	"net/mail"
 	"strings"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/drivers"
 	"github.com/google/uuid"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/agent/drivers"
 )
+
+var _ = agentv1.SyncMailAliasRequest{}
 
 type AliasRecord struct {
 	ID                string   `json:"id"`
@@ -29,17 +32,19 @@ type AliasRecord struct {
 	SenderBCC         string   `json:"sender_bcc"`
 	RecipientBCC      string   `json:"recipient_bcc"`
 	Active            bool     `json:"active"`
+	Description       string   `json:"description"`
 }
 
 // AliasUpsertInput holds alias provisioning parameters cleanly.
 type AliasUpsertInput struct {
-	DomainID        string
-	SourceLocalPart string
-	Destinations    []string
-	KeepLocalCopy   bool
-	SenderBCC       string
-	RecipientBCC    string
-	Active          bool
+	DomainID        string   `json:"domain_id"`
+	SourceLocalPart string   `json:"source_local_part"`
+	Destinations    []string `json:"destinations"`
+	KeepLocalCopy   bool     `json:"keep_local_copy"`
+	SenderBCC       string   `json:"sender_bcc"`
+	RecipientBCC    string   `json:"recipient_bcc"`
+	Active          bool     `json:"active"`
+	Description     string   `json:"description"`
 }
 
 func validateAliasDestinations(srcEmail string, destinations []string) ([]string, error) {
@@ -94,16 +99,17 @@ func (r *Repo) UpsertAliasWithCycleCheck(ctx context.Context, in AliasUpsertInpu
 	}
 	aliasID := uuid.NewString()
 	_, err = r.Store.Exec(ctx,
-		`INSERT INTO aliases (id, domain_id, source_local_part, destination_emails_json, keep_local_copy, sender_bcc, recipient_bcc, active)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		`INSERT INTO aliases (id, domain_id, source_local_part, destination_emails_json, keep_local_copy, sender_bcc, recipient_bcc, active, description)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 		 ON CONFLICT(domain_id, source_local_part) DO UPDATE SET
 			destination_emails_json = excluded.destination_emails_json,
 			keep_local_copy = excluded.keep_local_copy,
 			sender_bcc = excluded.sender_bcc,
 			recipient_bcc = excluded.recipient_bcc,
-			active = excluded.active`,
+			active = excluded.active,
+			description = excluded.description`,
 		aliasID, in.DomainID, localClean, string(destJSON),
-		in.KeepLocalCopy, strings.ToLower(strings.TrimSpace(in.SenderBCC)), strings.ToLower(strings.TrimSpace(in.RecipientBCC)), in.Active,
+		in.KeepLocalCopy, strings.ToLower(strings.TrimSpace(in.SenderBCC)), strings.ToLower(strings.TrimSpace(in.RecipientBCC)), in.Active, in.Description,
 	)
 	if err != nil {
 		return nil, err
@@ -118,7 +124,61 @@ func (r *Repo) UpsertAliasWithCycleCheck(ctx context.Context, in AliasUpsertInpu
 		SenderBCC:         in.SenderBCC,
 		RecipientBCC:      in.RecipientBCC,
 		Active:            in.Active,
+		Description:       in.Description,
 	}, nil
+}
+
+func (r *Repo) ListAliases(ctx context.Context, domainID string) ([]AliasRecord, error) {
+	query := `SELECT a.id, a.domain_id, d.domain_name, a.source_local_part, a.destination_emails_json,
+	                 a.keep_local_copy, a.sender_bcc, a.recipient_bcc, a.active, a.description
+	          FROM aliases a JOIN domains d ON d.id = a.domain_id`
+	args := []any{}
+	if domainID != "" {
+		query += ` WHERE a.domain_id = ?`
+		args = append(args, domainID)
+	}
+	query += ` ORDER BY d.domain_name ASC, a.source_local_part ASC`
+
+	rows, err := r.Store.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var out []AliasRecord
+	for rows.Next() {
+		var a AliasRecord
+		var destJSON string
+		if sErr := rows.Scan(&a.ID, &a.DomainID, &a.DomainName, &a.SourceLocalPart, &destJSON,
+			&a.KeepLocalCopy, &a.SenderBCC, &a.RecipientBCC, &a.Active, &a.Description); sErr != nil {
+			return nil, sErr
+		}
+		_ = json.Unmarshal([]byte(destJSON), &a.DestinationEmails)
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+func (r *Repo) GetAlias(ctx context.Context, id string) (*AliasRecord, error) {
+	var a AliasRecord
+	var destJSON string
+	err := r.Store.QueryRow(ctx,
+		`SELECT a.id, a.domain_id, d.domain_name, a.source_local_part, a.destination_emails_json,
+		        a.keep_local_copy, a.sender_bcc, a.recipient_bcc, a.active, a.description
+		 FROM aliases a JOIN domains d ON d.id = a.domain_id WHERE a.id = ?`,
+		id,
+	).Scan(&a.ID, &a.DomainID, &a.DomainName, &a.SourceLocalPart, &destJSON,
+		&a.KeepLocalCopy, &a.SenderBCC, &a.RecipientBCC, &a.Active, &a.Description)
+	if err != nil {
+		return nil, err
+	}
+	_ = json.Unmarshal([]byte(destJSON), &a.DestinationEmails)
+	return &a, nil
+}
+
+func (r *Repo) DeleteAlias(ctx context.Context, id string) error {
+	_, err := r.Store.Exec(ctx, `DELETE FROM aliases WHERE id = ?`, id)
+	return err
 }
 
 func (r *Repo) loadActiveAliasGraph(ctx context.Context) (map[string][]string, error) {

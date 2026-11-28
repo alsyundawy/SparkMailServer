@@ -4,6 +4,49 @@ All notable changes to **SparkMailServer** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-28
+
+### Changed
+
+- **Module Namespace Standardization (`mail-hostname/backend`):**
+  - Updated Go module declaration in `backend/go.mod` to `mail-hostname/backend` and protobuf Go package to `mail-hostname/backend/gen/agent/v1;agentv1`.
+  - Regenerated protobuf stubs (`buf lint && buf generate`) across gRPC and client implementations.
+- **Mailbox & Alias Architecture Separation:**
+  - Completely separated Mailboxes and Email Aliases into distinct navigation routes and dedicated management pages: `AccountsPage.tsx` (Mailboxes) and `AliasesPage.tsx` (Email Aliases).
+  - Full CRUD, domain filtering, search, and bulk CSV operations for both entity types.
+
+### Added
+
+- **Zimbra Production MTA Controls & Configuration Engine (`MtaConfigPage.tsx`, `mta_settings_driver.go`):**
+  - Implemented Postfix `main.cf` parameters synchronization engine for Milter Server, Message Size Limits, Policy Service URLs, Protocol Checks, and multi-list DNS Checks (Client RBLs, Client RHSBLs, Reverse Client RHSBLs, Sender RHSBLs).
+  - Collapsible submenu tabs in UI matching Zimbra production administration guidelines.
+  - Dual-DB migration `005_zimbra_mta_cos_stats.{up,down}.sql` with `mta_global_settings` and `mta_stats_timeseries`.
+- **Zimbra-Parity 6-Tab Postfix Mail Queues Panel (`QueuePage.tsx`):**
+  - Dedicated queue tabs for `Deferred`, `Incoming`, `Outgoing` (`maildrop`), `Active`, `Held`, and `Corrupt`.
+  - Individual inspect envelope modal (`postcat`), individual/bulk requeue and delete, and corrupt queue structure repair (`postsuper -s`).
+- **Full Chart.js Telemetry Suite & 5 Statistical Categories (`TelemetryStatsPage.tsx`, `telemetry_sampler.go`):**
+  - 5 Chart.js suites: Message Count, Message Volume, Anti-Spam/Anti-Virus Security Activity, Server Statistics (CPU, Memory, Sessions), and Advanced Statistics (Live Queue Histograms).
+  - Auto-sampling background daemon writing 1-minute bucket metrics to `mta_stats_timeseries`.
+  - Range selection (1h, 24h, 7d, 30d), auto-refresh toggle, and CSV metrics export.
+- **Audit-Logged Root PTY Web Terminal (`WebTerminalPage.tsx`, `terminal.go`):**
+  - PTY terminal bridge on `/api/v1/terminal/ws` using `@xterm/xterm`, `@xterm/addon-fit`, `coder/websocket`, and `creack/pty`.
+  - Root shell execution (`/usr/local/bin/bash -l`) via kernel `SO_PEERCRED` verification with audit logging, resize synchronization, and demo simulation fallback.
+- **Extended Class of Service (COS) & Distribution Lists:**
+  - 5-tab COS package editor with quota limits, protocol controls, security preferences, and file extension blocking.
+  - 4-tab Distribution Lists manager with properties, member rosters, moderation/reply-to headers, and dynamic queries.
+- **Wave 4 Complete Webmail & Groupware Rebuild (`frontend/src/webmail/`, `frontend/src/pages/webmail/`):**
+  - Rebuilt the entire Webmail workspace (`MailWorkspacePage`, `CalendarPage`, `ContactsPage`, `TasksPage`, `BriefcasePage`, `SettingsPortalPage`) with full parity from `webmail-ui`: Unified Inbox, Multi-Account Switcher, 3-pane right/bottom/list resizable preview, Conversation Threads, Smart Folders, Custom Folders, Labels/Tags, Scheduled Sieve Rules, Drag & Drop + Mobile Swipe gestures, Read Receipt (MDN) confirmations, Smart Reply & Parse-to-Calendar, `.eml`/`.mbox` import/export, In-App Attachment Preview (PDF/Image/Text), Configurable Keyboard Shortcuts, and Advanced Search history.
+  - Upgraded Composer (`ComposeModal`, `SimpleHtmlEditor`) using native Selection/Range DOM formatting (zero deprecated `document.execCommand`), Voice Dictation, Autocorrect, Inline Completion, and 28 editable universal Reply/Draft templates.
+  - Preserved SparkMailServer security & collaboration invariants: `DOMPurify` sanitization with blocked-remote-tracker badges (`0` initial `<img>` tags in `<main>`), `SmimeBadge`, Private Internal Notes (`#never-sent-via-smtp`) with `SharedDraftBar` and live-gated `useWebSocketPresence`, `clearWebmailClientCaches()` logout purge, and `--app-height` dynamic viewport tracking (`useVisualViewportHeight`).
+
+### Fixed
+
+- **ESLint, SonarJS, React 19 Hooks & Zero-Error Linter Compliance:**
+  - Refactored frontend pages and Webmail/Groupware modules to satisfy ESLint 10 + SonarJS (`cognitive-complexity <= 15`, `no-duplicate-string`, `prefer-specific-assertions`, zero deprecated `FormEvent` / `execCommand`, CSPRNG `crypto.getRandomValues`), TypeScript strict checks (`tsc --noEmit`), and Prettier across all repository files (`trunk check --all --no-fix --filter=-grype`).
+  - Eliminated synchronous `setState` in `useEffect` across all pages adhering to React 19 rules and gated presence WebSockets cleanly when in preview mode.
+  - Verified backend Go health (`go vet`, `go test -race` across all 20 tested packages, `golangci-lint`, `staticcheck`, `govulncheck`, and `0` `gosec` issues across `144` Go files / `23,948` lines).
+  - Verified `223` matched EN/ID i18n keys (`check_i18n_parity.py`), `45/45` Vitest unit & smoke tests, and `92/92` cross-browser Playwright responsive specs across `chromium`, `firefox`, `webkit`, and `google-chrome` (all 21 viewports from `320x568`, Xiaomi Redmi `360x800`, and POCO `393x851`/`851x393` up to `3840x2160`).
+
 ## [1.0.0] - 2026-11-28
 
 ### Changed

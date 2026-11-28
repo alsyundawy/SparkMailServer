@@ -14,8 +14,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/mail"
 	"github.com/google/uuid"
+	"mail-hostname/backend/internal/mail"
 )
 
 func (s *Server) emailSubmissionSet(ctx context.Context, accountID, senderEmail string, rawArgs json.RawMessage) (map[string]any, error) {

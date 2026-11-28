@@ -19,8 +19,8 @@ make lint
 npm run lint && npm run typecheck && npm test && npm run build
 python3 scripts/check_i18n_parity.py
 
-# Responsive & accessibility Playwright verification (WebKit 23 specs across 21 viewports 320px-3840px)
-PLAYWRIGHT_HEADLESS=1 PWTEST_WORKERS=1 npx playwright test tests/e2e/responsive.spec.ts --project=webkit
+# Responsive & accessibility Playwright verification across Chromium, Firefox, WebKit & Chrome (92 specs across 21 viewports 320px-3840px)
+PLAYWRIGHT_HEADLESS=1 PWTEST_WORKERS=1 npx playwright test tests/e2e/responsive.spec.ts
 
 # Backend race tests, static Linux cross-compile, SAST/CVE gates, and CycloneDX SBOM
 cd backend && go vet ./... && go test -race -count=1 ./... && \
@@ -38,13 +38,13 @@ cd .. && make build-all && make sbom
 - [Engineering Wiki Home](docs/wiki/Home.md) — Architecture, mobile UI testing, and deployment overview
 - [Enterprise Firewall & Port Matrix (Zimbra Parity)](docs/security/FIREWALL_PORT_MATRIX.md) — Public (`25` Postscreen, `80/443` Webmail, `19443` Admin), loopback-only (`127.0.0.1` / UNIX socket), NICE-IIX/Country Geo-ACL, outbound egress, and `nftables`/`firewalld`/`UFW` rules
 - [Bilingual Operator & User Guide (EN / ID)](docs/guides/USER_AND_ADMIN_GUIDE_EN_ID.md) — Complete Admin (`:19443`), Webmail (`:80/:443`), RBL/DQS/Postscreen/RPZ, DNS/DKIM Rollover/TLSRPT, `sparkmail-ctl`, CLI & VM runbook
-- [UI/UX Design System & Glossary](docs/design/UI_UX_DESIGN_SYSTEM.md) — OLED Dark & WCAG AAA Light design tokens, `21` viewport breakpoints, EN/ID terminology (`184` matched keys)
+- [UI/UX Design System & Glossary](docs/design/UI_UX_DESIGN_SYSTEM.md) — OLED Dark & WCAG AAA Light design tokens, `21` viewport breakpoints, EN/ID terminology (`223` matched keys)
 - [Master Execution Tasklist](TASKLIST.md) — Tracked MVP + Zimbra Parity execution waves & verification gates
 - [Changelog](CHANGELOG.md) · [Engineering Notes (DOCNOTE)](DOCNOTE.md) · [Disaster Recovery Runbook](docs/runbooks/DISASTER_RECOVERY.md)
 
 ## Architecture Highlights
 
 - **Strict Privilege Separation (`sparkmail-web` -> `sparkmail-agent`):** Unprivileged HTTP/JMAP/DAV runtime communicates solely via UNIX domain socket gRPC verified by kernel `SO_PEERCRED` / `LOCAL_PEERCRED`.
-- **Dual Database Backend:** First-class support for **PostgreSQL 17/18** (`pgx/v5`, `GIN` FTS, declarative monthly range partitioning) and **SQLite WAL** (`modernc.org/sqlite` + `FTS5`) across `001–004` paired migrations.
+- **Dual Database Backend:** First-class support for **PostgreSQL 17/18** (`pgx/v5`, `GIN` FTS, declarative monthly range partitioning) and **SQLite WAL** (`modernc.org/sqlite` + `FTS5`) across `001–005` paired migrations (`005` adding `mta_global_settings` and `mta_stats_timeseries`).
 - **Zimbra-Style Service Naming, Source Prefix (`/opt/sparkmail/*`) & Isolated Planes:** All core engines compile from pinned upstream sources (`thirdparty/versions.lock`) into isolated `/opt/sparkmail/*` prefixes without mutating system shared library search paths, and run as unified `sparkmail-*` units (`sparkmail-dnscache`, `sparkmail-cache`, `sparkmail-mta`, `sparkmail-store`, `sparkmail-antispam`, `sparkmail-antivirus`, `sparkmail-amavis`, `sparkmail-policyd`, `sparkmail-agent`, `sparkmail-web`, `sparkmail-worker`, `sparkmail-eas`, `sparkmail-proxy`) managed via `sparkmail-ctl`. End-user Webmail runs strictly on `:80/:443` while Admin Control Plane runs strictly on `:19443` (`WebHandler` / `AdminHandler`).
 - **Enterprise Anti-Spam, RBL/DQS & Deliverability Suite:** Unbound-pinned (`127.0.0.1:53`) 7-provider RBL monitor with Spamhaus DQS and `127.255.255.*` diagnostic filtering, `54`-feed RPZ threat-intel aggregator with whitelist subtraction, NICE-IIX / country Geo-ACL, `8`-step live DNS & `FCrDNS` deliverability audit, zero-downtime dual-selector DKIM rollover, `TLSRPT` RFC 8460 ingestion, pre-DKIM domain disclaimers, bulk CSV provisioning with mandatory first-login password reset, IMAP/POP3 sync jobs, queue bulk actions, and quarantine digests.

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/drivers"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/agent/drivers"
+	"mail-hostname/backend/internal/core"
+	"mail-hostname/backend/internal/web/store"
 )
 
 func TestCLIBootstrapAndAuditVerify(t *testing.T) {

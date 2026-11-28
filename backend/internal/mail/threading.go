@@ -14,7 +14,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"mail-hostname/backend/internal/web/store"
 )
 
 // NormalizeSubject strips localized Reply/Forward prefixes (`Re:`, `Fwd:`, `Balas:`, `Teruskan:`).

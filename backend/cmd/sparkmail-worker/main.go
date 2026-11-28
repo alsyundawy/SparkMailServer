@@ -17,10 +17,10 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/gateway"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/workers"
+	"mail-hostname/backend/internal/config"
+	"mail-hostname/backend/internal/gateway"
+	"mail-hostname/backend/internal/web/store"
+	"mail-hostname/backend/internal/web/workers"
 )
 
 func runWorker(cfgPath, milterAddr string, logger *slog.Logger) error {

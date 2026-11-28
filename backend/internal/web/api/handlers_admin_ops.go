@@ -20,12 +20,12 @@ import (
 	"strings"
 	"time"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/drivers"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/auth"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/agent/drivers"
+	"mail-hostname/backend/internal/auth"
+	"mail-hostname/backend/internal/core"
 )
 
 func (s *Server) handleUpdateDomainRoutingAndDisclaimer(w http.ResponseWriter, r *http.Request) {
@@ -170,16 +170,49 @@ func (s *Server) handleManageDLMembers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// POST CSV/line bulk member import
-	var req struct {
-		CSVText string `json:"csv_text"`
-	}
-	if err := decodeJSONBody(w, r, &req, 512*1024); err != nil {
-		respondError(w, http.StatusBadRequest, "invalid CSV payload")
+	if r.Method == http.MethodDelete {
+		memberID := chi.URLParam(r, "memberId")
+		if memberID == "" {
+			memberID = r.URL.Query().Get("email")
+		}
+		if memberID == "" {
+			respondError(w, http.StatusBadRequest, "member ID or email required")
+			return
+		}
+		if err := s.Repo.RemoveDistributionListMember(r.Context(), dlID, memberID); err != nil {
+			respondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		respondJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
 		return
 	}
+
+	// POST single member or CSV bulk
+	var singleReq struct {
+		MemberEmail string `json:"member_email"`
+		MemberRole  string `json:"member_role"`
+		CSVText     string `json:"csv_text"`
+	}
+	if err := decodeJSONBody(w, r, &singleReq, 512*1024); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid payload")
+		return
+	}
+
+	if singleReq.MemberEmail != "" {
+		role := singleReq.MemberRole
+		if role == "" {
+			role = "member"
+		}
+		if err := s.Repo.AddDistributionListMember(r.Context(), dlID, singleReq.MemberEmail, role); err != nil {
+			respondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		respondJSON(w, http.StatusCreated, map[string]string{"status": "added", "member_email": singleReq.MemberEmail})
+		return
+	}
+
 	imported := 0
-	for raw := range strings.SplitSeq(strings.ReplaceAll(req.CSVText, "\r\n", "\n"), "\n") {
+	for raw := range strings.SplitSeq(strings.ReplaceAll(singleReq.CSVText, "\r\n", "\n"), "\n") {
 		line := strings.TrimSpace(raw)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue

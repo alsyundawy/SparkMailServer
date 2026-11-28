@@ -18,7 +18,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/alsyundawy/SparkMailServer/backend/migrations"
+	"mail-hostname/backend/migrations"
 )
 
 type migrationPair struct {

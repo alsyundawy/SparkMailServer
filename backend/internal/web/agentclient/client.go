@@ -12,9 +12,9 @@ import (
 	"fmt"
 	"sync"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/server"
 	"google.golang.org/grpc"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/agent/server"
 )
 
 // Client manages the gRPC UNIX domain socket connection to sparkmail-agent.

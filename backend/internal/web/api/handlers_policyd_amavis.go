@@ -14,10 +14,10 @@ import (
 	"strings"
 	"time"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/policyd"
 	"github.com/go-chi/chi/v5"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/core"
+	"mail-hostname/backend/internal/policyd"
 )
 
 func (s *Server) handleAdminServices(w http.ResponseWriter, r *http.Request) {

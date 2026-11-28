@@ -17,8 +17,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
 	"github.com/klauspost/compress/zstd"
+	"mail-hostname/backend/internal/web/store"
 )
 
 type Backend interface {

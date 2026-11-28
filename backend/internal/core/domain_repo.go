@@ -13,9 +13,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/drivers"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
 	"github.com/google/uuid"
+	"mail-hostname/backend/internal/agent/drivers"
+	"mail-hostname/backend/internal/web/store"
 )
 
 type Organization struct {

@@ -10,16 +10,17 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/auth"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/gateway"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/mail"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/auth"
+	"mail-hostname/backend/internal/core"
+	"mail-hostname/backend/internal/gateway"
+	"mail-hostname/backend/internal/mail"
 )
 
 func (s *Server) handleListDomains(w http.ResponseWriter, r *http.Request) {
@@ -254,9 +255,42 @@ func (s *Server) handleListAccounts(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleCOSCRUD(w http.ResponseWriter, r *http.Request) {
 	actor, _ := actorFromCtx(r.Context())
+	cosID := chi.URLParam(r, "id")
+
+	if r.Method == http.MethodDelete {
+		if cosID == "" {
+			respondError(w, http.StatusBadRequest, "missing COS ID")
+			return
+		}
+		if err := s.Repo.DeleteCOSProfile(r.Context(), cosID); err != nil {
+			respondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		respondJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+		return
+	}
+
+	if r.Method == http.MethodPut || r.Method == http.MethodPatch {
+		var cos core.COSProfile
+		if err := decodeJSONBody(w, r, &cos, 32768); err != nil {
+			respondError(w, http.StatusBadRequest, "invalid COS payload")
+			return
+		}
+		if cosID != "" {
+			cos.ID = cosID
+		}
+		updated, err := s.Repo.UpdateCOSProfile(r.Context(), cos)
+		if err != nil {
+			respondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		respondJSON(w, http.StatusOK, updated)
+		return
+	}
+
 	if r.Method == http.MethodPost {
 		var cos core.COSProfile
-		if err := decodeJSONBody(w, r, &cos, 16384); err != nil {
+		if err := decodeJSONBody(w, r, &cos, 32768); err != nil {
 			respondError(w, http.StatusBadRequest, "invalid COS payload")
 			return
 		}
@@ -271,8 +305,23 @@ func (s *Server) handleCOSCRUD(w http.ResponseWriter, r *http.Request) {
 		respondJSON(w, http.StatusCreated, created)
 		return
 	}
+
+	if cosID != "" {
+		c, err := s.Repo.GetCOSProfile(r.Context(), cosID)
+		if err != nil {
+			respondError(w, http.StatusNotFound, "COS not found")
+			return
+		}
+		respondJSON(w, http.StatusOK, c)
+		return
+	}
+
 	rows, err := s.DB.Query(r.Context(),
-		`SELECT id, org_id, name, quota_mb, max_send_hour, max_msg_bytes, retention_days, is_default FROM classes_of_service ORDER BY name ASC`,
+		`SELECT id, org_id, name, quota_mb, max_send_hour, max_msg_bytes, retention_days, is_default,
+		        theme_default, locale_default, polling_interval_sec, session_timeout_min, password_min_length, password_max_age_days,
+		        mfa_required, contacts_enabled, calendar_enabled, tasks_enabled, briefcase_enabled, notes_enabled,
+		        blocked_extensions_json, max_recipients_per_msg, description
+		 FROM classes_of_service ORDER BY name ASC`,
 	)
 	if err != nil {
 		respondError(w, http.StatusInternalServerError, err.Error())
@@ -282,7 +331,12 @@ func (s *Server) handleCOSCRUD(w http.ResponseWriter, r *http.Request) {
 	out := make([]core.COSProfile, 0)
 	for rows.Next() {
 		var c core.COSProfile
-		if err := rows.Scan(&c.ID, &c.OrgID, &c.Name, &c.QuotaMB, &c.MaxSendHour, &c.MaxMsgBytes, &c.RetentionDays, &c.IsDefault); err != nil {
+		if err := rows.Scan(
+			&c.ID, &c.OrgID, &c.Name, &c.QuotaMB, &c.MaxSendHour, &c.MaxMsgBytes, &c.RetentionDays, &c.IsDefault,
+			&c.ThemeDefault, &c.LocaleDefault, &c.PollingIntervalSec, &c.SessionTimeoutMin, &c.PasswordMinLength, &c.PasswordMaxAgeDays,
+			&c.MFARequired, &c.ContactsEnabled, &c.CalendarEnabled, &c.TasksEnabled, &c.BriefcaseEnabled, &c.NotesEnabled,
+			&c.BlockedExtensionsJSON, &c.MaxRecipientsPerMsg, &c.Description,
+		); err != nil {
 			respondError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
@@ -299,22 +353,46 @@ func (s *Server) handleCOSCRUD(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleDistributionLists(w http.ResponseWriter, r *http.Request) {
 	actor, _ := actorFromCtx(r.Context())
-	if r.Method == http.MethodPost {
-		var req struct {
-			DomainID      string               `json:"domain_id"`
-			Address       string               `json:"address"`
-			DisplayName   string               `json:"display_name"`
-			DLType        string               `json:"dl_type"`
-			DynamicFilter core.DynamicDLFilter `json:"dynamic_filter"`
+	dlID := chi.URLParam(r, "id")
+
+	if r.Method == http.MethodDelete {
+		if dlID == "" {
+			respondError(w, http.StatusBadRequest, "missing DL ID")
+			return
 		}
-		if err := decodeJSONBody(w, r, &req, 16384); err != nil {
+		if err := s.Repo.DeleteDistributionList(r.Context(), dlID); err != nil {
+			respondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		respondJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+		return
+	}
+
+	if r.Method == http.MethodPut || r.Method == http.MethodPatch {
+		var req core.DistributionList
+		if err := decodeJSONBody(w, r, &req, 32768); err != nil {
 			respondError(w, http.StatusBadRequest, "invalid DL payload")
 			return
 		}
-		created, err := s.Repo.CreateDistributionList(r.Context(), core.DistributionList{
-			DomainID: req.DomainID, Address: req.Address, DisplayName: req.DisplayName,
-			DLType: req.DLType, DynamicFilter: req.DynamicFilter, Active: true,
-		}, uuid.NewString())
+		if dlID != "" {
+			req.ID = dlID
+		}
+		updated, err := s.Repo.UpdateDistributionList(r.Context(), req)
+		if err != nil {
+			respondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		respondJSON(w, http.StatusOK, updated)
+		return
+	}
+
+	if r.Method == http.MethodPost {
+		var req core.DistributionList
+		if err := decodeJSONBody(w, r, &req, 32768); err != nil {
+			respondError(w, http.StatusBadRequest, "invalid DL payload")
+			return
+		}
+		created, err := s.Repo.CreateDistributionList(r.Context(), req, uuid.NewString())
 		if err != nil {
 			respondError(w, http.StatusBadRequest, err.Error())
 			return
@@ -322,7 +400,11 @@ func (s *Server) handleDistributionLists(w http.ResponseWriter, r *http.Request)
 		respondJSON(w, http.StatusCreated, created)
 		return
 	}
-	rows, err := s.DB.Query(r.Context(), `SELECT id, domain_id, address, display_name, dl_type, moderation_mode, active FROM distribution_lists ORDER BY address ASC`)
+
+	rows, err := s.DB.Query(r.Context(),
+		`SELECT id, domain_id, address, display_name, dl_type, moderation_mode, active,
+		        description, reply_to_mode, reply_to_address, hide_from_gal, allow_external_senders, max_msg_kb
+		 FROM distribution_lists ORDER BY address ASC`)
 	if err != nil {
 		respondError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -330,11 +412,18 @@ func (s *Server) handleDistributionLists(w http.ResponseWriter, r *http.Request)
 	defer func() { _ = rows.Close() }()
 	list := make([]map[string]any, 0)
 	for rows.Next() {
-		var id, domID, addr, disp, dlType, modMode string
-		var active bool
-		if err := rows.Scan(&id, &domID, &addr, &disp, &dlType, &modMode, &active); err == nil {
+		var id, domID, addr, disp, dlType, modMode, desc, replyMode, replyAddr string
+		var active, hideGal, allowExt bool
+		var maxKB int
+		if err := rows.Scan(&id, &domID, &addr, &disp, &dlType, &modMode, &active,
+			&desc, &replyMode, &replyAddr, &hideGal, &allowExt, &maxKB); err == nil {
 			if actor.IsGlobalAdmin() || actor.DomainID == domID {
-				list = append(list, map[string]any{"id": id, "domain_id": domID, "address": addr, "display_name": disp, "dl_type": dlType, "moderation_mode": modMode, "active": active})
+				list = append(list, map[string]any{
+					"id": id, "domain_id": domID, "address": addr, "display_name": disp, "dl_type": dlType,
+					"moderation_mode": modMode, "active": active, "description": desc,
+					"reply_to_mode": replyMode, "reply_to_address": replyAddr, "hide_from_gal": hideGal,
+					"allow_external_senders": allowExt, "max_msg_kb": maxKB,
+				})
 			}
 		}
 	}
@@ -514,4 +603,265 @@ func (s *Server) handleServiceConfigEditor(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	respondJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) handleAliasesCRUD(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	aliasID := chi.URLParam(r, "id")
+
+	if r.Method == http.MethodDelete {
+		if aliasID == "" {
+			respondError(w, http.StatusBadRequest, "missing alias ID")
+			return
+		}
+		if err := s.Repo.DeleteAlias(r.Context(), aliasID); err != nil {
+			respondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		respondJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+		return
+	}
+
+	if r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch {
+		var in core.AliasUpsertInput
+		if err := decodeJSONBody(w, r, &in, 32768); err != nil {
+			respondError(w, http.StatusBadRequest, "invalid alias payload")
+			return
+		}
+		if in.DomainID == "" && aliasID != "" {
+			if existing, err := s.Repo.GetAlias(r.Context(), aliasID); err == nil {
+				in.DomainID = existing.DomainID
+			}
+		}
+		if !actor.CanWriteDomain("", in.DomainID) {
+			respondError(w, http.StatusForbidden, "forbidden")
+			return
+		}
+		rec, err := s.Repo.UpsertAliasWithCycleCheck(r.Context(), in)
+		if err != nil {
+			respondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if s.Agent != nil {
+			if rpc, aErr := s.Agent.Service(); aErr == nil {
+				_, _ = rpc.SyncMailAlias(r.Context(), &agentv1.SyncMailAliasRequest{
+					DomainName:        rec.DomainName,
+					SourceLocalPart:   rec.SourceLocalPart,
+					DestinationEmails: rec.DestinationEmails,
+					KeepLocalCopy:     rec.KeepLocalCopy,
+					SenderBcc:         rec.SenderBCC,
+					RecipientBcc:      rec.RecipientBCC,
+					Active:            rec.Active,
+				})
+			}
+		}
+		respondJSON(w, http.StatusOK, rec)
+		return
+	}
+
+	if aliasID != "" {
+		rec, err := s.Repo.GetAlias(r.Context(), aliasID)
+		if err != nil {
+			respondError(w, http.StatusNotFound, "alias not found")
+			return
+		}
+		respondJSON(w, http.StatusOK, rec)
+		return
+	}
+
+	domID := r.URL.Query().Get("domain_id")
+	aliases, err := s.Repo.ListAliases(r.Context(), domID)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	out := make([]core.AliasRecord, 0, len(aliases))
+	for _, a := range aliases {
+		if actor.IsGlobalAdmin() || actor.DomainID == a.DomainID {
+			out = append(out, a)
+		}
+	}
+	respondJSON(w, http.StatusOK, map[string]any{"aliases": out})
+}
+
+func (s *Server) handleAliasesImportCSV(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	var req struct {
+		DomainID string `json:"domain_id"`
+		CSVData  string `json:"csv_data"`
+	}
+	if err := decodeJSONBody(w, r, &req, 1024*1024); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid CSV import payload")
+		return
+	}
+	if !actor.CanWriteDomain("", req.DomainID) {
+		respondError(w, http.StatusForbidden, "forbidden")
+		return
+	}
+	lines := strings.Split(req.CSVData, "\n")
+	imported := 0
+	errList := make([]string, 0)
+	for i, line := range lines {
+		line = strings.TrimSpace(line)
+		if line == "" || (i == 0 && strings.HasPrefix(strings.ToLower(line), "source")) {
+			continue
+		}
+		parts := strings.Split(line, ",")
+		if len(parts) < 2 {
+			continue
+		}
+		src := strings.TrimSpace(parts[0])
+		dests := strings.Split(strings.TrimSpace(parts[1]), ";")
+		desc := ""
+		if len(parts) >= 3 {
+			desc = strings.TrimSpace(parts[2])
+		}
+		_, err := s.Repo.UpsertAliasWithCycleCheck(r.Context(), core.AliasUpsertInput{
+			DomainID:        req.DomainID,
+			SourceLocalPart: src,
+			Destinations:    dests,
+			Active:          true,
+			Description:     desc,
+		})
+		if err != nil {
+			errList = append(errList, fmt.Sprintf("line %d (%s): %v", i+1, src, err))
+		} else {
+			imported++
+		}
+	}
+	respondJSON(w, http.StatusOK, map[string]any{
+		"imported": imported,
+		"errors":   errList,
+	})
+}
+
+func (s *Server) handleAccountDetail(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	accID := chi.URLParam(r, "id")
+	var id, orgID, domID, cosID, email, disp, role, st, spamOverride string
+	var q int64
+	var outLim, burst int
+	var mustChg, hold, res bool
+	err := s.DB.QueryRow(r.Context(),
+		`SELECT id, org_id, domain_id, COALESCE(cos_id,''), email, display_name, role, status,
+		        quota_override_mb, outbound_limit_hour, ratelimit_burst, spam_action_override,
+		        must_change_password, litigation_hold, is_resource
+		 FROM accounts WHERE id = ? AND deleted_at IS NULL`,
+		accID,
+	).Scan(&id, &orgID, &domID, &cosID, &email, &disp, &role, &st, &q, &outLim, &burst, &spamOverride, &mustChg, &hold, &res)
+	if err != nil {
+		respondError(w, http.StatusNotFound, "account not found")
+		return
+	}
+	if !actor.CanAccessAccount(id, orgID, domID, false) {
+		respondError(w, http.StatusForbidden, "forbidden")
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]any{
+		"id": id, "org_id": orgID, "domain_id": domID, "cos_id": cosID, "email": email, "display_name": disp,
+		"role": role, "status": st, "quota_override_mb": q, "quota_mb": q,
+		"outbound_limit_hour": outLim, "ratelimit_burst": burst, "spam_action_override": spamOverride,
+		"must_change_password": mustChg, "litigation_hold": hold, "is_resource": res,
+	})
+}
+
+func (s *Server) handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	accID := chi.URLParam(r, "id")
+	var req struct {
+		DisplayName        string `json:"display_name"`
+		COSID              string `json:"cos_id"`
+		Status             string `json:"status"`
+		QuotaOverrideMB    int64  `json:"quota_override_mb"`
+		OutboundLimitHour  int    `json:"outbound_limit_hour"`
+		RatelimitBurst     int    `json:"ratelimit_burst"`
+		SpamActionOverride string `json:"spam_action_override"`
+		LitigationHold     bool   `json:"litigation_hold"`
+		MustChangePassword bool   `json:"must_change_password"`
+	}
+	if err := decodeJSONBody(w, r, &req, 16384); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid update payload")
+		return
+	}
+
+	var domID, orgID, email string
+	if err := s.DB.QueryRow(r.Context(), `SELECT domain_id, org_id, email FROM accounts WHERE id = ? AND deleted_at IS NULL`, accID).Scan(&domID, &orgID, &email); err != nil {
+		respondError(w, http.StatusNotFound, "account not found")
+		return
+	}
+	if !actor.CanWriteDomain(orgID, domID) {
+		respondError(w, http.StatusForbidden, "forbidden")
+		return
+	}
+
+	cosVal := any(req.COSID)
+	if req.COSID == "" {
+		cosVal = nil
+	}
+
+	_, err := s.DB.Exec(r.Context(),
+		`UPDATE accounts SET
+			display_name = ?, cos_id = ?, status = ?, quota_override_mb = ?,
+			outbound_limit_hour = ?, ratelimit_burst = ?, spam_action_override = ?,
+			litigation_hold = ?, must_change_password = ?
+		 WHERE id = ?`,
+		req.DisplayName, cosVal, req.Status, req.QuotaOverrideMB,
+		req.OutboundLimitHour, req.RatelimitBurst, req.SpamActionOverride,
+		req.LitigationHold, req.MustChangePassword,
+		accID,
+	)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	_, _ = s.Repo.AppendAuditLog(r.Context(), core.AuditEventInput{
+		ActorID:      actor.AccountID,
+		ActorEmail:   actor.Email,
+		Action:       "account.update",
+		ResourceType: "account",
+		ResourceID:   accID,
+		IPAddress:    clientIPFromCtx(r.Context()),
+		Detail:       map[string]string{"email": email, "status": req.Status},
+	})
+
+	respondJSON(w, http.StatusOK, map[string]any{"status": "updated", "id": accID})
+}
+
+func (s *Server) handleAccountDelete(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	accID := chi.URLParam(r, "id")
+
+	var domID, orgID, email string
+	var hold bool
+	if err := s.DB.QueryRow(r.Context(), `SELECT domain_id, org_id, email, litigation_hold FROM accounts WHERE id = ? AND deleted_at IS NULL`, accID).Scan(&domID, &orgID, &email, &hold); err != nil {
+		respondError(w, http.StatusNotFound, "account not found")
+		return
+	}
+	if !actor.CanWriteDomain(orgID, domID) {
+		respondError(w, http.StatusForbidden, "forbidden")
+		return
+	}
+	if hold {
+		respondError(w, http.StatusBadRequest, "cannot delete account: litigation hold active")
+		return
+	}
+
+	_, err := s.DB.Exec(r.Context(), `UPDATE accounts SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?`, accID)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	_, _ = s.Repo.AppendAuditLog(r.Context(), core.AuditEventInput{
+		ActorID:      actor.AccountID,
+		ActorEmail:   actor.Email,
+		Action:       "account.delete",
+		ResourceType: "account",
+		ResourceID:   accID,
+		IPAddress:    clientIPFromCtx(r.Context()),
+		Detail:       map[string]string{"email": email},
+	})
+
+	respondJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
 }

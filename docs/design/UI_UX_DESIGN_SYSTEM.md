@@ -53,7 +53,7 @@
 
 ## 3. Canonical Dual-Language (`en` / `id`) Glossary
 
-Every string in `frontend/src/i18n/locales/en.json` and `id.json` MUST maintain 100% key parity (`scripts/check_i18n_parity.py`, `162` keys matched) using consistent domain terminology:
+Every string in `frontend/src/i18n/locales/en.json` and `id.json` MUST maintain 100% key parity (`scripts/check_i18n_parity.py`, `223` keys matched) using consistent domain terminology:
 
 | Key Concept             | English (`en`)                     | Bahasa Indonesia (`id`)                | Notes                                |
 | :---------------------- | :--------------------------------- | :------------------------------------- | :----------------------------------- |

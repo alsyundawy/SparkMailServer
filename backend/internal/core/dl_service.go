@@ -21,16 +21,22 @@ import (
 )
 
 type DistributionList struct {
-	ID             string           `json:"id"`
-	DomainID       string           `json:"domain_id"`
-	Address        string           `json:"address"`
-	DisplayName    string           `json:"display_name"`
-	DLType         string           `json:"dl_type"`
-	DynamicFilter  DynamicDLFilter  `json:"dynamic_filter"`
-	ModerationMode string           `json:"moderation_mode"`
-	SendAsAllowed  bool             `json:"send_as_allowed"`
-	Active         bool             `json:"active"`
-	Members        []DLMemberRecord `json:"members,omitempty"`
+	ID                   string           `json:"id"`
+	DomainID             string           `json:"domain_id"`
+	Address              string           `json:"address"`
+	DisplayName          string           `json:"display_name"`
+	DLType               string           `json:"dl_type"`
+	DynamicFilter        DynamicDLFilter  `json:"dynamic_filter"`
+	ModerationMode       string           `json:"moderation_mode"`
+	SendAsAllowed        bool             `json:"send_as_allowed"`
+	Active               bool             `json:"active"`
+	Description          string           `json:"description"`
+	ReplyToMode          string           `json:"reply_to_mode"`
+	ReplyToAddress       string           `json:"reply_to_address"`
+	HideFromGAL          bool             `json:"hide_from_gal"`
+	AllowExternalSenders bool             `json:"allow_external_senders"`
+	MaxMsgKB             int              `json:"max_msg_kb"`
+	Members              []DLMemberRecord `json:"members,omitempty"`
 }
 
 type DLMemberRecord struct {
@@ -55,6 +61,9 @@ func (r *Repo) CreateDistributionList(ctx context.Context, dl DistributionList, 
 	if dl.ModerationMode == "" {
 		dl.ModerationMode = "none"
 	}
+	if dl.ReplyToMode == "" {
+		dl.ReplyToMode = "list"
+	}
 	filterJSON, err := json.Marshal(dl.DynamicFilter)
 	if err != nil {
 		return nil, err
@@ -67,14 +76,52 @@ func (r *Repo) CreateDistributionList(ctx context.Context, dl DistributionList, 
 
 	_, err = r.Store.Exec(ctx,
 		`INSERT INTO distribution_lists (
-			id, domain_id, address, display_name, dl_type, dynamic_filter_json, moderation_mode, send_as_allowed, unsubscribe_token_hash, active
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, domain_id, address, display_name, dl_type, dynamic_filter_json, moderation_mode, send_as_allowed, unsubscribe_token_hash, active,
+			description, reply_to_mode, reply_to_address, hide_from_gal, allow_external_senders, max_msg_kb
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		dl.ID, dl.DomainID, dl.Address, dl.DisplayName, dl.DLType, string(filterJSON), dl.ModerationMode, dl.SendAsAllowed, unsubHash, dl.Active,
+		dl.Description, dl.ReplyToMode, dl.ReplyToAddress, dl.HideFromGAL, dl.AllowExternalSenders, dl.MaxMsgKB,
 	)
 	if err != nil {
 		return nil, err
 	}
 	return &dl, nil
+}
+
+func (r *Repo) UpdateDistributionList(ctx context.Context, dl DistributionList) (*DistributionList, error) {
+	if strings.TrimSpace(dl.ID) == "" {
+		return nil, fmt.Errorf("DL ID is required for update")
+	}
+	if dl.ModerationMode == "" {
+		dl.ModerationMode = "none"
+	}
+	if dl.ReplyToMode == "" {
+		dl.ReplyToMode = "list"
+	}
+	filterJSON, err := json.Marshal(dl.DynamicFilter)
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = r.Store.Exec(ctx,
+		`UPDATE distribution_lists SET
+			display_name = ?, dl_type = ?, dynamic_filter_json = ?, moderation_mode = ?, send_as_allowed = ?, active = ?,
+			description = ?, reply_to_mode = ?, reply_to_address = ?, hide_from_gal = ?, allow_external_senders = ?, max_msg_kb = ?
+		 WHERE id = ?`,
+		dl.DisplayName, dl.DLType, string(filterJSON), dl.ModerationMode, dl.SendAsAllowed, dl.Active,
+		dl.Description, dl.ReplyToMode, dl.ReplyToAddress, dl.HideFromGAL, dl.AllowExternalSenders, dl.MaxMsgKB,
+		dl.ID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &dl, nil
+}
+
+func (r *Repo) DeleteDistributionList(ctx context.Context, id string) error {
+	_, _ = r.Store.Exec(ctx, `DELETE FROM distribution_list_members WHERE dl_id = ?`, id)
+	_, err := r.Store.Exec(ctx, `DELETE FROM distribution_lists WHERE id = ?`, id)
+	return err
 }
 
 func (r *Repo) AddDistributionListMember(ctx context.Context, dlID, memberEmail, role string) error {
@@ -92,6 +139,33 @@ func (r *Repo) AddDistributionListMember(ctx context.Context, dlID, memberEmail,
 		uuid.NewString(), dlID, strings.ToLower(parsed.Address), role,
 	)
 	return err
+}
+
+func (r *Repo) RemoveDistributionListMember(ctx context.Context, dlID, memberEmail string) error {
+	clean := strings.ToLower(strings.TrimSpace(memberEmail))
+	_, err := r.Store.Exec(ctx, `DELETE FROM distribution_list_members WHERE dl_id = ? AND (member_email = ? OR id = ?)`, dlID, clean, clean)
+	return err
+}
+
+func (r *Repo) ListDistributionListMembers(ctx context.Context, dlID string) ([]DLMemberRecord, error) {
+	rows, err := r.Store.Query(ctx,
+		`SELECT id, dl_id, member_email, member_role FROM distribution_list_members WHERE dl_id = ? ORDER BY member_email ASC`,
+		dlID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var members []DLMemberRecord
+	for rows.Next() {
+		var m DLMemberRecord
+		if err := rows.Scan(&m.ID, &m.DLID, &m.MemberEmail, &m.MemberRole); err != nil {
+			return nil, err
+		}
+		members = append(members, m)
+	}
+	return members, rows.Err()
 }
 
 func (r *Repo) ExpandDistributionListRecipients(ctx context.Context, dlID string) ([]string, error) {
@@ -123,13 +197,12 @@ func (r *Repo) ExpandDistributionListRecipients(ctx context.Context, dlID string
 	}
 	defer func() { _ = rows.Close() }()
 
-	var out []string
+	var recips []string
 	for rows.Next() {
-		var e string
-		if sErr := rows.Scan(&e); sErr != nil {
-			return nil, sErr
+		var em string
+		if err := rows.Scan(&em); err == nil {
+			recips = append(recips, em)
 		}
-		out = append(out, e)
 	}
-	return out, rows.Err()
+	return recips, rows.Err()
 }

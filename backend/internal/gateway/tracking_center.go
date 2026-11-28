@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
 	"github.com/google/uuid"
+	"mail-hostname/backend/internal/web/store"
 )
 
 type TrackingEvent struct {

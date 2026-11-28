@@ -17,11 +17,11 @@ import (
 	"strings"
 	"time"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/drivers"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/auth"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
 	"github.com/go-chi/chi/v5"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/agent/drivers"
+	"mail-hostname/backend/internal/auth"
+	"mail-hostname/backend/internal/core"
 )
 
 type loginAccountRecord struct {

@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	agentv1 "github.com/alsyundawy/SparkMailServer/backend/gen/agent/v1"
-	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
+	agentv1 "mail-hostname/backend/gen/agent/v1"
+	"mail-hostname/backend/internal/config"
 )
 
 // CollectSystemTelemetry gathers concise CPU, RAM, disk, CrowdSec, WAF, and Postfix queue telemetry.
