@@ -71,7 +71,7 @@ func ExportMessagesZIP(items []EDiscoveryMatch) ([]byte, error) {
 			return nil, err
 		}
 		eml := fmt.Sprintf("From: %s\r\nSubject: %s\r\nDate: %s\r\nX-SparkMail-Blob: %s\r\n\r\n%s\r\n",
-			item.FromAddr, item.Subject, item.ReceivedAt.Format(time.RFC1123Z), item.BlobSHA256, item.Snippet)
+			stripHeaderCRLF(item.FromAddr), stripHeaderCRLF(item.Subject), item.ReceivedAt.Format(time.RFC1123Z), stripHeaderCRLF(item.BlobSHA256), item.Snippet)
 		if _, err := w.Write([]byte(eml)); err != nil {
 			_ = zw.Close()
 			return nil, err
@@ -81,4 +81,13 @@ func ExportMessagesZIP(items []EDiscoveryMatch) ([]byte, error) {
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+func stripHeaderCRLF(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '\r' || r == '\n' {
+			return ' '
+		}
+		return r
+	}, s)
 }

@@ -39,6 +39,7 @@ import { WebmailProvider } from "./webmail/WebmailContext";
 
 export interface WorkspaceRouteProps {
   readonly apiEnabled?: boolean;
+  readonly isDark?: boolean;
   readonly metrics?: OverviewMetrics | null;
   readonly onSelectTab?: (tabId: string) => void;
   readonly onImpersonateAccount?: (acc: MailboxAccount) => void;
@@ -86,7 +87,9 @@ const ROUTE_COMPONENTS: Record<
   webmail: lazy(() => import("./pages/webmail/MailWorkspacePage")),
   "shared-inbox": lazy(() =>
     import("./pages/webmail/MailWorkspacePage").then((mod) => ({
-      default: () => <mod.MailWorkspacePage isSharedInbox />,
+      default: (props: WorkspaceRouteProps) => (
+        <mod.MailWorkspacePage {...props} isSharedInbox />
+      ),
     })),
   ),
   calendar: lazy(() => import("./pages/webmail/CalendarPage")),
@@ -477,6 +480,7 @@ export function App(): React.ReactElement {
               >
                 <ActivePage
                   apiEnabled={apiEnabled}
+                  isDark={isDark}
                   metrics={liveOverview}
                   onSelectTab={setCurrentTab}
                   onImpersonateAccount={(targetAcc) => {

@@ -19,7 +19,7 @@ make lint
 npm run lint && npm run typecheck && npm test && npm run build
 python3 scripts/check_i18n_parity.py
 
-# Responsive & accessibility Playwright verification across Chromium, Firefox, WebKit & Chrome (92 specs across 21 viewports 320px-3840px)
+# Responsive & accessibility Playwright verification (verified on Chromium & Chrome across 21 viewports 320px-3840px; Firefox/WebKit in CI)
 PLAYWRIGHT_HEADLESS=1 PWTEST_WORKERS=1 npx playwright test tests/e2e/responsive.spec.ts
 
 # Backend race tests, static Linux cross-compile, SAST/CVE gates, and CycloneDX SBOM
@@ -38,7 +38,8 @@ cd .. && make build-all && make sbom
 - [Engineering Wiki Home](docs/wiki/Home.md) — Architecture, mobile UI testing, and deployment overview
 - [Enterprise Firewall & Port Matrix (Zimbra Parity)](docs/security/FIREWALL_PORT_MATRIX.md) — Public (`25` Postscreen, `80/443` Webmail, `19443` Admin), loopback-only (`127.0.0.1` / UNIX socket), NICE-IIX/Country Geo-ACL, outbound egress, and `nftables`/`firewalld`/`UFW` rules
 - [Bilingual Operator & User Guide (EN / ID)](docs/guides/USER_AND_ADMIN_GUIDE_EN_ID.md) — Complete Admin (`:19443`), Webmail (`:80/:443`), RBL/DQS/Postscreen/RPZ, DNS/DKIM Rollover/TLSRPT, `sparkmail-ctl`, CLI & VM runbook
-- [UI/UX Design System & Glossary](docs/design/UI_UX_DESIGN_SYSTEM.md) — OLED Dark & WCAG AAA Light design tokens, `21` viewport breakpoints (`320px–3840px`), EN/ID terminology (`228` matched keys)
+- [UI/UX Design System & Glossary](docs/design/UI_UX_DESIGN_SYSTEM.md) — OLED Dark & WCAG AAA Light design tokens, `21` viewport breakpoints (`320px–3840px`), EN/ID terminology (`243` matched keys)
+- [Security & Architecture Wiki](docs/wiki/Security-and-Architecture.md) — Dual-plane isolation, strict same-hostname/loopback CORS (`CWE-942`), Origin-verified WebSockets (`CWE-346`), `no-store` SPA headers, and `gosec`/`govulncheck` controls
 - [Master Execution Tasklist](TASKLIST.md) — Tracked MVP + Zimbra Parity execution waves & verification gates
 - [Changelog](CHANGELOG.md) · [Engineering Notes (DOCNOTE)](DOCNOTE.md) · [Disaster Recovery Runbook](docs/runbooks/DISASTER_RECOVERY.md)
 

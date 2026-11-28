@@ -448,13 +448,13 @@ export const BulkCSVAndImapSyncPanel: React.FC<
       >
         <form
           onSubmit={(e) => void handleCreateSyncJob(e)}
-          className="grid grid-cols-1 gap-2 sm:grid-cols-3 text-xs mb-3"
+          className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs mb-3"
         >
           <select
             value={syncAccID}
             onChange={(e) => setSyncAccID(e.target.value)}
             aria-label="Target local mailbox"
-            className="rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1.5 font-mono text-xs"
+            className="sm:col-span-2 rounded-lg border border-border-subtle bg-bg-elevated pl-2.5 pr-7 py-1.5 font-mono text-xs"
           >
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
@@ -468,7 +468,7 @@ export const BulkCSVAndImapSyncPanel: React.FC<
             onChange={(e) => setSyncHost(e.target.value)}
             placeholder="imap.oldhost.com"
             aria-label="Remote IMAP host"
-            className="rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1.5 font-mono text-xs"
+            className="rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono text-xs"
           />
           <input
             type="text"
@@ -476,11 +476,11 @@ export const BulkCSVAndImapSyncPanel: React.FC<
             onChange={(e) => setSyncUser(e.target.value)}
             placeholder="legacy@oldhost.com"
             aria-label="Remote username"
-            className="rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1.5 font-mono text-xs"
+            className="rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono text-xs"
           />
           <button
             type="submit"
-            className="sm:col-span-3 rounded-lg bg-accent-primary px-3 py-1.5 font-medium text-white hover:bg-accent-hover"
+            className="sm:col-span-2 rounded-lg bg-accent-primary px-3 py-1.5 font-medium text-white hover:bg-accent-hover"
           >
             Schedule IMAPS Migration Job
           </button>

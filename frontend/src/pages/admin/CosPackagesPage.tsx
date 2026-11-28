@@ -445,8 +445,9 @@ export const CosPackagesPage: React.FC<CosPackagesPageProps> = ({
           <button
             type="button"
             onClick={() => openEditModal(r)}
-            className="inline-flex items-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary text-text-secondary hover:text-text-primary"
+            className="min-h-[26px] inline-flex items-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary text-text-secondary hover:text-text-primary"
             title="Edit COS"
+            aria-label="Edit COS"
           >
             <Pencil className="h-3 w-3" />
             Edit
@@ -454,8 +455,9 @@ export const CosPackagesPage: React.FC<CosPackagesPageProps> = ({
           <button
             type="button"
             onClick={() => openCloneModal(r)}
-            className="inline-flex items-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary text-text-secondary hover:text-text-primary"
+            className="min-h-[26px] min-w-[26px] inline-flex items-center justify-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary text-text-secondary hover:text-text-primary"
             title="Clone COS"
+            aria-label="Clone COS"
           >
             <Copy className="h-3 w-3" />
           </button>
@@ -463,8 +465,9 @@ export const CosPackagesPage: React.FC<CosPackagesPageProps> = ({
             <button
               type="button"
               onClick={() => handleDelete(r.id, r.name)}
-              className="inline-flex items-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-status-danger text-status-danger hover:bg-status-danger/10"
+              className="min-h-[26px] min-w-[26px] inline-flex items-center justify-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-status-danger text-status-danger hover:bg-status-danger/10"
               title="Delete COS"
+              aria-label="Delete COS"
             >
               <Trash2 className="h-3 w-3" />
             </button>

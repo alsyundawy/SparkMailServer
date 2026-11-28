@@ -33,10 +33,12 @@ func (s *Server) handleWebTerminalWS(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusForbidden, "terminal access restricted to global admin")
 		return
 	}
+	if !ValidateWSOrigin(r) {
+		respondError(w, http.StatusForbidden, "CSWSH blocked: untrusted WebSocket Origin")
+		return
+	}
 
-	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
-		OriginPatterns: []string{"*"},
-	})
+	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
 		return
 	}

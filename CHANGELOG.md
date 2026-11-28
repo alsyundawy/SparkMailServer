@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [1.1.2] - 2026-11-28
 
+### Security
+
+- **CORS & WebSocket Origin Hardening (`backend/internal/web/api/middleware.go`, `routes.go`, `terminal.go`):**
+  - Replaced the permissive `"https://*"` CORS wildcard with `AllowOriginFunc: IsAllowedCORSOrigin` (`CWE-942`), permitting only loopback development origins (`localhost`, `127.0.0.1`, `::1`) or same-hostname HTTPS origins.
+  - Added strict `ValidateWSOrigin` enforcement returning HTTP `403` and removed `OriginPatterns: ["*"]` in `/api/v1/terminal/ws` to mitigate Cross-Site WebSocket Hijacking (`CWE-346`).
+- **SPA Document Caching & Archive Header Sanitization (`backend/cmd/sparkmail-web/main.go`, `backend/internal/mail/archive.go`):**
+  - Added `Cache-Control: no-store, max-age=0` when serving dynamically meta-injected `index.html`.
+  - Added `stripHeaderCRLF` sanitization (`CWE-93`) for `From`, `Subject`, and `X-SparkMail-Blob` headers in `ExportMessagesZIP`.
+  - Removed unreferenced dead service worker file `frontend/src/sw.ts` containing a stale cache-first `/` rule.
+
 ### Changed
 
 - **Unified Single-Page Top-Tab Webmail Layout (`Navbar.tsx`, `App.tsx`, `WebmailProfileMenu.tsx`, `SidebarQuickSettings.tsx`, `MailWorkspacePage.tsx`, `MailView.tsx`):**
@@ -13,6 +23,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Added top-right `WebmailProfileMenu` displaying avatar initials, COS tier badge, 2FA status, live Quota bar, Light/Dark & EN/ID controls, Settings link, `:19443` Admin Panel shortcut for eligible roles, and Sign Out.
   - Adapted `SidebarQuickSettings` (`variant="topbar"`) to dropdown mode directly in the Webmail top bar alongside notification alerts, added density toggles and COS-gated tab customization (`Reset` / `Reset Tabs`), added an inline `[ Mailbox | Shared Inbox ]` segmented switcher inside `MailWorkspacePage`, and constrained desktop `MailView` to viewport height (`lg:h-[calc(100dvh-8.25rem)]`).
   - Expanded verified EN/ID translation parity (`check_i18n_parity.py`) from `228` to `243` matched keys across `en.json` and `id.json`.
+
+### Fixed
+
+- **Webmail Navigation, Theme Sync & Filter Toolbar (`App.tsx`, `SettingsPortalPage.tsx`, `SyncProtocolsTab.tsx`, `MailThreadList.tsx`):**
+  - Forwarded `WorkspaceRouteProps` (`onSelectTab`, `isDark`) into `ROUTE_COMPONENTS["shared-inbox"]` and active workspace routes so switching back from Shared Inbox and displaying live Light/Dark state in `SyncProtocolsTab` (`General & Navigation`) stay synchronized.
+  - Switched `MailThreadList` filter chips from `overflow-x-auto` to `flex-wrap` so `has:attachment` and message sort controls never clip.
+- **Admin Charts, Offline Terminal & Ops Layouts (`TelemetryStatsPage.tsx`, `handlers_admin_mta.go`, `WebTerminalPage.tsx`, `DomainOpsPanels.tsx`, `AccountsOpsPanels.tsx`, `QueuePage.tsx`):**
+  - Populated explicit Chart.js bar `backgroundColor` fills (`withBarFillColors` + backend `security_activity`/`advanced_stats` series colors) so bars render clearly in OLED Dark Mode.
+  - Gated `WebTerminalPage` WebSocket creation behind `isSimulation = demoMode || !apiEnabled` to eliminate console WebSocket errors in offline preview mode, and upgraded quick-key buttons to `min-h-[28px]`.
+  - Upgraded cramped 3-column Admin Domain Routing/Disclaimer and Account IMAP Migration forms to responsive `sm:grid-cols-2` grids (`pr-7` selects, full-width domain bulk filter).
+- **WCAG 2.2 SC 2.5.8 Target Size & Accessibility Audit (`ContactsView.tsx`, `MailFolderSidebar.tsx`, `AliasesPage.tsx`, `CosPackagesPage.tsx`, `DistributionListsPage.tsx`, `QueuePage.tsx`, `TrackingCenterPage.tsx`, `MtaConfigPage.tsx`):**
+  - Enlarged interactive controls to meet `>= 24x24px` touch/pointer target minimums and added missing `aria-label` attributes across Admin and Webmail panels.
 
 ## [1.1.1] - 2026-11-28
 

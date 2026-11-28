@@ -10,6 +10,7 @@ package api
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"net/url"
 	"slices"
@@ -164,6 +165,14 @@ func RequireRoles(allowed ...string) func(http.Handler) http.Handler {
 	}
 }
 
+func extractHostname(hostPort string) string {
+	hostPort = strings.TrimSpace(hostPort)
+	if h, _, err := net.SplitHostPort(hostPort); err == nil {
+		return strings.Trim(h, "[]")
+	}
+	return strings.Trim(hostPort, "[]")
+}
+
 // ValidateWSOrigin enforces strict same-host origin verification for WebSockets preventing CSWSH (SMS-AUD-08 / CWE-346).
 func ValidateWSOrigin(r *http.Request) bool {
 	origin := strings.TrimSpace(r.Header.Get("Origin"))
@@ -175,4 +184,26 @@ func ValidateWSOrigin(r *http.Request) bool {
 		return false
 	}
 	return strings.EqualFold(parsed.Host, r.Host)
+}
+
+// IsAllowedCORSOrigin restricts credentialed CORS responses strictly to loopback dev origins or same-hostname HTTPS endpoints (CWE-942).
+func IsAllowedCORSOrigin(r *http.Request, origin string) bool {
+	trimmed := strings.TrimSpace(origin)
+	if trimmed == "" {
+		return false
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil || parsed.Host == "" {
+		return false
+	}
+	hostname := strings.ToLower(parsed.Hostname())
+	if (parsed.Scheme == "http" || parsed.Scheme == "https") &&
+		(hostname == "localhost" || hostname == "127.0.0.1" || hostname == "::1") {
+		return true
+	}
+	if parsed.Scheme != "https" {
+		return false
+	}
+	reqHost := strings.ToLower(extractHostname(r.Host))
+	return reqHost != "" && strings.EqualFold(hostname, reqHost)
 }

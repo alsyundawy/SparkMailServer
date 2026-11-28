@@ -954,16 +954,18 @@ export const DistributionListsPage: React.FC<DistributionListsPageProps> = ({
           <button
             type="button"
             onClick={() => openEditModal(r)}
-            className="p-1 rounded text-text-secondary hover:text-accent-primary hover:bg-bg-elevated cursor-pointer"
+            className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center p-1.5 rounded text-text-secondary hover:text-accent-primary hover:bg-bg-elevated cursor-pointer"
             title="Edit List & Manage Members"
+            aria-label="Edit List & Manage Members"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             onClick={() => void handleDeleteDL(r.id, r.address)}
-            className="p-1 rounded text-text-secondary hover:text-status-danger hover:bg-bg-elevated cursor-pointer"
+            className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center p-1.5 rounded text-text-secondary hover:text-status-danger hover:bg-bg-elevated cursor-pointer"
             title="Delete List"
+            aria-label="Delete List"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

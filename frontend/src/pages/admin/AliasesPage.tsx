@@ -398,8 +398,9 @@ export const AliasesPage: React.FC<AliasesPageProps> = ({
           <button
             type="button"
             onClick={() => openEditModal(r)}
-            className="inline-flex items-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary text-text-secondary hover:text-text-primary"
+            className="min-h-[26px] inline-flex items-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary text-text-secondary hover:text-text-primary"
             title="Edit Alias"
+            aria-label="Edit Alias"
           >
             <Pencil className="h-3 w-3" />
             Edit
@@ -412,8 +413,9 @@ export const AliasesPage: React.FC<AliasesPageProps> = ({
                 `${r.source_local_part}@${r.domain_name ?? ""}`,
               )
             }
-            className="inline-flex items-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-status-danger text-status-danger hover:bg-status-danger/10"
+            className="min-h-[26px] min-w-[26px] inline-flex items-center justify-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-status-danger text-status-danger hover:bg-status-danger/10"
             title="Delete Alias"
+            aria-label="Delete Alias"
           >
             <Trash2 className="h-3 w-3" />
           </button>

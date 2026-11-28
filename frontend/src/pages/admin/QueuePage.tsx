@@ -397,7 +397,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
         <button
           type="button"
           onClick={() => void triggerInspect(r.queue_id)}
-          className="font-mono text-xs font-semibold text-accent-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+          className="min-h-[24px] font-mono text-xs font-semibold text-accent-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
         >
           <FileText className="h-3 w-3" />
           {r.queue_id}
@@ -467,7 +467,8 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
               type="button"
               onClick={() => void triggerInspect(r.queue_id)}
               title="Inspect Headers & Envelope"
-              className="rounded p-1 text-text-secondary hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
+              aria-label="Inspect Headers & Envelope"
+              className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
             >
               <Eye className="h-3.5 w-3.5" />
             </button>
@@ -475,7 +476,8 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
               type="button"
               onClick={() => void triggerItemAction("requeue", r.queue_id)}
               title="Requeue Message"
-              className="rounded p-1 text-text-secondary hover:bg-bg-elevated hover:text-accent-primary cursor-pointer"
+              aria-label="Requeue Message"
+              className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-accent-primary cursor-pointer"
             >
               <RotateCw className="h-3.5 w-3.5" />
             </button>
@@ -484,7 +486,8 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
                 type="button"
                 onClick={() => void triggerItemAction("release", r.queue_id)}
                 title="Release Message from Hold"
-                className="rounded p-1 text-text-secondary hover:bg-bg-elevated hover:text-status-success cursor-pointer"
+                aria-label="Release Message from Hold"
+                className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-status-success cursor-pointer"
               >
                 <PlayCircle className="h-3.5 w-3.5" />
               </button>
@@ -493,7 +496,8 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
                 type="button"
                 onClick={() => void triggerItemAction("hold", r.queue_id)}
                 title="Put Message on Hold"
-                className="rounded p-1 text-text-secondary hover:bg-bg-elevated hover:text-status-warning cursor-pointer"
+                aria-label="Put Message on Hold"
+                className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-status-warning cursor-pointer"
               >
                 <PauseCircle className="h-3.5 w-3.5" />
               </button>
@@ -502,7 +506,8 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
               type="button"
               onClick={() => void triggerItemAction("delete", r.queue_id)}
               title="Delete from Queue"
-              className="rounded p-1 text-text-secondary hover:bg-bg-elevated hover:text-status-danger cursor-pointer"
+              aria-label="Delete from Queue"
+              className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-status-danger cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -636,7 +641,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
             onChange={(e) => setDomainFilter(e.target.value)}
             placeholder="domain.example (bulk purge)"
             aria-label="Bulk delete domain filter"
-            className="w-48 rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1.5 text-xs font-mono outline-none focus:border-accent-primary"
+            className="w-full sm:w-56 rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1.5 text-xs font-mono outline-none focus:border-accent-primary"
           />
           <button
             type="button"

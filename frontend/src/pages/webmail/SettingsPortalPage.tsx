@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { WorkspaceRouteProps } from "../../App";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { IdentitiesTemplatesTab } from "../../webmail/components/settings/IdentitiesTemplatesTab";
 import { SecurityAutoconfigTab } from "../../webmail/components/settings/SecurityAutoconfigTab";
@@ -9,13 +10,15 @@ import { SyncProtocolsTab } from "../../webmail/components/settings/SyncProtocol
 type SettingsTabId = "sync" | "identities" | "sieve" | "security";
 
 const TABS: Array<{ id: SettingsTabId; label: string }> = [
-  { id: "sync", label: "General & Sidebar" },
+  { id: "sync", label: "General & Navigation" },
   { id: "identities", label: "Identities & Templates" },
   { id: "sieve", label: "Scheduled Sieve Filters" },
   { id: "security", label: "2FA, Autoconfig & OOO" },
 ];
 
-export const SettingsPortalPage: React.FC = () => {
+export const SettingsPortalPage: React.FC<WorkspaceRouteProps> = ({
+  isDark,
+}) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<SettingsTabId>("sync");
 
@@ -27,7 +30,7 @@ export const SettingsPortalPage: React.FC = () => {
         })}
         subtitle={t("settings.subtitle", {
           defaultValue:
-            "Customize sidebar menu visibility, theme, language, admin-enforced COS limits & server endpoints, identities, Sieve rules, 2FA, and Out-of-Office replies.",
+            "Customize navigation tab visibility, theme, language, admin-enforced COS limits & server endpoints, identities, Sieve rules, 2FA, and Out-of-Office replies.",
         })}
         actions={
           <div
@@ -55,7 +58,7 @@ export const SettingsPortalPage: React.FC = () => {
         }
       />
 
-      {activeTab === "sync" && <SyncProtocolsTab />}
+      {activeTab === "sync" && <SyncProtocolsTab isDark={isDark} />}
       {activeTab === "identities" && <IdentitiesTemplatesTab />}
       {activeTab === "sieve" && <SieveRulesTab />}
       {activeTab === "security" && <SecurityAutoconfigTab />}

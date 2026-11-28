@@ -78,6 +78,7 @@ func newSPAHandler(distDir, workspacePlane string) http.Handler {
 					1,
 				)
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-store, max-age=0")
 				_, _ = w.Write([]byte(html)) // #nosec G705 -- static index.html read from distFS with fixed plane meta tag
 				return
 			}

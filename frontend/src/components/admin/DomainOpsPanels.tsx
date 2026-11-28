@@ -291,8 +291,8 @@ const DomainOpsEditor: React.FC<DomainOpsEditorProps> = ({
           icon={<Route className="h-4 w-4 text-accent-primary" />}
         >
           <div className="space-y-3 text-xs">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="sm:col-span-2">
                 <label
                   htmlFor="dom-route-mode"
                   className="block text-[11px] text-text-muted mb-1"
@@ -309,7 +309,7 @@ const DomainOpsEditor: React.FC<DomainOpsEditorProps> = ({
                       >,
                     )
                   }
-                  className="w-full rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 text-xs text-text-primary"
+                  className="w-full rounded-lg border border-border-subtle bg-bg-elevated pl-2.5 pr-7 py-1.5 text-xs text-text-primary"
                 >
                   <option value="auto">Auto Detect (Local Preferred)</option>
                   <option value="local">

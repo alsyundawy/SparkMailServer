@@ -34,7 +34,11 @@ const LAYOUT_BUTTONS: ReadonlyArray<{ id: MailLayoutMode; label: string }> = [
   { id: "list", label: "List Only" },
 ];
 
-export function SyncProtocolsTab() {
+interface SyncProtocolsTabProps {
+  readonly isDark?: boolean;
+}
+
+export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
   const { t, i18n } = useTranslation();
   const ctx = useWebmail();
   const { syncSettings, syncLogs, offlineQueue, userProfile } = ctx.state;
@@ -47,7 +51,7 @@ export function SyncProtocolsTab() {
   const signatureText = signatureDraft ?? syncSettings.signatureText;
 
   const activeLocale = i18n.language?.startsWith("id") ? "id" : "en";
-  const isDarkTheme = syncSettings.theme !== "light";
+  const isDarkTheme = isDark ?? syncSettings.theme !== "light";
 
   const maxMsgBytes =
     server?.effective_max_msg_bytes || policy?.max_msg_bytes || 26214400;

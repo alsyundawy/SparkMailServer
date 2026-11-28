@@ -19,6 +19,8 @@ import { apiFetch, APIError } from "../../../lib/api";
 import { PageHeader } from "../../../components/ui/PageHeader";
 
 const MTA_SETTINGS_ENDPOINT = "/api/v1/admin/mta/settings";
+const BTN_REMOVE_ITEM_CLS =
+  "rounded border border-border-subtle px-2 py-1 min-h-[26px] inline-flex items-center text-[11px] text-text-secondary hover:text-status-danger cursor-pointer";
 
 interface MtaSettingsState {
   milter_enabled: boolean;
@@ -574,7 +576,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
                           onClick={() =>
                             removeItemFromList("policy_service_urls", idx)
                           }
-                          className="ml-2 rounded border border-border-subtle px-1.5 py-0.5 text-[11px] text-text-secondary hover:text-status-danger cursor-pointer"
+                          className={`ml-2 ${BTN_REMOVE_ITEM_CLS}`}
                         >
                           Remove
                         </button>
@@ -829,7 +831,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
                             onClick={() =>
                               removeItemFromList("client_rbls", idx)
                             }
-                            className="rounded border border-border-subtle px-2 py-0.5 text-[11px] text-text-secondary hover:text-status-danger cursor-pointer"
+                            className={BTN_REMOVE_ITEM_CLS}
                           >
                             Remove
                           </button>
@@ -876,7 +878,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
                             onClick={() =>
                               removeItemFromList("client_rhsbls", idx)
                             }
-                            className="rounded border border-border-subtle px-2 py-0.5 text-[11px] text-text-secondary hover:text-status-danger cursor-pointer"
+                            className={BTN_REMOVE_ITEM_CLS}
                           >
                             Remove
                           </button>
@@ -923,7 +925,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
                             onClick={() =>
                               removeItemFromList("reverse_client_rhsbls", idx)
                             }
-                            className="rounded border border-border-subtle px-2 py-0.5 text-[11px] text-text-secondary hover:text-status-danger cursor-pointer"
+                            className={BTN_REMOVE_ITEM_CLS}
                           >
                             Remove
                           </button>
@@ -972,7 +974,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
                             onClick={() =>
                               removeItemFromList("sender_rhsbls", idx)
                             }
-                            className="rounded border border-border-subtle px-2 py-0.5 text-[11px] text-text-secondary hover:text-status-danger cursor-pointer"
+                            className={BTN_REMOVE_ITEM_CLS}
                           >
                             Remove
                           </button>

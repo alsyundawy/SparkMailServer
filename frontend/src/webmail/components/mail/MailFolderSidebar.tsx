@@ -291,7 +291,7 @@ export function MailFolderSidebar({
               data-testid="add-smart-folder-btn"
               onClick={onOpenSmartFolderModal}
               aria-label="Add Smart Folder"
-              className="p-1 text-slate-400 hover:text-blue-600"
+              className="min-h-[24px] min-w-[24px] inline-flex items-center justify-center rounded-md text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <Sparkles className="w-3.5 h-3.5" />
             </button>
@@ -320,7 +320,7 @@ export function MailFolderSidebar({
                 type="button"
                 onClick={() => onDeleteSmartFolder(sf.id)}
                 aria-label={`Delete ${sf.name}`}
-                className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-500"
+                className="opacity-0 group-hover:opacity-100 min-h-[24px] min-w-[24px] inline-flex items-center justify-center rounded-md text-slate-400 hover:text-red-500"
               >
                 <Trash2 className="w-3 h-3" />
               </button>
@@ -337,7 +337,7 @@ export function MailFolderSidebar({
               type="button"
               onClick={() => setShowNewFolderForm((v) => !v)}
               aria-label="Add Custom Folder"
-              className="p-1 text-slate-400 hover:text-blue-600"
+              className="min-h-[24px] min-w-[24px] inline-flex items-center justify-center rounded-md text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <FolderPlus className="w-3.5 h-3.5" />
             </button>

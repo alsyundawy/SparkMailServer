@@ -75,3 +75,9 @@ Every string in `frontend/src/i18n/locales/en.json` and `id.json` MUST maintain 
 | App Password            | App Password                       | Kata Sandi Aplikasi                    | Scoped token for IMAP/SMTP/DAV           |
 | Autoresponder           | Vacation Autoresponder             | Balasan Otomatis Liburan               | RFC 5228 dot-stuffed Sieve               |
 | Security Posture        | 30-Pillar Security Posture         | Postur Keamanan 30 Pilar               | Live host & engine floor check           |
+
+### 1.4 Full-Stack UI/UX & WCAG 2.2 Remediation Contracts
+
+- **WCAG 2.2 SC 2.5.8 Target Size & Accessible Names:** Compact icon buttons, row remove actions (`MtaConfigPage`, `AliasesPage`, `CosPackagesPage`, `DistributionListsPage`, `QueuePage`, `TrackingCenterPage`), folder controls (`MailFolderSidebar`), and contact group actions (`ContactsView`) enforce `>= 24x24px` interactive hit boxes (`min-h-[24px] min-w-[24px]` / `h-7 w-7` or `h-6 w-6`) and descriptive `aria-label` text.
+- **OLED Dark Mode Chart Visibility (`TelemetryStatsPage.tsx`):** Every Chart.js bar dataset defines explicit translucent fills (`rgba(..., 0.78)`) plus client-side `withBarFillColors` defaults so dark-mode canvases never render transparent/black bars.
+- **Responsive Grids & Toolbar Wrapping:** Multi-field admin forms (`DomainOpsPanels`, `AccountsOpsPanels`, `QueuePage`) use responsive `sm:grid-cols-2` layouts (`pr-7` selects), `MailThreadList` filter chips use `flex-wrap` instead of horizontal clipping, `App.tsx` forwards `isDark` and `onSelectTab` to `shared-inbox`, and `WebTerminalPage` skips live WebSocket connects in simulation/preview mode.
