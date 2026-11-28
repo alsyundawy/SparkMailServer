@@ -80,6 +80,23 @@ describe("SparkMailServer Shared Shell & Security Invariants", () => {
     expect(
       screen.getByText("mailadmin@sparkmail.warungkopi.my.id"),
     ).toBeTruthy();
+    const adminShortcut = screen.getByRole("link", { name: /Admin Panel/i });
+    expect(adminShortcut.getAttribute("href")).toContain(":19443/");
+
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <Sidebar
+          currentTab="webmail"
+          onSelectTab={() => undefined}
+          role="user"
+          workspaceMode="webmail"
+          accountEmail="alice@sparkmail.warungkopi.my.id"
+          accountName="Alice"
+        />
+      </I18nextProvider>,
+    );
+    expect(screen.queryByRole("link", { name: /Admin Panel/i })).toBeNull();
+    expect(screen.queryByText(/global_admin/i)).toBeNull();
 
     rerender(
       <I18nextProvider i18n={i18n}>
