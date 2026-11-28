@@ -67,10 +67,20 @@
     "collapse": "Ciutkan Sidebar",
     "expand": "Bentangkan Sidebar",
     "quick_settings": "Pengaturan Cepat",
-    "customize_menu": "Menu Sidebar",
+    "customize_menu": "Tab Navigasi",
     "all_settings": "Semua Pengaturan",
     "cos_locked": "COS Admin",
     "reset_menu": "Reset"
+  },
+  "profile": {
+    "menu_label": "Profil Akun",
+    "cos_tier": "Paket COS",
+    "quota_usage": "Kuota Kotak Surat",
+    "mfa_active": "2FA Aktif",
+    "mfa_standard": "Kata Sandi",
+    "open_settings": "Akun & Pengaturan",
+    "appearance": "Tema",
+    "language": "Bahasa"
   },
   "nav": {
     "overview": "Ringkasan Bento Admin",
@@ -106,6 +116,12 @@
     "mobile_devices": "Perangkat Seluler & EAS",
     "webmail": "Ruang Kerja Webmail",
     "shared_inbox": "Kotak Masuk Bersama & Triase",
+    "tab_mail": "Email",
+    "tab_calendar": "Kalender",
+    "tab_contacts": "Kontak",
+    "tab_tasks": "Tugas",
+    "tab_briefcase": "Briefcase",
+    "tab_settings": "Pengaturan",
     "calendar": "Kalender & Ruangan",
     "tasks": "Tugas (VTODO)",
     "contacts": "Kontak & GAL Perusahaan",
@@ -168,6 +184,7 @@
   },
   "webmail": {
     "compose": "Tulis Email",
+    "personal_mail": "Kotak Surat",
     "reply": "Balas",
     "reply_all": "Balas Semua",
     "forward": "Teruskan",

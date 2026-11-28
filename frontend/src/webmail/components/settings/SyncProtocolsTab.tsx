@@ -92,7 +92,7 @@ export function SyncProtocolsTab() {
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-base font-semibold">
               <Sliders className="w-4 h-4 text-blue-600" />
-              Sidebar Menu &amp; Workspace Preferences
+              Navigation Tabs &amp; Workspace Preferences
             </span>
             <button
               type="button"
@@ -100,12 +100,13 @@ export function SyncProtocolsTab() {
               className="min-h-[28px] px-1.5 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline rounded"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Menu</span>
+              <span>Reset Tabs</span>
             </button>
           </div>
           <p className="text-xs text-slate-500">
-            Toggle which modules appear in your Webmail sidebar. Modules locked
-            by your administrator Class of Service cannot be enabled here.
+            Toggle which modules appear in your Webmail top navigation bar.
+            Modules locked by your administrator Class of Service cannot be
+            enabled here.
           </p>
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">

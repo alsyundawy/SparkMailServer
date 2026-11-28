@@ -40,37 +40,38 @@
 5. **`AccountXRayDrawer`:** Slide-over inspector showing mailbox quota, last logins, active sessions, MFA status, outbound limits, and `Login as User` impersonation trigger.
 6. **`CommandPalette` (`Cmd+K` / `Ctrl+K`):** Instant cross-navigation and localized (`en`/`id`) quick actions across all `30` Admin and Webmail/Groupware routes.
 7. **`SharedInboxPanel`:** Visually separated amber-accented (`--status-warning`) Private Internal Comments drawer so employees can never confuse team notes with external SMTP replies.
-8. **`MailWorkspacePage` & Sanitizer:** Renders semantic `<h1>`, interactive folder-empty state, `>= 24x24px` (`SC 2.5.8`) controls, and replaces blocked tracking `<img>` tags with `<span data-blocked-remote-src="true">` badges instead of broken `<img>` elements.
+8. **`MailWorkspacePage`, `WebmailProfileMenu` & Top-Tab Header (`Navbar`):** Webmail omits the left app sidebar in favor of horizontal `Mail | Calendar | Contacts | Tasks | Briefcase | Settings` top navigation, an inline `[ Mailbox | Shared Inbox ]` segmented switcher, topbar `SidebarQuickSettings`, top-right account profile popover, semantic `<h1>`, interactive folder-empty state, `>= 24x24px` (`SC 2.5.8`) controls, and replaced remote tracking `<img>` tags (`<span data-blocked-remote-src="true">`).
 
 ## 2. Mobile-First & MIUI / HyperOS Viewport Contract
 
 - **21 Verified Viewports (`tests/e2e/responsive.spec.ts`):** `320x568`, `360x800` (Xiaomi Redmi), `375x812`, `390x844`, `393x851` (Xiaomi POCO), `412x915` (Samsung Galaxy), `430x932` (iPhone Pro Max), `480x854`, `600x960`, `640x480` (VGA), `768x1024`, `800x360` (mobile landscape), `834x1194`, `851x393` (POCO landscape), `1024x768`, `1280x800`, `1366x768`, `1440x900`, `1920x1080`, `2560x1440` (2K QHD), `3840x2160` (4K UHD).
 - **Viewport Rules:**
   - Feature-queried (`@supports (min-height: 100svh)` / `100dvh`) viewport sizing (`100vh` fallback) so mobile address bars never clip bottom composers or action bars without Stylelint duplicate-property conflicts.
-  - `overflow-x: clip` and `overscroll-behavior-x: none` on `html, body` (`scrollWidth <= clientWidth` enforced across all `21` viewports x `4` browsers).
+  - `overflow-x: clip` and `overscroll-behavior-x: none` on `html, body` (`scrollWidth <= clientWidth` enforced across all `21` viewports x active Chromium/Chrome suites).
   - `env(safe-area-inset-top|right|bottom|left)` padding for notch/punch-hole and Xiaomi HyperOS/MIUI gesture bars.
-  - Minimum `24px x 24px` hit targets (`SC 2.5.8`, `h-9 w-9` / `min-h-[28px]` on compact action buttons, `48px` on mobile touch drawers), `inert` + scroll-lock on open mobile drawers, `.app-shell-height` (`--app-height` VisualViewport sync), `.landscape-scroll-safe` on overlays/`SidebarQuickSettings`, and `<meta name="theme-color">` synchronization on dark/light toggle.
+  - Minimum `24px x 24px` hit targets (`SC 2.5.8`, `h-9 w-9` / `min-h-[28px]` on compact action buttons, `48px` on mobile touch drawers), `inert` + scroll-lock on Admin mobile drawers, `.app-shell-height` (`--app-height` VisualViewport sync), `.landscape-scroll-safe` on overlays/`WebmailProfileMenu`/`SidebarQuickSettings`, and `<meta name="theme-color">` synchronization on dark/light toggle.
 
 ## 3. Canonical Dual-Language (`en` / `id`) Glossary
 
-Every string in `frontend/src/i18n/locales/en.json` and `id.json` MUST maintain 100% key parity (`scripts/check_i18n_parity.py`, `228` keys matched) using consistent domain terminology:
+Every string in `frontend/src/i18n/locales/en.json` and `id.json` MUST maintain 100% key parity (`scripts/check_i18n_parity.py`, `243` keys matched) using consistent domain terminology:
 
-| Key Concept             | English (`en`)                     | Bahasa Indonesia (`id`)                | Notes                                |
-| :---------------------- | :--------------------------------- | :------------------------------------- | :----------------------------------- |
-| Quick Settings          | Quick Settings                     | Pengaturan Cepat                       | Sidebar COS-gated quick popover      |
-| Settings                | Settings                           | Pengaturan                             | User portal & sidebar menu toggle    |
-| Quarantine              | Quarantine                         | Karantina                              | Mail held by Rspamd/ClamAV/PMG       |
-| Release from Quarantine | Release Message                    | Lepaskan Pesan                         | POST-confirmed non-milter delivery   |
-| Train Spam / Ham        | Mark as Spam / Not Spam            | Tandai Spam / Bukan Spam               | `vmail` IMAPSieve Bayes action       |
-| Shared Inbox            | Shared Inbox                       | Kotak Masuk Bersama                    | Passwordless team inbox              |
-| Internal Note           | Private Internal Note              | Catatan Internal Privat                | Amber-accented; never sent via SMTP  |
-| Assignment State        | Open / Waiting / Resolved / Closed | Terbuka / Menunggu / Selesai / Ditutup | State machine labels                 |
-| Distribution List       | Distribution List                  | Daftar Distribusi                      | Static & Dynamic DLs                 |
-| Class of Service        | Class of Service (COS)             | Kelas Layanan (COS)                    | Inherited quota & feature profile    |
-| Litigation Hold         | Litigation Hold                    | Penahanan Litigasi (Hold)              | Blocks hard purge & retention expiry |
-| Message Tracking        | Message Tracking Center            | Pusat Pelacakan Pesan                  | Correlated Queue-ID timeline         |
-| Mail Queue              | Postfix Mail Queue                 | Antrean Email Postfix                  | Active/Deferred/Hold queues          |
-| Impersonation           | Login as User                      | Masuk sebagai Pengguna                 | Audited `audit_logs` impersonation   |
-| App Password            | App Password                       | Kata Sandi Aplikasi                    | Scoped token for IMAP/SMTP/DAV       |
-| Autoresponder           | Vacation Autoresponder             | Balasan Otomatis Liburan               | RFC 5228 dot-stuffed Sieve           |
-| Security Posture        | 30-Pillar Security Posture         | Postur Keamanan 30 Pilar               | Live host & engine floor check       |
+| Key Concept             | English (`en`)                     | Bahasa Indonesia (`id`)                | Notes                                    |
+| :---------------------- | :--------------------------------- | :------------------------------------- | :--------------------------------------- |
+| Quick Settings          | Quick Settings                     | Pengaturan Cepat                       | Topbar COS-gated quick dropdown          |
+| Account Profile         | Account Profile                    | Profil Akun                            | Top-right profile, quota, COS & 2FA menu |
+| Settings                | Settings                           | Pengaturan                             | User portal & navigation tab toggle      |
+| Quarantine              | Quarantine                         | Karantina                              | Mail held by Rspamd/ClamAV/PMG           |
+| Release from Quarantine | Release Message                    | Lepaskan Pesan                         | POST-confirmed non-milter delivery       |
+| Train Spam / Ham        | Mark as Spam / Not Spam            | Tandai Spam / Bukan Spam               | `vmail` IMAPSieve Bayes action           |
+| Shared Inbox            | Shared Inbox                       | Kotak Masuk Bersama                    | Passwordless team inbox                  |
+| Internal Note           | Private Internal Note              | Catatan Internal Privat                | Amber-accented; never sent via SMTP      |
+| Assignment State        | Open / Waiting / Resolved / Closed | Terbuka / Menunggu / Selesai / Ditutup | State machine labels                     |
+| Distribution List       | Distribution List                  | Daftar Distribusi                      | Static & Dynamic DLs                     |
+| Class of Service        | Class of Service (COS)             | Kelas Layanan (COS)                    | Inherited quota & feature profile        |
+| Litigation Hold         | Litigation Hold                    | Penahanan Litigasi (Hold)              | Blocks hard purge & retention expiry     |
+| Message Tracking        | Message Tracking Center            | Pusat Pelacakan Pesan                  | Correlated Queue-ID timeline             |
+| Mail Queue              | Postfix Mail Queue                 | Antrean Email Postfix                  | Active/Deferred/Hold queues              |
+| Impersonation           | Login as User                      | Masuk sebagai Pengguna                 | Audited `audit_logs` impersonation       |
+| App Password            | App Password                       | Kata Sandi Aplikasi                    | Scoped token for IMAP/SMTP/DAV           |
+| Autoresponder           | Vacation Autoresponder             | Balasan Otomatis Liburan               | RFC 5228 dot-stuffed Sieve               |
+| Security Posture        | 30-Pillar Security Posture         | Postur Keamanan 30 Pilar               | Live host & engine floor check           |
