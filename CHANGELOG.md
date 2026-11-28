@@ -4,6 +4,24 @@ All notable changes to **SparkMailServer** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Interactive Admin Control Modules (`backend/internal/web/api/handlers_admin_modules.go`, `routes.go`, `frontend/src/pages/admin/`, `RblPostscreenRpzPanels.tsx`):**
+  - Converted previously view-only Admin modules into persistent database/agent-backed control panels: Tenant White-Label Branding (`GET /api/v1/branding`, `PUT /api/v1/admin/branding` with PNG/WebP upload & XSS-safe SVG rejection), Delegated RBAC Admins (`GET /api/v1/admin/delegated-admins`, `PUT /api/v1/admin/delegated-admins/{id}` with last-`global_admin` protection), Enterprise SSO Wizard (`OIDC`/`SAML 2.0`/`LDAPS` persistence & TLS reachability probe via `/api/v1/admin/sso` + `/test`), HSM Storage Cold Tiering policy & migration (`/api/v1/admin/hsm/policy`, `/migrate`), EAS Mobile Devices enrollment/wipe/cancel/delete (`/api/v1/admin/mobile-devices`), Transport Maps CRUD & Postfix sync (`/api/v1/admin/transport-maps`), PMG Gateway Rule create/toggle/delete & live `RuleEngine` simulation (`/api/v1/admin/gateway/rules/{id}`, `/simulate`), Config Snapshot Backups & Rollback (`/api/v1/admin/config/backups`, `/rollback`), Coraza WAF mode/profile sync & firewall ban rehydration (`/api/v1/security/firewall`, `/waf`, `/rehydrate`), Restic Backup Snapshot creation & retention policy (`/api/v1/admin/backups/snapshots`, `/policy`), eDiscovery search & signed ZIP download (`ArchiveEDiscoveryPage.tsx`), DMARC RUA XML & TLSRPT JSON import forms (`DmarcReportsPage.tsx`), Audit Log search/JSON export (`AuditLogsPage.tsx`), live `SecurityPosturePage` re-run trigger, quick `reload`/`restart` actions on `AdminOverviewPage`, Geo-ACL Delete (`DELETE /api/v1/security/geo-acl`), and CrowdSec Unban (`DELETE /api/v1/security/crowdsec`).
+- **WebTerminal CLI Snippet Library & PTY Stability (`WebTerminalPage.tsx`, `webTerminalSnippets.ts`, `backend/cmd/sparkmail-cli/main.go`):**
+  - Added searchable 3-tab CLI snippet panel (`SparkMailServer`, `SysAdmin`, `Networking`) covering `sparkmail-cli` (`version`, `migrate`, `audit verify`, `domain list`, `account list`, `queue status|list|flush|repair`, `prov sync-mail-maps`), `sparkmail-ctl` (all `13` units), Postfix, Dovecot, Rspamd, Unbound, CrowdSec, `ss`, `nft`, `dig`, `openssl`, `journalctl`, and `systemctl`, with `Stage`, `Run`, `Copy`, `Clear`, `Font -/+`, `ResizeObserver` PTY geometry sync, and `25s` WebSocket keepalive pings.
+- **Unified SparkMailServer Webmail Integration & Admin Area Access (`handlers_webmail_sync.go`, `App.tsx`, `Navbar.tsx`, `CommandPalette.tsx`, `WebmailContext.tsx`, `apiAdapter.ts`, `MailWorkspacePage.tsx`):**
+  - Exposed explicit `Admin Area` button in Webmail top `Navbar`, `:19443` shortcut in `WebmailProfileMenu` & `CommandPalette` whenever an admin account (`role !== "user"`) authenticates on `:443`, plus dynamic white-label branding propagation across Login, Webmail, and Admin shells.
+  - Hydrated real DB messages (`/api/v1/mail/messages`), Sent + local internal INBOX delivery (`recordWebmailSentAndDeliverLocal`), folder creation & message read/flag/move/delete persistence, Personal CardDAV + Corporate GAL directory (`/api/v1/dav/contacts`), VTODO Tasks & Sticky Notes (`/api/v1/dav/tasks`), Briefcase delete & 72h expiring share links (`/api/v1/dav/briefcase/{id}`), live `triggerManualSync()`, and Self-Service Rspamd Quarantine Release/Delete (`/api/v1/mail/quarantine`).
+
+### Fixed
+
+- **Live WebTerminal WebSocket & Agent Shell Execution (`installer/nginx/sparkmail.conf.template`, `packaging/systemd/sparkmail-agent.service`, `backend/internal/agent/server/terminal.go`, `backend/internal/web/api/middleware.go`, `terminal.go`):**
+  - Changed Nginx `proxy_set_header Host $host` to `$http_host` and added `3600s` read/send timeouts on `:443` & `:19443` so WebSocket upgrade checks (`ValidateWSOrigin` & `AcceptOptions.OriginPatterns`) receive matching host:port headers.
+  - Set `ProtectHome=false` on `sparkmail-agent.service`, added `/root` directory fallback in `terminal.go`, prepended `/opt/sparkmail/*` paths to PTY shell `PATH`, and normalized default `:80`/`:443` ports cleanly in `ValidateWSOrigin`.
+
 ## [1.1.2] - 2026-11-28
 
 ### Security

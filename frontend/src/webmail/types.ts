@@ -273,9 +273,20 @@ export interface Contact {
   group: Exclude<BuiltinContactGroupId, "all" | "favorites">;
   customGroupIds?: string[];
   isFavorite: boolean;
+  isGal?: boolean;
   avatar?: string;
   location?: string;
   notes?: string;
+}
+
+export interface OwnQuarantineItem {
+  id?: string;
+  qid: string;
+  sender: string;
+  subject: string;
+  score: number;
+  status: string;
+  created_at: string;
 }
 
 export type TaskPriority = "tinggi" | "sedang" | "rendah";

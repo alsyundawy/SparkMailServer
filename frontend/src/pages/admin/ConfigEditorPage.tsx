@@ -1,6 +1,15 @@
-import React, { useEffect, useState } from "react";
+/*
+ * ConfigEditorPage.tsx
+ *
+ * This file is part of SparkMailServer.
+ * Copyright 2025-2026 Harry Dertin Sutisna Alsyundawy <alsyundawy@gmail.com>
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0-or-later).
+ */
+
+import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileCode2, RotateCcw, Save } from "lucide-react";
+import type { WorkspaceRouteProps } from "../../App";
 import { apiFetch, APIError } from "../../lib/api";
 import { CodeEditor } from "../../components/ui/CodeEditor";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -20,39 +29,68 @@ const SAMPLE_CONFIGS: Record<string, string> = {
     "server {\n  listen 443 ssl;\n  location / { proxy_pass http://127.0.0.1:12080; }\n}\n",
 };
 
-interface ConfigEditorPageProps {
-  readonly apiEnabled?: boolean;
+interface ConfigBackupEntry {
+  backup_timestamp?: string;
+  size_bytes?: number;
 }
 
-export const ConfigEditorPage: React.FC<ConfigEditorPageProps> = ({
+export const ConfigEditorPage: React.FC<WorkspaceRouteProps> = ({
   apiEnabled = false,
 }) => {
   const { t } = useTranslation();
   const [service, setService] = useState("postfix");
   const [content, setContent] = useState(SAMPLE_CONFIGS.postfix);
+  const [backups, setBackups] = useState<string[]>([]);
+  const [selectedBackup, setSelectedBackup] = useState("");
+  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!apiEnabled) return undefined;
-    let active = true;
-    void apiFetch<{ content?: string }>(
-      `/api/v1/admin/config?service=${encodeURIComponent(service)}`,
-    )
-      .then((res) => {
-        if (active && typeof res.content === "string") {
-          setContent(res.content);
+  const fetchConfigSnapshot = useCallback(async (svc: string) => {
+    const [cfgRes, bRes] = await Promise.all([
+      apiFetch<{ content?: string }>(
+        `/api/v1/admin/config?service=${encodeURIComponent(svc)}`,
+      ).catch((err) => {
+        if (err instanceof APIError && err.status !== 503) {
+          throw err;
         }
+        return { content: undefined };
+      }),
+      apiFetch<{
+        backups?: Array<string | ConfigBackupEntry>;
+      }>(
+        `/api/v1/admin/config/backups?service=${encodeURIComponent(svc)}`,
+      ).catch(() => ({ backups: [] })),
+    ]);
+    const items = (bRes.backups ?? [])
+      .map((item) =>
+        typeof item === "string" ? item : (item.backup_timestamp ?? ""),
+      )
+      .filter(Boolean);
+    return { content: cfgRes.content, items };
+  }, []);
+
+  useEffect(() => {
+    if (!apiEnabled) {
+      return undefined;
+    }
+    let active = true;
+    void fetchConfigSnapshot(service)
+      .then(({ content: nextContent, items }) => {
+        if (!active) return;
+        if (typeof nextContent === "string") setContent(nextContent);
+        setBackups(items);
+        setSelectedBackup(items[0] ?? "");
       })
       .catch((err) => {
-        if (active && err instanceof APIError && err.status !== 503) {
+        if (active && err instanceof Error) {
           setErrorMsg(err.message);
         }
       });
     return () => {
       active = false;
     };
-  }, [apiEnabled, service]);
+  }, [apiEnabled, fetchConfigSnapshot, service]);
 
   const onChangeService = (next: string) => {
     setService(next);
@@ -63,24 +101,71 @@ export const ConfigEditorPage: React.FC<ConfigEditorPageProps> = ({
 
   const handleSave = async () => {
     setErrorMsg(null);
-    if (apiEnabled) {
-      try {
-        await apiFetch("/api/v1/admin/config", {
-          method: "PUT",
-          body: JSON.stringify({ service, content }),
-        });
-      } catch (err) {
-        setErrorMsg(
-          err instanceof APIError
-            ? err.message
-            : `Validation failed for ${service}`,
-        );
-        return;
-      }
+    setNotice(null);
+    if (!apiEnabled) {
+      setNotice(
+        `Validated ${service} syntax cleanly & saved timestamped snapshot.`,
+      );
+      return;
     }
-    setNotice(
-      `Validated ${service} syntax cleanly & saved timestamped snapshot.`,
-    );
+    setBusy(true);
+    try {
+      await apiFetch("/api/v1/admin/config", {
+        method: "PUT",
+        body: JSON.stringify({ service, content }),
+      });
+      const { items } = await fetchConfigSnapshot(service);
+      setBackups(items);
+      setSelectedBackup(items[0] ?? "");
+      setNotice(
+        `Validated ${service} syntax cleanly & saved timestamped snapshot.`,
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof APIError
+          ? err.message
+          : `Validation failed for ${service}`,
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRollback = async () => {
+    setErrorMsg(null);
+    setNotice(null);
+    if (!apiEnabled) {
+      setNotice(
+        `Rolled back ${service} configuration to snapshot ${selectedBackup || "latest"} cleanly.`,
+      );
+      return;
+    }
+    setBusy(true);
+    try {
+      await apiFetch("/api/v1/admin/config/rollback", {
+        method: "POST",
+        body: JSON.stringify({
+          service,
+          backup_timestamp: selectedBackup,
+        }),
+      });
+      const { content: nextContent, items } =
+        await fetchConfigSnapshot(service);
+      if (typeof nextContent === "string") setContent(nextContent);
+      setBackups(items);
+      setSelectedBackup(items[0] ?? "");
+      setNotice(
+        `Rolled back ${service} to ${selectedBackup || "previous snapshot"} & validated live service config.`,
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof APIError
+          ? err.message
+          : `Rollback failed for ${service}`,
+      );
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -89,28 +174,40 @@ export const ConfigEditorPage: React.FC<ConfigEditorPageProps> = ({
         title={t("nav.config_editor")}
         subtitle="Path-Escape Guarded Native Service Config Editor (postfix check / doveconf -n / rspamadm configtest / amavisd showdefs)"
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
+            {backups.length > 0 ? (
+              <select
+                value={selectedBackup}
+                onChange={(e) => setSelectedBackup(e.target.value)}
+                aria-label="Config rollback snapshot"
+                className="rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono text-xs text-text-primary"
+              >
+                {backups.map((ts) => (
+                  <option key={ts} value={ts}>
+                    {ts}
+                  </option>
+                ))}
+              </select>
+            ) : null}
             <button
               type="button"
-              onClick={() =>
-                setNotice(
-                  `Rolled back ${service} configuration to verified snapshot cleanly.`,
-                )
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle px-3 py-1.5 text-xs hover:border-accent-primary"
+              disabled={busy || (apiEnabled && backups.length === 0)}
+              onClick={() => void handleRollback()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle px-3 py-1.5 text-xs hover:border-accent-primary disabled:opacity-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               {t("admin.config_rollback")}
             </button>
             <button
               type="button"
+              disabled={busy}
               onClick={() => void handleSave()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
               {t("admin.config_validate_save")}
             </button>
-          </>
+          </div>
         }
       />
       {errorMsg ? (

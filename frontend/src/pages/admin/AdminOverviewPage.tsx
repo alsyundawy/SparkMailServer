@@ -1,7 +1,17 @@
-import React from "react";
+/*
+ * AdminOverviewPage.tsx
+ *
+ * This file is part of SparkMailServer.
+ * Copyright 2025-2026 Harry Dertin Sutisna Alsyundawy <alsyundawy@gmail.com>
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0-or-later).
+ */
+
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, RefreshCw, RotateCw } from "lucide-react";
+import type { WorkspaceRouteProps } from "../../App";
 import type { OverviewMetrics, ServiceStatusItem } from "../../types";
+import { apiFetch, APIError } from "../../lib/api";
 import { safeFixed } from "../../lib/format";
 import { MetricCard } from "../../components/ui/MetricCard";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -93,19 +103,52 @@ const CPU_HISTORY = [
   { label: "Now", value: 15 },
 ];
 
-interface AdminOverviewPageProps {
+interface AdminOverviewPageProps extends WorkspaceRouteProps {
   readonly metrics?: OverviewMetrics | null;
   readonly rblListedProvider?: string | null;
 }
 
 export const AdminOverviewPage: React.FC<AdminOverviewPageProps> = ({
+  apiEnabled = false,
   metrics = null,
   rblListedProvider = null,
 }) => {
   const { t } = useTranslation();
+  const [busyUnit, setBusyUnit] = useState<string | null>(null);
+  const [svcNotice, setSvcNotice] = useState<string | null>(null);
+  const [svcError, setSvcError] = useState<string | null>(null);
+
   const effectiveListed =
     rblListedProvider ?? metrics?.rbl_listed_provider ?? null;
   const rblStatus = metrics?.rbl_status;
+
+  const triggerServiceAction = async (
+    unit: string,
+    action: "reload" | "restart",
+  ) => {
+    setSvcError(null);
+    setSvcNotice(null);
+    if (!apiEnabled) {
+      setSvcNotice(`Simulated ${action} executed for ${unit} cleanly.`);
+      return;
+    }
+    setBusyUnit(`${unit}:${action}`);
+    try {
+      await apiFetch(`/api/v1/admin/services/${encodeURIComponent(unit)}`, {
+        method: "POST",
+        body: JSON.stringify({ action }),
+      });
+      setSvcNotice(
+        `Dispatched ${action} to ${unit} via sparkmail-agent & recorded audit log.`,
+      );
+    } catch (err) {
+      setSvcError(
+        err instanceof APIError ? err.message : `Failed to ${action} ${unit}`,
+      );
+    } finally {
+      setBusyUnit(null);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -139,6 +182,20 @@ export const AdminOverviewPage: React.FC<AdminOverviewPageProps> = ({
           )}
         </div>
       )}
+
+      {svcError ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-status-danger/40 bg-status-danger/10 px-3 py-2 text-xs text-status-danger font-medium"
+        >
+          {svcError}
+        </div>
+      ) : null}
+      {svcNotice ? (
+        <div className="rounded-lg border border-status-success/35 bg-status-success/10 px-3 py-2 text-xs text-status-success font-medium">
+          {svcNotice}
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <MetricCard
@@ -183,13 +240,13 @@ export const AdminOverviewPage: React.FC<AdminOverviewPageProps> = ({
             ).map((svc) => (
               <div
                 key={svc.unit}
-                className="flex items-center justify-between rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2.5"
+                className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2.5"
               >
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-text-primary truncate">
                     {svc.display_name}
                   </p>
-                  <p className="text-[11px] font-mono text-text-muted">
+                  <p className="text-[11px] font-mono text-text-muted truncate">
                     {[
                       svc.version ? `v${svc.version}` : svc.unit,
                       svc.port ? `:${svc.port}` : svc.sub_state,
@@ -198,10 +255,36 @@ export const AdminOverviewPage: React.FC<AdminOverviewPageProps> = ({
                       .join(" · ")}
                   </p>
                 </div>
-                <StatusBadge
-                  label={svc.active_state}
-                  tone={svc.active_state === "active" ? "ok" : "warn"}
-                />
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <StatusBadge
+                    label={svc.active_state}
+                    tone={svc.active_state === "active" ? "ok" : "warn"}
+                  />
+                  <button
+                    type="button"
+                    disabled={busyUnit !== null}
+                    onClick={() =>
+                      void triggerServiceAction(svc.unit, "reload")
+                    }
+                    title={`Reload ${svc.unit}`}
+                    aria-label={`Reload ${svc.display_name}`}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-border-subtle bg-bg-surface text-text-secondary hover:text-text-primary hover:border-accent-primary/50 disabled:opacity-40"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyUnit !== null}
+                    onClick={() =>
+                      void triggerServiceAction(svc.unit, "restart")
+                    }
+                    title={`Restart ${svc.unit}`}
+                    aria-label={`Restart ${svc.display_name}`}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-border-subtle bg-bg-surface text-text-secondary hover:text-status-warning hover:border-status-warning/50 disabled:opacity-40"
+                  >
+                    <RotateCw className="h-3 w-3" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>

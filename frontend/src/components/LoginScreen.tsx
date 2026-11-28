@@ -1,7 +1,11 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Eye, EyeOff, KeyRound, Mail } from "lucide-react";
-import type { EffectiveMailboxPolicy, MailboxAccount } from "../types";
+import type {
+  BrandingSettings,
+  EffectiveMailboxPolicy,
+  MailboxAccount,
+} from "../types";
 import { apiFetch, APIError, setAuthSession } from "../lib/api";
 
 interface LoginResponse {
@@ -29,11 +33,13 @@ interface LoginResponse {
 interface LoginScreenProps {
   readonly onAuthenticated: (account: MailboxAccount) => void;
   readonly workspacePlane?: "admin" | "webmail" | null;
+  readonly branding?: BrandingSettings | null;
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({
   onAuthenticated,
   workspacePlane = null,
+  branding = null,
 }) => {
   const { t, i18n } = useTranslation();
   const [email, setEmail] = useState("");
@@ -100,20 +106,31 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     webmail: "app.mode_webmail",
     admin: "app.mode_admin",
   } as const;
-  const subtitleText = workspacePlane
-    ? t(subtitleKeyMap[workspacePlane])
-    : t("auth.sign_in_subtitle");
+  const brandTitle = branding?.brand_name?.trim() || t("auth.sign_in_title");
+  const subtitleText =
+    branding?.login_subtitle?.trim() ||
+    (workspacePlane
+      ? t(subtitleKeyMap[workspacePlane])
+      : t("auth.sign_in_subtitle"));
 
   return (
     <main className="min-h-dvh app-shell-height flex items-center justify-center bg-bg-canvas px-4 py-8 text-text-primary">
       <div className="w-full max-w-md rounded-2xl border border-border-subtle bg-bg-card p-6 sm:p-8 shadow-xl space-y-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-primary text-white">
-            <Mail className="h-5 w-5" aria-hidden="true" />
-          </div>
+          {branding?.logo_data_url ? (
+            <img
+              src={branding.logo_data_url}
+              alt={brandTitle}
+              className="h-10 w-10 rounded-xl object-cover border border-border-subtle bg-bg-elevated"
+            />
+          ) : (
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-primary text-white">
+              <Mail className="h-5 w-5" aria-hidden="true" />
+            </div>
+          )}
           <div>
             <h1 className="text-lg font-bold text-text-primary">
-              {t("auth.sign_in_title")}
+              {brandTitle}
             </h1>
             <p className="text-xs text-text-secondary">{subtitleText}</p>
           </div>

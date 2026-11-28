@@ -605,3 +605,11 @@ export interface AccountXRayData {
   active_sessions_count: number;
   recent_ips: string[];
 }
+
+export interface BrandingSettings {
+  brand_name: string;
+  login_subtitle: string;
+  accent_color: string;
+  support_url: string;
+  logo_data_url: string;
+}

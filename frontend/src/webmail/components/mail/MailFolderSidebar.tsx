@@ -152,7 +152,9 @@ export function MailFolderSidebar({
               {activeAccount?.email || userProfile.email || "SparkMail"}
             </p>
             <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate">
-              {activeAccount?.providerLabel ?? "SparkMail Engine"}
+              {activeAccount?.server
+                ? `${activeAccount.server} · ${activeAccount.providerLabel}`
+                : (activeAccount?.providerLabel ?? "SparkMail Engine")}
             </p>
           </div>
           <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />

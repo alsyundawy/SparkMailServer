@@ -5,7 +5,7 @@
     "mode_admin": "Admin Console (:19443)",
     "mode_webmail": "Webmail & Collab (:443)",
     "open_webmail": "Open Webmail (:443)",
-    "open_admin": "Admin Panel",
+    "open_admin": "Admin Area",
     "command_placeholder": "Search pages, domains, mailboxes, or commands (Cmd+K)...",
     "command_short": "Search pages or commands...",
     "health_healthy": "Healthy",

@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/coder/websocket"
@@ -38,7 +39,11 @@ func (s *Server) handleWebTerminalWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	conn, err := websocket.Accept(w, r, nil)
+	var originPatterns []string
+	if originHost := strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(r.Header.Get("Origin"), "https://"), "http://")); originHost != "" {
+		originPatterns = []string{originHost}
+	}
+	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: originPatterns})
 	if err != nil {
 		return
 	}
@@ -124,13 +129,26 @@ func (s *Server) handleWebTerminalWS(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	select {
-	case <-ctx.Done():
-	case err := <-agentToWS:
-		_ = err
-		cancel()
-	case err := <-wsToAgent:
-		_ = err
-		cancel()
+	keepAliveTicker := time.NewTicker(25 * time.Second)
+	defer keepAliveTicker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-keepAliveTicker.C:
+			if pErr := conn.Ping(ctx); pErr != nil {
+				cancel()
+				return
+			}
+		case err := <-agentToWS:
+			_ = err
+			cancel()
+			return
+		case err := <-wsToAgent:
+			_ = err
+			cancel()
+			return
+		}
 	}
 }

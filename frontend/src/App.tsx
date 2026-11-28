@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { useTranslation } from "react-i18next";
 import type {
+  BrandingSettings,
   EffectiveMailboxPolicy,
   MailboxAccount,
   NotificationItem,
@@ -40,6 +41,9 @@ import { WebmailProvider } from "./webmail/WebmailContext";
 export interface WorkspaceRouteProps {
   readonly apiEnabled?: boolean;
   readonly isDark?: boolean;
+  readonly account?: MailboxAccount;
+  readonly branding?: BrandingSettings;
+  readonly onBrandingUpdated?: (next: BrandingSettings) => void;
   readonly metrics?: OverviewMetrics | null;
   readonly onSelectTab?: (tabId: string) => void;
   readonly onImpersonateAccount?: (acc: MailboxAccount) => void;
@@ -143,6 +147,34 @@ export function App(): React.ReactElement {
   const [impersonatedEmail, setImpersonatedEmail] = useState<string | null>(
     null,
   );
+  const [branding, setBranding] = useState<BrandingSettings>({
+    brand_name: "SparkMailServer",
+    login_subtitle: "",
+    accent_color: "#2563EB",
+    support_url: "",
+    logo_data_url: "",
+  });
+
+  useEffect(() => {
+    if (!isLiveBackendExpected()) return undefined;
+    let active = true;
+    void apiFetch<BrandingSettings>("/api/v1/branding")
+      .then((res) => {
+        if (active && res?.brand_name) {
+          setBranding(res);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (branding.brand_name && typeof document !== "undefined") {
+      document.title = branding.brand_name;
+    }
+  }, [branding.brand_name]);
 
   useEffect(() => {
     if (!isLiveBackendExpected()) {
@@ -318,6 +350,7 @@ export function App(): React.ReactElement {
     return (
       <LoginScreen
         workspacePlane={workspacePlane}
+        branding={branding}
         onAuthenticated={(acc) => {
           if (acc.theme === "light") {
             setDarkMode(false);
@@ -377,8 +410,7 @@ export function App(): React.ReactElement {
   }
 
   const ActivePage = ROUTE_COMPONENTS[currentTab] ?? ROUTE_COMPONENTS.overview;
-  const canAccessAdmin =
-    workspacePlane !== "webmail" && account.role !== "user";
+  const canAccessAdmin = account.role !== "user";
 
   return (
     <WebmailProvider
@@ -442,6 +474,7 @@ export function App(): React.ReactElement {
           telemetry={liveOverview}
           canAccessAdmin={canAccessAdmin}
           apiEnabled={apiEnabled}
+          branding={branding}
         />
         <div className="flex flex-1 min-w-0">
           {workspaceMode === "admin" && (
@@ -481,6 +514,9 @@ export function App(): React.ReactElement {
                 <ActivePage
                   apiEnabled={apiEnabled}
                   isDark={isDark}
+                  account={account}
+                  branding={branding}
+                  onBrandingUpdated={setBranding}
                   metrics={liveOverview}
                   onSelectTab={setCurrentTab}
                   onImpersonateAccount={(targetAcc) => {

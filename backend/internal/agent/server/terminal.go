@@ -41,7 +41,9 @@ func resolveHostLoginShell() string {
 
 func resolveRootHome() string {
 	if st, err := os.Stat("/root"); err == nil && st.IsDir() {
-		return "/root"
+		if _, rErr := os.ReadDir("/root"); rErr == nil {
+			return "/root"
+		}
 	}
 	return "/"
 }
@@ -63,7 +65,7 @@ func buildRootShellCommand(ctx context.Context, shell string) *exec.Cmd {
 		"USER=root",
 		"LOGNAME=root",
 		"SHELL=" + selected,
-		"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+		"PATH=/opt/sparkmail/postfix/sbin:/opt/sparkmail/dovecot/bin:/opt/sparkmail/rspamd/bin:/opt/sparkmail/unbound/sbin:/opt/sparkmail/restic/bin:/opt/sparkmail/nginx/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
 		"LANG=C.UTF-8",
 		"LC_ALL=C.UTF-8",
 	}

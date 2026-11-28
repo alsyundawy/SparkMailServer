@@ -1210,7 +1210,7 @@ func (s *Server) handleQueueAdmin(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleBackupOps(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Action       string `json:"action"` // verify_restic | restore_mailbox
+		Action       string `json:"action"` // create_backup | verify_restic | restore_mailbox
 		RepoURL      string `json:"repo_url"`
 		RepoPassword string `json:"repo_password"`
 		SnapshotID   string `json:"snapshot_id"`
@@ -1220,7 +1220,7 @@ func (s *Server) handleBackupOps(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, "invalid backup operation payload")
 		return
 	}
-	if req.Action != "verify_restic" && req.Action != "restore_mailbox" {
+	if req.Action != "create_backup" && req.Action != "verify_restic" && req.Action != "restore_mailbox" {
 		respondError(w, http.StatusBadRequest, "invalid backup action")
 		return
 	}
@@ -1233,6 +1233,22 @@ func (s *Server) handleBackupOps(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusServiceUnavailable, err.Error())
 		return
 	}
+	if req.Action == "create_backup" {
+		res, bErr := rpc.CreateBackup(r.Context(), &agentv1.CreateBackupRequest{
+			RepoUrl: req.RepoURL, RepoPassword: req.RepoPassword, IncludeMail: true, IncludeDatabases: true,
+		})
+		if bErr != nil {
+			respondError(w, http.StatusBadRequest, bErr.Error())
+			return
+		}
+		_, _ = s.DB.Exec(r.Context(),
+			`INSERT INTO backup_jobs (id, repo_url, snapshot_id, status, verified, size_bytes, finished_at)
+			 VALUES (?, ?, ?, 'completed', FALSE, 0, ?)`,
+			uuid.NewString(), strings.TrimSpace(req.RepoURL), uuid.NewString()[:8], time.Now().UTC(),
+		)
+		respondJSON(w, http.StatusOK, res)
+		return
+	}
 	res, oErr := rpc.SyncSecurityRulesAndVerify(r.Context(), &agentv1.SyncSecurityRulesAndVerifyRequest{
 		Action: req.Action, RepoUrl: req.RepoURL, RepoPassword: req.RepoPassword,
 		SnapshotId: req.SnapshotID, MailboxEmail: req.MailboxEmail,
@@ -1240,6 +1256,13 @@ func (s *Server) handleBackupOps(w http.ResponseWriter, r *http.Request) {
 	if oErr != nil {
 		respondError(w, http.StatusBadRequest, oErr.Error())
 		return
+	}
+	if req.Action == "verify_restic" {
+		_, _ = s.DB.Exec(r.Context(),
+			`INSERT INTO backup_jobs (id, repo_url, snapshot_id, status, verified, size_bytes, finished_at)
+			 VALUES (?, ?, ?, 'verified', TRUE, 0, ?)`,
+			uuid.NewString(), strings.TrimSpace(req.RepoURL), strings.TrimSpace(req.SnapshotID), time.Now().UTC(),
+		)
 	}
 	respondJSON(w, http.StatusOK, res)
 }

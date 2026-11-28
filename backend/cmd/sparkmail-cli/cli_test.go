@@ -67,4 +67,28 @@ func TestCLIBootstrapAndAuditVerify(t *testing.T) {
 			t.Fatalf("expected unit %q to resolve, got err: %v", unit, uErr)
 		}
 	}
+
+	out.Reset()
+	if err := runCLI([]string{"--db", dbPath, "domain", "list"}, &out); err != nil {
+		t.Fatalf("domain list CLI failed: %v", err)
+	}
+	if !strings.Contains(out.String(), "acme.example.com") {
+		t.Fatalf("expected domain list output, got: %s", out.String())
+	}
+
+	out.Reset()
+	if err := runCLI([]string{"--db", dbPath, "account", "list"}, &out); err != nil {
+		t.Fatalf("account list CLI failed: %v", err)
+	}
+	if !strings.Contains(out.String(), "admin@acme.example.com") {
+		t.Fatalf("expected account list output, got: %s", out.String())
+	}
+
+	out.Reset()
+	if err := runCLI([]string{"version"}, &out); err != nil {
+		t.Fatalf("version CLI failed: %v", err)
+	}
+	if !strings.Contains(out.String(), Version) {
+		t.Fatalf("expected version %q, got: %s", Version, out.String())
+	}
 }

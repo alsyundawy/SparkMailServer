@@ -82,7 +82,7 @@ describe("SparkMailServer Shared Shell & Security Invariants", () => {
     expect(
       screen.getByText("mailadmin@sparkmail.warungkopi.my.id"),
     ).toBeTruthy();
-    const adminShortcut = screen.getByRole("link", { name: /Admin Panel/i });
+    const adminShortcut = screen.getByRole("link", { name: /Admin Area/i });
     expect(adminShortcut.getAttribute("href")).toContain(":19443/");
 
     rerender(
@@ -97,7 +97,7 @@ describe("SparkMailServer Shared Shell & Security Invariants", () => {
         />
       </I18nextProvider>,
     );
-    expect(screen.queryByRole("link", { name: /Admin Panel/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Admin Area/i })).toBeNull();
     expect(screen.queryByText(/global_admin/i)).toBeNull();
 
     rerender(
@@ -170,5 +170,25 @@ describe("SparkMailServer Shared Shell & Security Invariants", () => {
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Settings$/i })).toBeTruthy();
     expect(screen.getByTestId("webmail-profile-btn")).toBeTruthy();
+    expect(screen.queryByTestId("webmail-admin-area-btn")).toBeNull();
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <Navbar
+          account={{ ...account, role: "global_admin" }}
+          workspaceMode="webmail"
+          workspacePlane="webmail"
+          currentTab="webmail"
+          onSelectTab={() => undefined}
+          onLogout={() => undefined}
+          onOpenCommandPalette={() => undefined}
+          isDark={false}
+          onToggleTheme={() => undefined}
+          canAccessAdmin
+        />
+      </I18nextProvider>,
+    );
+    const adminBtn = screen.getByTestId("webmail-admin-area-btn");
+    expect(adminBtn.getAttribute("href")).toContain(":19443/");
   });
 });

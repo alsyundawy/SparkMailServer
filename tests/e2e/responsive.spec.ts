@@ -230,6 +230,43 @@ test.describe("SparkMailServer Cross-Device & Xiaomi Redmi/POCO Responsive Matri
     await expect(page.getByText(/Impersonating/i)).toBeVisible();
     await page.getByRole("button", { name: /Exit Impersonation/i }).click();
 
+    // Verify WebTerminal 3 snippet tabs (SparkMailServer, SysAdmin, Networking) and staging
+    await page
+      .getByRole("button", { name: /Root PTY Terminal/i })
+      .first()
+      .click();
+    await expect(page.getByTestId("web-terminal-viewport")).toBeVisible();
+    await expect(page.getByTestId("snippet-tab-sparkmailserver")).toBeVisible();
+    await expect(page.getByTestId("snippet-tab-sysadmin")).toBeVisible();
+    await expect(page.getByTestId("snippet-tab-networking")).toBeVisible();
+    await page.getByTestId("snippet-tab-sysadmin").click();
+    await expect(page.getByText(/uname -a && uptime/i)).toBeVisible();
+    await page.getByTestId("snippet-tab-networking").click();
+    await expect(page.getByText(/ss -tulpn/i)).toBeVisible();
+    await page.getByTestId("snippet-tab-sparkmailserver").click();
+    await page
+      .getByRole("button", { name: /^Stage$/i })
+      .first()
+      .click();
+
+    // Verify upgraded interactive Admin control modules render controls without console errors
+    await page
+      .getByRole("button", { name: /White-Label Branding/i })
+      .first()
+      .click();
+    await expect(
+      page
+        .getByRole("button", { name: /Save Changes|Reset Defaults/i })
+        .first(),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: /Transport & Relay Maps/i })
+      .first()
+      .click();
+    await expect(
+      page.getByRole("button", { name: /Sync Postfix Maps/i }),
+    ).toBeVisible();
+
     // Verify Webmail Compose validation + send flow and zero broken image icon while blocked
     await page
       .getByRole("button", { name: /Webmail/i })
@@ -251,6 +288,10 @@ test.describe("SparkMailServer Cross-Device & Xiaomi Redmi/POCO Responsive Matri
     await expect(
       page.getByText(/Sent "E2E Sanity Check"|Queued offline/i),
     ).toBeVisible();
+
+    await page.getByTestId("webmail-quarantine-btn").click();
+    await expect(page.getByTestId("webmail-quarantine-panel")).toBeVisible();
+    await page.getByTestId("webmail-quarantine-btn").click();
 
     // Verify Wave 4 Webmail sub-modules (Calendar, Contacts, Tasks, Briefcase & Settings Portal)
     await page

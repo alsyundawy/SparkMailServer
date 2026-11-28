@@ -155,9 +155,7 @@ export function BriefcasePanel() {
                 <button
                   type="button"
                   onClick={() =>
-                    ctx.showToast(
-                      `Share link copied: https://mail.local/dav/briefcase/${encodeURIComponent(file.name)}`,
-                    )
+                    void ctx.createBriefcaseShareLink(file.id, file.name)
                   }
                   className="min-h-[36px] px-2.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-800 inline-flex items-center gap-1"
                 >

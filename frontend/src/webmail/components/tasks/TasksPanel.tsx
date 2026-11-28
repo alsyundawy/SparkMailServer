@@ -20,7 +20,9 @@ export function TasksPanel() {
   const { tasks } = ctx.state;
 
   const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [newTaskDate, setNewTaskDate] = useState("2026-12-01");
+  const [newTaskDate, setNewTaskDate] = useState(() =>
+    new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
+  );
   const [newTaskPriority, setNewTaskPriority] =
     useState<TaskPriority>("sedang");
   const [newTaskCategory, setNewTaskCategory] = useState("General");

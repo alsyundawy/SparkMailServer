@@ -159,6 +159,7 @@ func (s *Server) handleMailSend(w http.ResponseWriter, r *http.Request) {
 		 VALUES (?, ?, ?, ?, ?, ?, 'sent', 'Dispatched via SparkMail Composer')`,
 		uuid.NewString(), actor.DomainID, msgID[:10], msgID, actor.Email, req.To[0],
 	)
+	s.recordWebmailSentAndDeliverLocal(r.Context(), actor.AccountID, actor.Email, actor.DomainID, req.To, req.Subject, req.Body)
 	respondJSON(w, http.StatusAccepted, map[string]any{"message_id": msgID, "status": "queued"})
 }
 

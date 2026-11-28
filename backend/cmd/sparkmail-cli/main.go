@@ -274,6 +274,94 @@ func runCtlCLI(args []string, stdout io.Writer) error {
 	return json.NewEncoder(stdout).Encode(map[string]any{"services": results})
 }
 
+func runQueueCLI(args []string, stdout io.Writer) error {
+	act := "list"
+	if len(args) > 0 {
+		act = strings.ToLower(strings.TrimSpace(args[0]))
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	switch act {
+	case "status", "list":
+		res, err := drivers.ManagePostfixQueueBulk(ctx, "list", "")
+		if err != nil {
+			pq := "/opt/sparkmail/postfix/sbin/postqueue"
+			if _, stErr := os.Stat(pq); stErr != nil {
+				pq = "/usr/sbin/postqueue"
+			}
+			out, pErr := exec.CommandContext(ctx, pq, "-j").CombinedOutput() // #nosec G204 -- fixed postqueue binary
+			if pErr != nil {
+				return pErr
+			}
+			items, parseErr := drivers.ParsePostqueueJSON(string(out))
+			if parseErr != nil {
+				return parseErr
+			}
+			return json.NewEncoder(stdout).Encode(map[string]any{"count": len(items), "items": items})
+		}
+		return json.NewEncoder(stdout).Encode(res)
+	case "flush":
+		res, err := drivers.ManagePostfixQueueBulk(ctx, "flush", "")
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(stdout).Encode(res)
+	case "repair":
+		res, err := drivers.ManagePostfixQueueBulk(ctx, "repair_corrupt", "")
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(stdout).Encode(res)
+	default:
+		return errors.New("usage: queue <status|flush|repair>")
+	}
+}
+
+func runDomainCLI(ctx context.Context, repo *core.Repo, args []string, stdout io.Writer) error {
+	if len(args) == 0 || strings.EqualFold(args[0], "list") {
+		list, err := repo.ListDomains(ctx, "")
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(stdout).Encode(map[string]any{"domains": list})
+	}
+	return errors.New("usage: domain list")
+}
+
+func runAccountCLI(ctx context.Context, repo *core.Repo, args []string, stdout io.Writer) error {
+	if len(args) == 0 || strings.EqualFold(args[0], "list") {
+		rows, err := repo.Store.Query(ctx,
+			`SELECT id, email, role, status, quota_override_mb FROM accounts WHERE deleted_at IS NULL ORDER BY email ASC`,
+		)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = rows.Close() }()
+		out := make([]map[string]any, 0)
+		for rows.Next() {
+			var id, email, role, status string
+			var q int64
+			if rows.Scan(&id, &email, &role, &status, &q) == nil {
+				out = append(out, map[string]any{
+					"id": id, "email": email, "role": role, "status": status, "quota_override_mb": q,
+				})
+			}
+		}
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		return json.NewEncoder(stdout).Encode(map[string]any{"accounts": out})
+	}
+	return errors.New("usage: account list")
+}
+
+var (
+	// Version is stamped at build time via -ldflags.
+	Version = "1.1.2"
+	// Commit is stamped at build time via -ldflags.
+	Commit = "dev"
+)
+
 func runCLI(args []string, stdout io.Writer) error {
 	fs := flag.NewFlagSet("sparkmail-cli", flag.ContinueOnError)
 	fs.SetOutput(stdout)
@@ -284,11 +372,16 @@ func runCLI(args []string, stdout io.Writer) error {
 	}
 	rest := fs.Args()
 	if len(rest) == 0 {
-		_, _ = fmt.Fprintln(stdout, "Usage: sparkmail-cli [--db DSN] <prov|ctl|audit|migrate> ...")
+		_, _ = fmt.Fprintln(stdout, "Usage: sparkmail-cli [--db DSN] <prov|ctl|domain|account|queue|audit|migrate|version> ...")
 		return nil
 	}
-	if strings.EqualFold(rest[0], "ctl") {
+	switch strings.ToLower(rest[0]) {
+	case "version":
+		return json.NewEncoder(stdout).Encode(map[string]string{"version": Version, "commit": Commit})
+	case "ctl":
 		return runCtlCLI(rest[1:], stdout)
+	case "queue":
+		return runQueueCLI(rest[1:], stdout)
 	}
 
 	cfg, _ := config.LoadFromFile(*cfgPath)
@@ -310,6 +403,10 @@ func runCLI(args []string, stdout io.Writer) error {
 	switch strings.ToLower(rest[0]) {
 	case "prov":
 		return runProvCLI(ctx, repo, rest[1:], stdout)
+	case "domain":
+		return runDomainCLI(ctx, repo, rest[1:], stdout)
+	case "account":
+		return runAccountCLI(ctx, repo, rest[1:], stdout)
 	case "audit":
 		cnt, valid, broken, aErr := repo.VerifyAuditLogChain(ctx)
 		if aErr != nil {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ShieldCheck } from "lucide-react";
+import { RefreshCw, ShieldCheck } from "lucide-react";
 import type { SecurityPostureReport } from "../../types";
 import { apiFetch } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -186,6 +186,22 @@ export const SecurityPosturePage: React.FC<SecurityPosturePageProps> = ({
 }) => {
   const { t } = useTranslation();
   const [report, setReport] = useState<SecurityPostureReport>(DEFAULT_REPORT);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const refreshPosture = async () => {
+    if (!apiEnabled) return;
+    setRefreshing(true);
+    try {
+      const res = await apiFetch<AgentPosturePayload>(
+        "/api/v1/security/posture",
+      );
+      setReport((prev) => parseSecurityPosturePayload(res, prev));
+    } catch {
+      // Preserve last fetched posture state when agent unavailable
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   useEffect(() => {
     if (!apiEnabled) return undefined;
@@ -244,6 +260,19 @@ export const SecurityPosturePage: React.FC<SecurityPosturePageProps> = ({
       <PageHeader
         title={t("nav.security_posture")}
         subtitle="Empirical 30-Pillar Security Baseline & Minimum Version Gate"
+        actions={
+          <button
+            type="button"
+            disabled={refreshing}
+            onClick={() => void refreshPosture()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-primary hover:border-accent-primary disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+            />
+            {refreshing ? "Auditing..." : "Re-run Live Audit"}
+          </button>
+        }
       />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <MetricCard

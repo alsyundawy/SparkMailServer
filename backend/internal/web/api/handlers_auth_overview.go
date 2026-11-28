@@ -278,11 +278,16 @@ func (s *Server) handleUpdateProfilePreferences(w http.ResponseWriter, r *http.R
 }
 
 func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
-	var domainCount, accountCount, quarantineCount, trackingCount int
+	var domainCount, accountCount, quarantineCount, trackingCount, spamBlockedCount, activeSessCount int
 	_ = s.DB.QueryRow(r.Context(), `SELECT COUNT(*) FROM domains`).Scan(&domainCount)
 	_ = s.DB.QueryRow(r.Context(), `SELECT COUNT(*) FROM accounts WHERE deleted_at IS NULL`).Scan(&accountCount)
 	_ = s.DB.QueryRow(r.Context(), `SELECT COUNT(*) FROM quarantine_items WHERE status = 'quarantined'`).Scan(&quarantineCount)
 	_ = s.DB.QueryRow(r.Context(), `SELECT COUNT(*) FROM mail_tracking_events`).Scan(&trackingCount)
+	_ = s.DB.QueryRow(r.Context(), `SELECT COUNT(*) FROM quarantine_items WHERE status IN ('quarantined', 'learned_spam', 'deleted')`).Scan(&spamBlockedCount)
+	_ = s.DB.QueryRow(r.Context(), `SELECT COUNT(*) FROM user_sessions WHERE revoked_at IS NULL AND expires_at > ?`, time.Now().UTC()).Scan(&activeSessCount)
+	if activeSessCount == 0 {
+		activeSessCount = 1
+	}
 
 	telemetry := map[string]any{
 		"cpu_percent":          12.4,
@@ -334,10 +339,10 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 		"tracking_count":       trackingCount,
 		"domains_total":        domainCount,
 		"accounts_total":       accountCount,
-		"active_sessions":      1,
+		"active_sessions":      activeSessCount,
 		"queue_depth":          telemetry["queue_depth"],
 		"quarantined_count":    quarantineCount,
-		"spam_blocked_24h":     0,
+		"spam_blocked_24h":     spamBlockedCount,
 		"cpu_percent":          telemetry["cpu_percent"],
 		"ram_used_mb":          telemetry["ram_used_mb"],
 		"ram_total_mb":         telemetry["ram_total_mb"],

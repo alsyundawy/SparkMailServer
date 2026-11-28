@@ -196,6 +196,45 @@ export const RblPostscreenRpzPanels: React.FC<RblPostscreenRpzPanelsProps> = ({
     }
   };
 
+  const handleRemoveGeoAcl = async (id: string) => {
+    setErrorMsg(null);
+    if (!apiEnabled) {
+      setGeoRules((prev) => prev.filter((x) => x.id !== id));
+      return;
+    }
+    try {
+      await apiFetch(`/api/v1/security/geo-acl?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      setGeoRules((prev) => prev.filter((x) => x.id !== id));
+      setNotice("Geo-ACL rule removed.");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof APIError ? err.message : "Failed to remove Geo-ACL rule",
+      );
+    }
+  };
+
+  const handleUnbanCrowdSec = async (id: string, ip: string) => {
+    setErrorMsg(null);
+    if (!apiEnabled) {
+      setCrowdsecDecisions((prev) => prev.filter((x) => x.id !== id));
+      return;
+    }
+    try {
+      await apiFetch(
+        `/api/v1/security/crowdsec?id=${encodeURIComponent(id)}&ip=${encodeURIComponent(ip)}`,
+        { method: "DELETE" },
+      );
+      setCrowdsecDecisions((prev) => prev.filter((x) => x.id !== id));
+      setNotice(`Removed ban for ${ip}.`);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof APIError ? err.message : "Failed to unban decision",
+      );
+    }
+  };
+
   const addPostscreenRule = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!newCIDR.trim()) return;
@@ -731,15 +770,25 @@ export const RblPostscreenRpzPanels: React.FC<RblPostscreenRpzPanelsProps> = ({
               {geoRules.map((gr) => (
                 <div
                   key={gr.id}
-                  className="flex items-center justify-between rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5"
                 >
-                  <span className="font-mono">
+                  <span className="font-mono truncate">
                     {gr.country_code} · {gr.target_scope}
                   </span>
-                  <StatusBadge
-                    label={`${gr.action} (${gr.cidr_count} CIDRs)`}
-                    tone={gr.action === "allow" ? "ok" : "error"}
-                  />
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <StatusBadge
+                      label={`${gr.action} (${gr.cidr_count} CIDRs)`}
+                      tone={gr.action === "allow" ? "ok" : "error"}
+                    />
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleRemoveGeoAcl(gr.id)}
+                      className="rounded border border-status-danger/40 px-1.5 py-0.5 text-[11px] text-status-danger hover:bg-status-danger/10"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -782,7 +831,7 @@ export const RblPostscreenRpzPanels: React.FC<RblPostscreenRpzPanelsProps> = ({
                 crowdsecDecisions.map((d) => (
                   <div
                     key={d.id}
-                    className="flex items-center justify-between rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5"
                   >
                     <div className="min-w-0">
                       <p className="font-mono font-medium">{d.value}</p>
@@ -790,6 +839,16 @@ export const RblPostscreenRpzPanels: React.FC<RblPostscreenRpzPanelsProps> = ({
                         {d.scenario} ({d.duration})
                       </p>
                     </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void handleUnbanCrowdSec(String(d.id), d.value)
+                      }
+                      className="shrink-0 rounded border border-border-subtle px-2 py-0.5 text-[11px] font-medium text-text-secondary hover:text-status-danger hover:border-status-danger/40"
+                    >
+                      Unban
+                    </button>
                   </div>
                 ))
               )}
