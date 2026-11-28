@@ -38,10 +38,15 @@ describe("SparkMailServer Shared Shell & Security Invariants", () => {
   });
 
   it("maintains identical EN and ID translation sections and resolves every NAV_ITEMS labelKey", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(id).sort());
-    expect(Object.keys(en.admin).sort()).toEqual(Object.keys(id.admin).sort());
-    expect(Object.keys(en.webmail).sort()).toEqual(
-      Object.keys(id.webmail).sort(),
+    const byCodePoint = (a: string, b: string) => a.localeCompare(b);
+    expect(Object.keys(en).sort(byCodePoint)).toEqual(
+      Object.keys(id).sort(byCodePoint),
+    );
+    expect(Object.keys(en.admin).sort(byCodePoint)).toEqual(
+      Object.keys(id.admin).sort(byCodePoint),
+    );
+    expect(Object.keys(en.webmail).sort(byCodePoint)).toEqual(
+      Object.keys(id.webmail).sort(byCodePoint),
     );
     for (const item of NAV_ITEMS) {
       expect(

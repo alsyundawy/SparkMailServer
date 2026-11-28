@@ -36,10 +36,7 @@ func ValidateLDAPDirectoryConfig(cfg LDAPDirectoryConfig) (*tls.Config, error) {
 	if parsed.Hostname() == "" || strings.TrimSpace(cfg.BaseDN) == "" {
 		return nil, fmt.Errorf("LDAP host and BaseDN are required")
 	}
-	minVer := cfg.MinTLSVersion
-	if minVer < tls.VersionTLS12 {
-		minVer = tls.VersionTLS12
-	}
+	minVer := max(cfg.MinTLSVersion, uint16(tls.VersionTLS12))
 	return &tls.Config{
 		MinVersion: minVer,
 		ServerName: parsed.Hostname(),

@@ -78,7 +78,7 @@ func applySearchTokenFilter(ast *QueryAST, tok string) bool {
 // ParseSearchQuery converts `from:alice to:bob has:attachment after:2026-01-01 invoice` into a structured AST.
 func ParseSearchQuery(raw string) QueryAST {
 	var ast QueryAST
-	for _, tok := range strings.Fields(raw) {
+	for tok := range strings.FieldsSeq(raw) {
 		if applySearchTokenFilter(&ast, tok) {
 			continue
 		}

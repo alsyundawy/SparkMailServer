@@ -72,7 +72,7 @@ func VerifyEngineFloor(engine, observedVersion string) error {
 func VerifyDovecot24Headers(confContent string) error {
 	hasCfgVer := false
 	hasStorageVer := false
-	for _, raw := range strings.Split(confContent, "\n") {
+	for raw := range strings.SplitSeq(confContent, "\n") {
 		line := strings.TrimSpace(raw)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
@@ -96,7 +96,7 @@ func VerifyDovecot24Headers(confContent string) error {
 // VerifyPostfixNoMiltersRelease validates that the loopback quarantine-release listener bypasses Rspamd milters cleanly.
 func VerifyPostfixNoMiltersRelease(masterCF string) error {
 	var inLoopbackBlock bool
-	for _, raw := range strings.Split(masterCF, "\n") {
+	for raw := range strings.SplitSeq(masterCF, "\n") {
 		if strings.HasPrefix(strings.TrimSpace(raw), "127.0.0.1:10025") {
 			inLoopbackBlock = true
 			continue

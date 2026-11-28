@@ -13,6 +13,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"flag"
+	"fmt"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -80,6 +81,102 @@ func newSPAHandler(distDir string) http.Handler {
 	})
 }
 
+func newHTTPServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+}
+
+func runWebServer(cfgPath, staticDir, masterKeyPath string, logger *slog.Logger) error {
+	cfg, err := config.LoadFromFile(cfgPath)
+	if err != nil {
+		return fmt.Errorf("config load failed: %w", err)
+	}
+
+	ctx := context.Background()
+	db, err := store.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return fmt.Errorf("database open failed: %w", err)
+	}
+	defer func() { _ = db.Close() }()
+
+	if err := db.MigrateUp(ctx); err != nil {
+		return fmt.Errorf("migration checksum or execution failed: %w", err)
+	}
+
+	fsBackend, err := blob.NewFSBackend(cfg.BlobDir)
+	if err != nil {
+		return fmt.Errorf("blob storage init failed: %w", err)
+	}
+	masterKey, err := loadOrInitMasterKey(masterKeyPath)
+	if err != nil {
+		return fmt.Errorf("master key init failed: %w", err)
+	}
+	cas, err := blob.NewContentAddressedStore(db, fsBackend, masterKey)
+	if err != nil {
+		return fmt.Errorf("CAS init failed: %w", err)
+	}
+
+	agent := agentclient.NewClient(cfg.AgentSocketPath)
+	defer func() { _ = agent.Close() }()
+
+	apiSrv := api.NewServer(cfg, db, agent, cas)
+	apiSrv.StaticHandler = newSPAHandler(staticDir)
+	rootHandler := apiSrv.Handler()
+
+	type listenerSpec struct {
+		role string
+		srv  *http.Server
+	}
+	listeners := []listenerSpec{
+		{role: "webmail", srv: newHTTPServer(cfg.ListenWebAddr, rootHandler)},
+	}
+	if cfg.ListenAdminAddr != "" && cfg.ListenAdminAddr != cfg.ListenWebAddr {
+		listeners = append(listeners, listenerSpec{
+			role: "admin",
+			srv:  newHTTPServer(cfg.ListenAdminAddr, rootHandler),
+		})
+	}
+
+	errCh := make(chan error, len(listeners))
+	for _, l := range listeners {
+		go func(spec listenerSpec) {
+			logger.Info("sparkmail-web listening", "role", spec.role, "addr", spec.srv.Addr, "dialect", db.Dialect)
+			if lErr := spec.srv.ListenAndServe(); lErr != nil && !errors.Is(lErr, http.ErrServerClosed) {
+				errCh <- fmt.Errorf("%s listener (%s) failed: %w", spec.role, spec.srv.Addr, lErr)
+			}
+		}(l)
+	}
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+	select {
+	case lErr := <-errCh:
+		shutCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		for _, l := range listeners {
+			_ = l.srv.Shutdown(shutCtx)
+		}
+		return lErr
+	case <-sigCh:
+		logger.Info("gracefully shutting down sparkmail-web listeners")
+		shutCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		var firstErr error
+		for _, l := range listeners {
+			if sErr := l.srv.Shutdown(shutCtx); sErr != nil && firstErr == nil {
+				firstErr = sErr
+			}
+		}
+		return firstErr
+	}
+}
+
 func main() {
 	cfgPath := flag.String("config", "/etc/sparkmail/sparkmail.yaml", "Path to sparkmail YAML config")
 	staticDir := flag.String("static", "/usr/share/sparkmail/frontend/dist", "Path to compiled Vite SPA bundle")
@@ -87,69 +184,8 @@ func main() {
 	flag.Parse()
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	cfg, err := config.LoadFromFile(*cfgPath)
-	if err != nil {
-		logger.Error("config load failed", "error", err)
+	if err := runWebServer(*cfgPath, *staticDir, *masterKeyPath, logger); err != nil {
+		logger.Error("sparkmail-web terminated with error", "error", err)
 		os.Exit(1)
 	}
-
-	ctx := context.Background()
-	db, err := store.Open(ctx, cfg.DatabaseURL)
-	if err != nil {
-		logger.Error("database open failed", "error", err)
-		os.Exit(1)
-	}
-	defer func() { _ = db.Close() }()
-
-	if err := db.MigrateUp(ctx); err != nil {
-		logger.Error("migration checksum or execution failed", "error", err)
-		os.Exit(1)
-	}
-
-	fsBackend, err := blob.NewFSBackend(cfg.BlobDir)
-	if err != nil {
-		logger.Error("blob storage init failed", "error", err)
-		os.Exit(1)
-	}
-	masterKey, err := loadOrInitMasterKey(*masterKeyPath)
-	if err != nil {
-		logger.Error("master key init failed", "error", err)
-		os.Exit(1)
-	}
-	cas, err := blob.NewContentAddressedStore(db, fsBackend, masterKey)
-	if err != nil {
-		logger.Error("CAS init failed", "error", err)
-		os.Exit(1)
-	}
-
-	agent := agentclient.NewClient(cfg.AgentSocketPath)
-	defer func() { _ = agent.Close() }()
-
-	apiSrv := api.NewServer(cfg, db, agent, cas)
-	apiSrv.StaticHandler = newSPAHandler(*staticDir)
-
-	httpSrv := &http.Server{
-		Addr:              cfg.ListenWebAddr,
-		Handler:           apiSrv.Handler(),
-		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      60 * time.Second,
-		IdleTimeout:       120 * time.Second,
-	}
-
-	go func() {
-		logger.Info("sparkmail-web listening", "addr", cfg.ListenWebAddr, "dialect", db.Dialect)
-		if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Error("http server crashed", "error", err)
-			os.Exit(1)
-		}
-	}()
-
-	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
-	<-sigCh
-	logger.Info("gracefully shutting down sparkmail-web")
-	shutCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-	_ = httpSrv.Shutdown(shutCtx)
 }

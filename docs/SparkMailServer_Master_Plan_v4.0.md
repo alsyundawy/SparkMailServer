@@ -223,7 +223,7 @@ Note: `/Users/alsyundawy/Downloads/GitHub` contains **87** total filesystem entr
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────────────────┐
 │                               CLIENT & PROTOCOL EDGE TIER                                │
-│ • Admin Console SPA (:2087) · Webmail/Collab SPA (:2083) · Strict Coraza WAF >= v3.8.1   │
+│ • Admin Console SPA (:19443) · Webmail/Collab SPA (:2083) · Strict Coraza WAF >= v3.8.1  │
 │ • SMTP (:25) / SMTPS (:465) / Submission (:587) · IMAP/IMAPS (:143/:993) · POP3 (:995)   │
 │ • ManageSieve (:4190) · JMAP (/jmap) · Cal/Card/Briefcase DAV (/dav/*) · .well-known/*   │
 └───────────────────────────────┬────────────────────────────────┬─────────────────────────┘
@@ -355,7 +355,7 @@ All mail/OS abstraction rules audited from `SparkPanelHost` (`install.sh`, `conf
 | **Security, Anti-Spam & Gateway**  | **PMG Proxy/Relay Mode**, `Who`/`What`/`When`/`Action` Object Rule Engine + Go Milter (`Must`), **Recipient Verification** (SQL/LDAP/SMTP probe), **Unified Message Tracking Center**, Rspamd `4.3` Dual-DKIM (`RSA-2048 + Ed25519`), ARC/SPF/DMARC/MTA-STS/DANE, ClamAV `1.5.5`, Attachment Magic-Byte Engine, Per-User/Domain/Global Throttling, Multi-Tenant Quarantine + Isolated Bayes (`Must`), Localized EN/ID Quarantine Digests (`Should`) | PMG 9.x / iRedMail EE / Rspamd          |
 | **Archiving, HSM & Compliance**    | MTA/LMTP Journaling, Cross-Mailbox eDiscovery FTS, Folder/COS Retention + **Litigation Hold**, **HSM Volume Tiering** (NVMe -> S3/POSIX `obox_fs`), **Internal Mail Recall**, S/MIME Encrypt/Sign/Verify (`Should` / `Could`), SHA-256 Hash-Chained Audit (`Must`), Restic `>=0.20` 3-2-1 Backup & PITR (`Must`)                                                                                                                                    | Zimbra 10.1 / Mailcow / SparkPanelHost  |
 | **Groupware & Shared Inbox**       | **CalDAV** (`RRULE`, `iTIP`/`iMIP`, Room/Equipment Resources, Free/Busy), **CardDAV + GAL**, **Tasks VTODO**, **Briefcase WebDAV** (Versioning + Attachment-to-Link + PDF/Markdown Preview), **Shared Inbox** (`viewer`/`replier`/`manager` ACLs, Assignment State Machine, Leak-Proof Private Comments `@mentions`, Live WS Collision Indicator, Snooze, Auto-Assign, Team Templates, Shared Drafts, SLA)                                          | Zimbra / SOGo / Spark / Front / Missive |
-| **Identity, Auth & Superadmin UI** | Argon2id + Policy, TOTP + WebAuthn Passkeys + App Passwords, Per-Domain LDAP/AD/OIDC/SAML Wizard, Login-As-User Impersonation, Delegated Domain Admins, IP CIDR Login ACL, White-Label Branding, **Bento Admin (`:2087`) & 3-Pane Webmail (`:2083`)** matching `SparkPanelHost` (OLED Dark + WCAG AAA Light, `EN`/`ID` Instant Switch, `Cmd+K`), `sparkmail-cli` (`zmprov`/`zmcontrol` parity), Live Queue/Journal/Config Editor/RBL/DNS Health     | SparkPanelHost / Zimbra / iRedMail EE   |
+| **Identity, Auth & Superadmin UI** | Argon2id + Policy, TOTP + WebAuthn Passkeys + App Passwords, Per-Domain LDAP/AD/OIDC/SAML Wizard, Login-As-User Impersonation, Delegated Domain Admins, IP CIDR Login ACL, White-Label Branding, **Bento Admin (`:19443`) & 3-Pane Webmail (`:2083`)** matching `SparkPanelHost` (OLED Dark + WCAG AAA Light, `EN`/`ID` Instant Switch, `Cmd+K`), `sparkmail-cli` (`zmprov`/`zmcontrol` parity), Live Queue/Journal/Config Editor/RBL/DNS Health    | SparkPanelHost / Zimbra / iRedMail EE   |
 
 ---
 
@@ -580,7 +580,7 @@ Wave 5 (Multi-Distro, CI & GA)     : SMS-AUD-10 -> SMS-1301..1306 -> Final Autho
   - **Technical Justification:** Establishes 1:1 `SparkPanelHost` visual skin, `en`/`id` runtime switching persisted to `accounts.locale`, `useDarkMode`, `useFeatureGate`, and accessible mobile drawer (`inert`/scroll-lock).
   - **Repository & Affected Files:** `frontend/src/{components/*,hooks/*,i18n/*,styles/tokens.css}`.
   - **Dependencies & Complexity:** `SMS-101` · `[M]`
-  - **Expected Benefits & Potential Risks:** Shared shell reused seamlessly across Admin (`:2087`) and Webmail (`:2083`) SPAs.
+  - **Expected Benefits & Potential Risks:** Shared shell reused seamlessly across Admin (`:19443`) and Webmail (`:2083`) SPAs.
   - **Regression Impact:** Mirrors verified `SparkPanelHost` responsive tokens cleanly.
   - **Acceptance Criteria, Validation & Rollback:** `npm run build` + `vitest` + `320px/390px` viewport Playwright check pass with `0` horizontal overflow. **Rollback:** Git revert frontend shell PR.
 
@@ -694,7 +694,7 @@ Wave 5 (Multi-Distro, CI & GA)     : SMS-AUD-10 -> SMS-1301..1306 -> Final Autho
   - **Dependencies & Complexity:** `SMS-104`, `SMS-402`, `SMS-403`, `SMS-AUD-04` · `[M]`
   - **Expected Benefits & Potential Risks:** Eliminates manual cert renewals and prevents firewall reloads from dropping active IP bans.
   - **Regression Impact:** Isolates `inet sparkmail` nftables table from Docker/CrowdSec tables cleanly.
-  - **Acceptance Criteria, Validation & Rollback:** Ports `25,80,143,443,465,587,993,995,2083,2087,4190` verified open/protected; auto-reload hook updates Postfix & Dovecot SNI cleanly. **Rollback:** Fallback to self-signed cert & prior firewall table snapshot.
+  - **Acceptance Criteria, Validation & Rollback:** Ports `25,53,80,143,443,465,587,993,995,2083,4190,19443` verified open/protected; auto-reload hook updates Postfix & Dovecot SNI cleanly. **Rollback:** Fallback to self-signed cert & prior firewall table snapshot.
 
 - [ ] **SMS-501 — Build Admin Mail Domain, Mailbox, Alias, Quota & Protocol Toggle APIs (`Replaces Fragile Flat-File Ops`)** `[P0]` `[Must]`
   - **Technical Justification:** Implements PostgreSQL-backed mail provisioning APIs calling hardened Postfix/Dovecot/Rspamd drivers atomically (`SMS-AUD-01`/`02`).

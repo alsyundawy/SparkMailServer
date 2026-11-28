@@ -11,6 +11,7 @@ package mail
 import (
 	"context"
 	"net"
+	"slices"
 	"strings"
 	"time"
 )
@@ -29,12 +30,7 @@ func hasMatchingTXT(ctx context.Context, resolver *net.Resolver, name string, ma
 	if err != nil {
 		return false
 	}
-	for _, t := range txts {
-		if matchFn(t) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(txts, matchFn)
 }
 
 // VerifyDomainDNSRecords resolves live public DNS records (MX, SPF, DMARC, MTA-STS) with strict timeout.

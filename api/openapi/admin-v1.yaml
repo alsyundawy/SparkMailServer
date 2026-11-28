@@ -8,7 +8,7 @@ info:
     and hash-chained audit verification. Zero-value numeric fields are serialized explicitly
     (never omitted via omitempty). Errors carry localized error_code values for en/id UI resolution.
 servers:
-  - url: https://mail.example.com:2087/api/admin/v1
+  - url: https://mail.example.com:19443/api/admin/v1
 security:
   - sessionCookie: []
     csrfHeader: []

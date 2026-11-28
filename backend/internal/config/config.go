@@ -16,12 +16,14 @@ import (
 )
 
 const (
-	DefaultSocketPath   = "/run/sparkmail/agent.sock"
-	DefaultStagingDir   = "/var/sparkmail/tmp"
-	DefaultBackupDir    = "/var/sparkmail/backups"
-	DefaultBlobDir      = "/var/sparkmail/blobs"
-	DefaultVmailDir     = "/var/vmail"
-	DefaultDatabasePath = "/var/lib/sparkmail/sparkmail.db"
+	DefaultListenAdminAddr = "0.0.0.0:19443"
+	DefaultListenWebAddr   = "0.0.0.0:2083"
+	DefaultSocketPath      = "/run/sparkmail/agent.sock"
+	DefaultStagingDir      = "/var/sparkmail/tmp"
+	DefaultBackupDir       = "/var/sparkmail/backups"
+	DefaultBlobDir         = "/var/sparkmail/blobs"
+	DefaultVmailDir        = "/var/vmail"
+	DefaultDatabasePath    = "/var/lib/sparkmail/sparkmail.db"
 )
 
 // ControlPlaneConfig holds runtime settings for sparkmail-web, sparkmail-agent, and sparkmail-worker.
@@ -43,8 +45,8 @@ type ControlPlaneConfig struct {
 func DefaultConfig() ControlPlaneConfig {
 	profile := DetectDistroProfileFromOSRelease("")
 	return ControlPlaneConfig{
-		ListenAdminAddr: "0.0.0.0:2087",
-		ListenWebAddr:   "0.0.0.0:2083",
+		ListenAdminAddr: DefaultListenAdminAddr,
+		ListenWebAddr:   DefaultListenWebAddr,
 		AgentSocketPath: DefaultSocketPath,
 		DatabaseURL:     DefaultDatabasePath,
 		StagingDir:      DefaultStagingDir,
@@ -81,6 +83,12 @@ func LoadFromFile(configPath string) (ControlPlaneConfig, error) {
 	}
 	if len(cfg.TrustedProxies) == 0 {
 		cfg.TrustedProxies = []string{"127.0.0.1/32", "::1/128"}
+	}
+	if strings.TrimSpace(cfg.ListenAdminAddr) == "" {
+		cfg.ListenAdminAddr = DefaultListenAdminAddr
+	}
+	if strings.TrimSpace(cfg.ListenWebAddr) == "" {
+		cfg.ListenWebAddr = DefaultListenWebAddr
 	}
 	if cfg.DistroID != "" {
 		cfg.DistroProfile = ResolveDistroProfile(cfg.DistroID, cfg.DistroVersion)

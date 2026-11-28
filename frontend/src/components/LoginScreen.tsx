@@ -33,7 +33,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSubmitting(true);
     setErrorMsg(null);
@@ -108,7 +108,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
         ) : null}
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form
+          onSubmit={(e) => {
+            void handleSubmit(e);
+          }}
+          className="space-y-3.5"
+        >
           <div>
             <label
               htmlFor="sms-login-email"

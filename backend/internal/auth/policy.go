@@ -11,6 +11,7 @@ package auth
 import (
 	"net"
 	"net/http"
+	"slices"
 	"strings"
 )
 
@@ -69,8 +70,8 @@ func (r *TrustedProxyResolver) ClientIP(req *http.Request) string {
 	if xff := strings.TrimSpace(req.Header.Get("X-Forwarded-For")); xff != "" {
 		// Walk right-to-left skipping trusted proxies to find first untrusted client hop
 		hops := strings.Split(xff, ",")
-		for i := len(hops) - 1; i >= 0; i-- {
-			candidate := strings.TrimSpace(hops[i])
+		for _, rawHop := range slices.Backward(hops) {
+			candidate := strings.TrimSpace(rawHop)
 			ip := net.ParseIP(candidate)
 			if ip == nil {
 				continue

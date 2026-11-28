@@ -61,7 +61,7 @@ const DEFAULT_SERVICES: ReadonlyArray<ServiceStatusItem> = [
     active_state: "active",
     sub_state: "running",
     version: "3.8.1",
-    port: "443/2083/2087",
+    port: "443/2083/19443",
     memory_bytes: 33554432,
   },
 ];

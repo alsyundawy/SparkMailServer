@@ -200,7 +200,7 @@ export const MailWorkspacePage: React.FC<MailWorkspacePageProps> = ({
     [selectedThread.body_html, allowImages],
   );
 
-  const addInternalNote = async (e: React.FormEvent) => {
+  const addInternalNote = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!noteInput.trim()) return;
     const text = noteInput.trim();

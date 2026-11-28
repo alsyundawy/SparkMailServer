@@ -27,7 +27,9 @@ describe("SparkMailServer Pages & XSS Neutralization", () => {
     );
     const input = screen.getByPlaceholderText("corp.example.com");
     fireEvent.change(input, { target: { value: "tenant.example.org" } });
-    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    const form = input.closest("form");
+    if (!form) throw new Error("Expected domain form");
+    fireEvent.submit(form);
     expect(screen.getByText("tenant.example.org")).toBeTruthy();
   });
 

@@ -106,7 +106,7 @@ func CompareSemVer(actual, minimum string) int {
 	}
 	a := parseParts(actual)
 	b := parseParts(minimum)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if a[i] < b[i] {
 			return -1
 		}

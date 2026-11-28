@@ -81,7 +81,9 @@ deploy_configs_and_services() {
 
   if [[ ${DISTRO_ID} == "debian" || ${DISTRO_ID} == "ubuntu" ]]; then
     install -m 0644 "${src_dir}/installer/nftables/sparkmail.nft" /etc/nftables.conf
+    nft -c -f /etc/nftables.conf >/dev/null 2>&1 || true
     systemctl enable --now nftables || true
+    nft -f /etc/nftables.conf >/dev/null 2>&1 || true
   else
     install -d -m 0755 /etc/firewalld/services
     install -m 0644 "${src_dir}/installer/firewalld/sparkmail.xml" /etc/firewalld/services/sparkmail.xml
@@ -111,11 +113,21 @@ deploy_configs_and_services() {
   if [[ -f ${src_dir}/installer/postfix/master.cf && -d /etc/postfix ]]; then
     install -d -m 0755 /etc/postfix/master.cf.d
     install -m 0644 "${src_dir}/installer/postfix/master.cf" /etc/postfix/master.cf.d/sparkmail-release.cf
+    if [[ -f /etc/postfix/master.cf ]] && ! grep -q "127.0.0.1:10025" /etc/postfix/master.cf; then
+      printf '\n' >>/etc/postfix/master.cf
+      cat "${src_dir}/installer/postfix/master.cf" >>/etc/postfix/master.cf
+    fi
+  fi
+
+  if [[ -d /etc/dovecot ]]; then
+    touch /etc/dovecot/users
+    chown vmail:vmail /etc/dovecot/users
+    chmod 0640 /etc/dovecot/users
   fi
 
   if [[ ! -f /etc/sparkmail/sparkmail.yaml ]]; then
     cat >/etc/sparkmail/sparkmail.yaml <<'EOF'
-listen_admin_addr: "0.0.0.0:2087"
+listen_admin_addr: "0.0.0.0:19443"
 listen_web_addr: "0.0.0.0:2083"
 agent_socket_path: "/run/sparkmail/agent.sock"
 database_url: "/var/lib/sparkmail/sparkmail.db"
@@ -134,6 +146,9 @@ EOF
     install -m 0644 "${unit_file}" "/etc/systemd/system/$(basename "${unit_file}")"
   done
   systemctl daemon-reload
+  systemctl reload postfix || systemctl restart postfix || true
+  systemctl reload dovecot || systemctl restart dovecot || true
+  systemctl reload rspamd || true
   if [[ -x /usr/local/bin/sparkmail-agent && -x /usr/local/bin/sparkmail-web ]]; then
     systemctl enable --now sparkmail-agent sparkmail-web sparkmail-worker || true
   fi

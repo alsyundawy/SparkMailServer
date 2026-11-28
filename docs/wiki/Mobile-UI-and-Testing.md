@@ -8,7 +8,7 @@
 
 ## Xiaomi Redmi / POCO, HyperOS / MIUI & Responsive Guarantees
 
-1. **Dynamic Viewport Cascade:** `min-height: 100vh; min-height: 100svh; min-height: 100dvh;` alongside `max-h-[90vh] max-h-[90dvh]` on modals prevents MIUI/HyperOS dynamic browser chrome from clipping dialogs and footers.
+1. **Dynamic Viewport Cascade:** `@supports (min-height: 100svh)` and `@supports (min-height: 100dvh)` progressive enhancement over `100vh` (paired with `max-h-[90vh]` / `max-h-[90dvh]` on modals) prevents MIUI/HyperOS dynamic browser chrome from clipping dialogs and footers without duplicate CSS declarations.
 2. **Safe-Area Clearance & Landscape Media Rules:** `viewport-fit=cover, interactive-widget=resizes-content`, `env(safe-area-inset-*)` horizontal/bottom/top insets in `Navbar`, `Sidebar`, `Modal`, and `body`, plus `@media screen and (max-height: 500px) and (orientation: landscape)` compaction for `800x360` and `851x393` POCO/Redmi landscape modes.
 3. **Zero Heading/Label Truncation Bugs:** `PageHeader` and `PanelCard` headings use `break-words`, `SmimeBadge` preserves chip integrity with `whitespace-nowrap`, and desktop search uses concise localization so placeholders never truncate at `1280px`.
 4. **Full EN/ID Locale Parity:** Automated key checks via `scripts/check_i18n_parity.py` (`162` keys matched) and Vitest suites (`9/9` passing).

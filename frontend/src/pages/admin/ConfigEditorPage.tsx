@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileCode2, RotateCcw, Save } from "lucide-react";
 import { apiFetch, APIError } from "../../lib/api";
+import { CodeEditor } from "../../components/ui/CodeEditor";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 
@@ -139,13 +140,12 @@ export const ConfigEditorPage: React.FC<ConfigEditorPageProps> = ({
           </select>
         }
       >
-        <textarea
+        <CodeEditor
           value={content}
-          onChange={(e) => setContent(e.target.value)}
+          onChange={setContent}
+          language={service === "rspamd" ? "conf" : "ini"}
+          ariaLabel={`Configuration source for ${service}`}
           rows={10}
-          aria-label={`Configuration source for ${service}`}
-          spellCheck={false}
-          className="w-full rounded-lg border border-border-subtle bg-bg-canvas p-3 font-mono text-xs text-text-primary outline-none focus:border-accent-primary"
         />
       </PanelCard>
     </div>

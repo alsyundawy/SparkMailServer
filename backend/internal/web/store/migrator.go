@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io/fs"
+	"slices"
 	"sort"
 	"strings"
 
@@ -173,8 +174,7 @@ func (s *Store) MigrateDown(ctx context.Context, overrideFS fs.FS) error {
 	if err != nil {
 		return err
 	}
-	for i := len(pairs) - 1; i >= 0; i-- {
-		p := pairs[i]
+	for _, p := range slices.Backward(pairs) {
 		if strings.TrimSpace(p.DownSQL) == "" {
 			return fmt.Errorf("migration %s missing paired down migration SQL", p.Version)
 		}

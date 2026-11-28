@@ -15,8 +15,6 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-
-	"golang.org/x/sys/unix"
 )
 
 var mapFileLocks sync.Map
@@ -43,10 +41,10 @@ func withMapFileLock(targetPath string, fn func() error) error {
 	lockFile, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0600) // #nosec G304 -- lock file derived from canonical mail map path
 	if err == nil {
 		defer func() {
-			_ = unix.Flock(int(lockFile.Fd()), unix.LOCK_UN)
+			_ = releaseFlock(lockFile)
 			_ = lockFile.Close()
 		}()
-		if fErr := unix.Flock(int(lockFile.Fd()), unix.LOCK_EX); fErr != nil {
+		if fErr := acquireFlock(lockFile); fErr != nil {
 			return fmt.Errorf("failed to acquire flock on %s: %w", lockPath, fErr)
 		}
 	}
@@ -71,7 +69,7 @@ func readExistingMapFailClosed(mapFile string) (string, error) {
 func removeDomainEntriesFromPasswd(content, domain string) string {
 	targetSuffix := "@" + strings.ToLower(strings.TrimSpace(domain))
 	var kept []string
-	for _, raw := range strings.Split(content, "\n") {
+	for raw := range strings.SplitSeq(content, "\n") {
 		trimmed := strings.TrimSpace(raw)
 		if trimmed == "" {
 			continue
@@ -95,7 +93,7 @@ func removeDomainEntriesFromPasswd(content, domain string) string {
 func removeDomainEntriesFromDomainsFile(content, domain string) string {
 	target := strings.ToLower(strings.TrimSpace(domain))
 	var kept []string
-	for _, raw := range strings.Split(content, "\n") {
+	for raw := range strings.SplitSeq(content, "\n") {
 		trimmed := strings.TrimSpace(raw)
 		if trimmed == "" {
 			continue
@@ -116,7 +114,7 @@ func removeDomainEntriesFromDomainsFile(content, domain string) string {
 func removeDomainEntriesFromVirtualMap(content, domain string) string {
 	targetSuffix := "@" + strings.ToLower(strings.TrimSpace(domain))
 	var kept []string
-	for _, raw := range strings.Split(content, "\n") {
+	for raw := range strings.SplitSeq(content, "\n") {
 		trimmed := strings.TrimSpace(raw)
 		if trimmed == "" {
 			continue

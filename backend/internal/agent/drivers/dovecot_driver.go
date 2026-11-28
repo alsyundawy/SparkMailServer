@@ -23,7 +23,7 @@ import (
 func ParseDoveadmQuotaOutput(raw string) []*agentv1.MailboxQuotaUsageItem {
 	byEmail := make(map[string]*agentv1.MailboxQuotaUsageItem)
 	var order []string
-	for _, line := range strings.Split(strings.TrimSpace(raw), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(raw), "\n") {
 		fields := strings.Fields(strings.TrimSpace(line))
 		if len(fields) < 5 || strings.EqualFold(fields[0], "Username") {
 			continue

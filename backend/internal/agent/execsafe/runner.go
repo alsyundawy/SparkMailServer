@@ -14,7 +14,6 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -83,17 +82,17 @@ func IsBinaryAllowlisted(binary string) bool {
 
 // RunDirect executes an allowlisted binary with a deterministic clean environment.
 func RunDirect(ctx context.Context, timeout time.Duration, binary string, args ...string) (string, error) {
-	return runCommand(ctx, timeout, nil, nil, nil, binary, args...)
+	return runCommand(ctx, timeout, 0, 0, false, nil, nil, binary, args...)
 }
 
 // RunDirectWithInput executes an allowlisted binary passing stdin safely without shell/cmdline secret leakage (CWE-214).
 func RunDirectWithInput(ctx context.Context, timeout time.Duration, stdin []byte, binary string, args ...string) (string, error) {
-	return runCommand(ctx, timeout, nil, nil, stdin, binary, args...)
+	return runCommand(ctx, timeout, 0, 0, false, nil, stdin, binary, args...)
 }
 
 // RunWithEnv executes an allowlisted binary with clean defaults plus sanitized caller env vars.
 func RunWithEnv(ctx context.Context, timeout time.Duration, extraEnv []string, binary string, args ...string) (string, error) {
-	return runCommand(ctx, timeout, nil, extraEnv, nil, binary, args...)
+	return runCommand(ctx, timeout, 0, 0, false, extraEnv, nil, binary, args...)
 }
 
 // RunAsUser executes an allowlisted binary dropped to a non-root UID/GID (>= 2000, or vmail 5000).
@@ -101,8 +100,7 @@ func RunAsUser(ctx context.Context, timeout time.Duration, uid, gid uint32, extr
 	if uid < 2000 || gid < 2000 {
 		return "", fmt.Errorf("security violation: non-root execution requires UID/GID >= 2000 (got %d:%d)", uid, gid)
 	}
-	cred := &syscall.Credential{Uid: uid, Gid: gid}
-	return runCommand(ctx, timeout, cred, extraEnv, nil, binary, args...)
+	return runCommand(ctx, timeout, uid, gid, true, extraEnv, nil, binary, args...)
 }
 
 func sanitizeExtraEnv(extraEnv []string) ([]string, error) {
@@ -126,7 +124,7 @@ func sanitizeExtraEnv(extraEnv []string) ([]string, error) {
 	return merged, nil
 }
 
-func runCommand(ctx context.Context, timeout time.Duration, cred *syscall.Credential, extraEnv []string, stdin []byte, binary string, args ...string) (string, error) {
+func runCommand(ctx context.Context, timeout time.Duration, uid, gid uint32, dropPrivs bool, extraEnv []string, stdin []byte, binary string, args ...string) (string, error) {
 	canonicalBin, ok := allowedBinaries[binary]
 	if !ok {
 		return "", fmt.Errorf("security violation: binary %q is not in allowlist", binary)
@@ -153,8 +151,10 @@ func runCommand(ctx context.Context, timeout time.Duration, cred *syscall.Creden
 	if len(stdin) > 0 {
 		cmd.Stdin = bytes.NewReader(stdin)
 	}
-	if cred != nil {
-		cmd.SysProcAttr = &syscall.SysProcAttr{Credential: cred}
+	if dropPrivs {
+		if cErr := applyProcessCredential(cmd, uid, gid); cErr != nil {
+			return "", cErr
+		}
 	}
 
 	var stdout, stderr bytes.Buffer

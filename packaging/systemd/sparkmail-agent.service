@@ -12,6 +12,13 @@ RestartSec=3s
 NoNewPrivileges=false
 PrivateTmp=true
 ProtectHome=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+SystemCallArchitectures=native
 
 [Install]
 WantedBy=multi-user.target

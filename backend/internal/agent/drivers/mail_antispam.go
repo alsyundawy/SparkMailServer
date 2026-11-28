@@ -59,7 +59,7 @@ func SyncCatchallAlias(ctx context.Context, paths MailMapPaths, domainName, targ
 			return err
 		}
 		var kept []string
-		for _, raw := range strings.Split(existing, "\n") {
+		for raw := range strings.SplitSeq(existing, "\n") {
 			trimmed := strings.TrimSpace(raw)
 			if trimmed == "" {
 				continue

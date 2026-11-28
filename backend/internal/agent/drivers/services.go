@@ -89,7 +89,7 @@ func QuerySystemdUnitStatus(ctx context.Context, unit string) (*agentv1.ServiceU
 	if err != nil {
 		return status, nil
 	}
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		kv := strings.SplitN(strings.TrimSpace(line), "=", 2)
 		if len(kv) != 2 {
 			continue
@@ -147,7 +147,7 @@ func ManageServiceUnit(ctx context.Context, profile config.DistroProfile, logica
 		if lErr != nil {
 			return nil, fmt.Errorf("journalctl read failed for %s: %w", unit, lErr)
 		}
-		for _, l := range strings.Split(strings.TrimSpace(out), "\n") {
+		for l := range strings.SplitSeq(strings.TrimSpace(out), "\n") {
 			if strings.TrimSpace(l) != "" {
 				resp.LogLines = append(resp.LogLines, l)
 			}

@@ -222,7 +222,7 @@ func ensureDomainRegisteredInDomainsFile(domainsFile, domainName string) error {
 		}
 		var kept []string
 		found := false
-		for _, raw := range strings.Split(existing, "\n") {
+		for raw := range strings.SplitSeq(existing, "\n") {
 			trimmed := strings.TrimSpace(raw)
 			if trimmed == "" {
 				continue
@@ -258,7 +258,7 @@ func reconcilePasswdFileLines(existing, email, passwordHash string, maildir stri
 	}
 	entry := fmt.Sprintf("%s:%s:%d:%d::%s::%s", email, formattedHash, VmailUID, VmailGID, maildir, extraFields)
 
-	for _, raw := range strings.Split(existing, "\n") {
+	for raw := range strings.SplitSeq(existing, "\n") {
 		trimmed := strings.TrimSpace(raw)
 		if trimmed == "" {
 			continue
@@ -282,7 +282,7 @@ func reconcileVirtualMailboxMapLines(existing, email, domainName, localPart stri
 	maildirRel := fmt.Sprintf("%s/%s/", domainName, localPart)
 	entry := fmt.Sprintf("%s\t%s", email, maildirRel)
 
-	for _, raw := range strings.Split(existing, "\n") {
+	for raw := range strings.SplitSeq(existing, "\n") {
 		trimmed := strings.TrimSpace(raw)
 		if trimmed == "" {
 			continue
@@ -398,7 +398,7 @@ func SyncMailAliasWithPaths(ctx context.Context, paths MailMapPaths, domainName,
 		var newLines []string
 		found := false
 		includeEntry := active && destinations != ""
-		for _, raw := range strings.Split(existing, "\n") {
+		for raw := range strings.SplitSeq(existing, "\n") {
 			trimmed := strings.TrimSpace(raw)
 			if trimmed == "" {
 				continue
@@ -523,7 +523,7 @@ func removeDirWithin(baseDir, targetName string) {
 }
 
 func extractDKIMRecord(output string) string {
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if strings.Contains(trimmed, dkimRecordPrefix) {
 			return strings.Trim(trimmed, `";`)

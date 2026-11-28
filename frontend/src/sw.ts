@@ -43,7 +43,8 @@ sw.addEventListener("fetch", (event) => {
 });
 
 sw.addEventListener("message", (event) => {
-  if (event.data?.type === "CLEAR_CACHE") {
+  const payload = event.data as { type?: unknown } | null;
+  if (payload?.type === "CLEAR_CACHE") {
     event.waitUntil(
       caches
         .keys()
