@@ -211,4 +211,49 @@ func TestFullHTTPAPIRBACEndpointsAuditAndWSOrigin(t *testing.T) {
 	if rec := admReq(http.MethodGet, "/api/v1/overview"); rec.Code != http.StatusOK {
 		t.Fatalf("expected admin plane to allow /api/v1/overview, got %d", rec.Code)
 	}
+
+	// 6. Local-part single-match login + default folder seeding + org/domain IDs + Policyd/Amavis endpoints
+	lpLoginRec := httptest.NewRecorder()
+	handler.ServeHTTP(lpLoginRec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewBufferString(`{"email":"super","password":"AdminSecret#2026"}`)))
+	if lpLoginRec.Code != http.StatusOK {
+		t.Fatalf("expected unambiguous local-part login to succeed, got %d: %s", lpLoginRec.Code, lpLoginRec.Body.String())
+	}
+	var lpResp struct {
+		User struct {
+			OrgID    string `json:"org_id"`
+			DomainID string `json:"domain_id"`
+			Email    string `json:"email"`
+		} `json:"user"`
+	}
+	_ = json.Unmarshal(lpLoginRec.Body.Bytes(), &lpResp)
+	if lpResp.User.OrgID != orgA.ID || lpResp.User.DomainID != domA.ID || lpResp.User.Email != gEmail {
+		t.Fatalf("expected populated org_id/domain_id/email in login response, got: %+v", lpResp.User)
+	}
+	foldersRec := webReq(http.MethodGet, "/api/v1/mail/folders")
+	if foldersRec.Code != http.StatusOK || !strings.Contains(foldersRec.Body.String(), `"INBOX"`) || !strings.Contains(foldersRec.Body.String(), `"Sent"`) {
+		t.Fatalf("expected seeded INBOX/Sent folders on login, got %d: %s", foldersRec.Code, foldersRec.Body.String())
+	}
+
+	if rec := admReq(http.MethodGet, "/api/v1/admin/gateway/policyd"); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"defer_threshold"`) {
+		t.Fatalf("expected policyd GET settings 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	simReq := httptest.NewRequest(http.MethodPost, "/api/v1/admin/gateway/policyd/simulate", bytes.NewBufferString(`{"client_address":"192.0.2.50","sender":"sender@example.org","recipient":"`+gEmail+`"}`))
+	simReq.Header.Set("Authorization", "Bearer "+loginPayload.Token)
+	simReq.Header.Set("Content-Type", "application/json")
+	simRec := httptest.NewRecorder()
+	srv.AdminHandler().ServeHTTP(simRec, simReq)
+	if simRec.Code != http.StatusOK || !strings.Contains(simRec.Body.String(), `"verdict"`) {
+		t.Fatalf("expected policyd simulate 200, got %d: %s", simRec.Code, simRec.Body.String())
+	}
+	if rec := admReq(http.MethodGet, "/api/v1/admin/gateway/amavis"); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"spam_tag2_level"`) {
+		t.Fatalf("expected amavis GET policy 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	amaPut := httptest.NewRequest(http.MethodPut, "/api/v1/admin/gateway/amavis", bytes.NewBufferString(`{"enabled":true,"spam_tag_level":2.0,"spam_tag2_level":5.5,"spam_kill_level":8.0,"virus_quarantine_enabled":true,"banned_files_quarantine":true,"av_scan_enabled":true,"dkim_verify":true,"max_levels":14,"max_files":1500,"inet_socket_ports":"10024,10027","reinject_port":10028}`))
+	amaPut.Header.Set("Authorization", "Bearer "+loginPayload.Token)
+	amaPut.Header.Set("Content-Type", "application/json")
+	amaPutRec := httptest.NewRecorder()
+	srv.AdminHandler().ServeHTTP(amaPutRec, amaPut)
+	if amaPutRec.Code != http.StatusOK {
+		t.Fatalf("expected amavis PUT 200, got %d: %s", amaPutRec.Code, amaPutRec.Body.String())
+	}
 }

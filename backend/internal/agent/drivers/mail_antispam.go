@@ -81,8 +81,9 @@ func SyncCatchallAlias(ctx context.Context, paths MailMapPaths, domainName, targ
 			return err
 		}
 		if !paths.SkipExternalReload {
-			if _, err := os.Stat(postmapBinPath); err == nil {
-				_, _ = execsafe.RunDirect(ctx, 10*time.Second, postmapBinPath, paths.PostfixVirtualFile)
+			postmap := activePostmapBin()
+			if _, err := os.Stat(postmap); err == nil {
+				_, _ = execsafe.RunDirect(ctx, 10*time.Second, postmap, paths.PostfixVirtualFile)
 			}
 		}
 		return nil
@@ -258,7 +259,7 @@ func ManageRspamdList(ctx context.Context, listType string, entries []string) er
 		return err
 	}
 	if _, err := os.Stat("/usr/bin/systemctl"); err == nil {
-		_, _ = execsafe.RunDirect(ctx, 10*time.Second, "/usr/bin/systemctl", actionReload, "rspamd")
+		_ = reloadPreferredServiceUnit(ctx, "sparkmail-antispam", "rspamd")
 	}
 	return nil
 }
@@ -299,13 +300,14 @@ func releaseQuarantineItem(ctx context.Context, qid, emlPath, metaPath string) (
 }
 
 func trainQuarantineBayes(ctx context.Context, action, emlPath string) *agentv1.ManageRspamdQuarantineResponse {
-	if _, err := os.Stat("/usr/bin/rspamc"); err == nil {
+	rspamc := firstAllowedBinary("/opt/sparkmail/rspamd/bin/rspamc", "/usr/bin/rspamc")
+	if _, err := os.Stat(rspamc); err == nil {
 		args := []string{"-h", "127.0.0.1:11334"}
 		if pass := resolveRspamdPassword(); pass != "" {
 			args = append(args, "-P", pass)
 		}
 		args = append(args, action, emlPath)
-		_, _ = execsafe.RunDirect(ctx, 10*time.Second, "/usr/bin/rspamc", args...)
+		_, _ = execsafe.RunDirect(ctx, 10*time.Second, rspamc, args...)
 	}
 	return &agentv1.ManageRspamdQuarantineResponse{Success: true, Message: "bayes trained"}
 }

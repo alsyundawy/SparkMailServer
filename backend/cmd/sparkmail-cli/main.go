@@ -21,6 +21,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/drivers"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/auth"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/config"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
@@ -73,6 +74,10 @@ func runBootstrapAdminCLI(ctx context.Context, repo *core.Repo, args []string, s
 	if err != nil {
 		return err
 	}
+	_ = repo.EnsureDefaultMailboxes(ctx, accID)
+	if os.Geteuid() == 0 {
+		_, _ = syncRepoMapsToHost(ctx, repo, drivers.DefaultMailMapPaths())
+	}
 	_, _ = repo.AppendAuditLog(ctx, core.AuditEventInput{
 		ActorID: accID, ActorEmail: email, Action: "cli.bootstrap_admin",
 		ResourceType: "account", ResourceID: accID, IPAddress: "127.0.0.1",
@@ -89,9 +94,83 @@ func runBootstrapAdminCLI(ctx context.Context, repo *core.Repo, args []string, s
 	return json.NewEncoder(stdout).Encode(payload)
 }
 
+func syncRepoMapsToHost(ctx context.Context, repo *core.Repo, paths drivers.MailMapPaths) (map[string]any, error) {
+	domains, err := repo.ListDomains(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	domCount := 0
+	for _, dom := range domains {
+		res, pErr := drivers.ProvisionMailDomain(ctx, paths, dom.DomainName, dom.DKIMSelector, dom.MTASTSMode)
+		if pErr != nil {
+			return nil, fmt.Errorf("sync domain %s: %w", dom.DomainName, pErr)
+		}
+		if res != nil && res.DKIMRSADNS != "" && dom.DKIMRSAPublic == "" {
+			_, _ = repo.Store.Exec(ctx,
+				`UPDATE domains SET dkim_rsa_public = ?, dkim_ed25519_public = ? WHERE id = ?`,
+				res.DKIMRSADNS, res.DKIMEd25519DNS, dom.ID,
+			)
+		}
+		domCount++
+	}
+
+	rows, err := repo.Store.Query(ctx,
+		`SELECT a.id, d.domain_name, a.local_part, a.password_hash, COALESCE(c.quota_mb, 10240), a.quota_override_mb, a.status
+		 FROM accounts a
+		 JOIN domains d ON d.id = a.domain_id
+		 LEFT JOIN classes_of_service c ON c.id = a.cos_id
+		 WHERE a.deleted_at IS NULL`,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	type syncRow struct {
+		accID, dom, lp, hash, status string
+		cosQuota, overrideQuota      int64
+	}
+	var items []syncRow
+	for rows.Next() {
+		var r syncRow
+		if sErr := rows.Scan(&r.accID, &r.dom, &r.lp, &r.hash, &r.cosQuota, &r.overrideQuota, &r.status); sErr != nil {
+			return nil, sErr
+		}
+		items = append(items, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	// Close rows before writing back to SQLite in single-connection pool setups.
+	_ = rows.Close()
+
+	accCount := 0
+	for _, r := range items {
+		_ = repo.EnsureDefaultMailboxes(ctx, r.accID)
+		q := r.overrideQuota
+		if q <= 0 {
+			q = r.cosQuota
+		}
+		if q <= 0 {
+			q = 10240
+		}
+		if sErr := drivers.SyncMailboxWithPaths(ctx, paths, drivers.MailboxSyncConfig{
+			DomainName:   r.dom,
+			LocalPart:    r.lp,
+			PasswordHash: r.hash,
+			QuotaMB:      uint64(q), // #nosec G115 -- clamped positive quota above
+			Active:       r.status == "active",
+		}); sErr != nil {
+			return nil, fmt.Errorf("sync mailbox %s@%s: %w", r.lp, r.dom, sErr)
+		}
+		accCount++
+	}
+	return map[string]any{"domains_synced": domCount, "mailboxes_synced": accCount}, nil
+}
+
 func runProvCLI(ctx context.Context, repo *core.Repo, args []string, stdout io.Writer) error {
 	if len(args) < 1 {
-		return fmt.Errorf("usage: prov <bootstrap-admin|domain>")
+		return fmt.Errorf("usage: prov <bootstrap-admin|domain|sync-mail-maps>")
 	}
 	switch args[0] {
 	case "bootstrap-admin":
@@ -105,6 +184,12 @@ func runProvCLI(ctx context.Context, repo *core.Repo, args []string, stdout io.W
 			return err
 		}
 		return json.NewEncoder(stdout).Encode(dom)
+	case "sync-mail-maps":
+		res, err := syncRepoMapsToHost(ctx, repo, drivers.DefaultMailMapPaths())
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(stdout).Encode(res)
 	default:
 		return fmt.Errorf("unknown prov subcommand %q", args[0])
 	}
@@ -116,6 +201,8 @@ var zimbraStyleServices = []string{
 	"sparkmail-store",
 	"sparkmail-antispam",
 	"sparkmail-antivirus",
+	"sparkmail-amavis",
+	"sparkmail-policyd",
 	"sparkmail-cache",
 	"sparkmail-proxy",
 	"sparkmail-agent",

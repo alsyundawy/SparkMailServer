@@ -64,12 +64,17 @@ build-eas: ## Compile optional isolated Exchange ActiveSync bridge (sparkmail-ea
 	cd $(GO_DIR) && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=$(GOAMD64) \
 		go build -trimpath -ldflags="$(LDFLAGS)" -o ../$(BIN_DIR)/sparkmail-eas-bridge ./cmd/sparkmail-eas-bridge
 
+build-policyd: ## Compile unified SparkMail Policyd engine (policyd-weight+cbpolicyd+postgrey+Greyfix+mtpolicyd)
+	@mkdir -p $(BIN_DIR)
+	cd $(GO_DIR) && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=$(GOAMD64) \
+		go build -trimpath -ldflags="$(LDFLAGS)" -o ../$(BIN_DIR)/sparkmail-policyd ./cmd/sparkmail-policyd
+
 build-frontend: ## Build React 19 + TypeScript + Tailwind v4 SPA bundle
 	cd $(FE_DIR) && npm run typecheck && npm run build
 	@mkdir -p dist/web
 	@rm -rf dist/web/* && cp -r $(FE_DIR)/dist/* dist/web/
 
-build-all: proto build-agent build-web build-cli build-worker build-eas build-frontend ## Build all binaries and frontend assets
+build-all: proto build-agent build-web build-cli build-worker build-eas build-policyd build-frontend ## Build all binaries and frontend assets
 
 check-i18n: ## Verify 100% key parity across en.json and id.json
 	python3 scripts/check_i18n_parity.py

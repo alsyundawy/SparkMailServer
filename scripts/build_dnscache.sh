@@ -13,6 +13,7 @@ if [[ -f ${VERSIONS_LOCK} ]]; then
 fi
 
 PREFIX="${PREFIX:-/opt/sparkmail/unbound}"
+COMMON_PREFIX="${COMMON_PREFIX:-/opt/sparkmail/common}"
 BUILD_DIR="${BUILD_DIR:-/var/sparkmail/tmp/build-unbound-${UNBOUND_VERSION}}"
 TARBALL="unbound-${UNBOUND_VERSION}.tar.gz"
 DOWNLOAD_URL="https://nlnetlabs.nl/downloads/unbound/${TARBALL}"
@@ -68,15 +69,26 @@ fi
 tar -xzf "${BUILD_DIR}/${TARBALL}" -C "${BUILD_DIR}"
 cd "${BUILD_DIR}/unbound-${UNBOUND_VERSION}"
 
-./configure \
+ssl_prefix="/usr"
+expat_prefix="/usr"
+extra_ldflags=""
+if [[ -f "${COMMON_PREFIX}/include/openssl/ssl.h" ]]; then
+  ssl_prefix="${COMMON_PREFIX}"
+  extra_ldflags="-L${COMMON_PREFIX}/lib -Wl,-rpath,${COMMON_PREFIX}/lib"
+fi
+if [[ -f "${COMMON_PREFIX}/include/expat.h" ]]; then
+  expat_prefix="${COMMON_PREFIX}"
+fi
+
+LDFLAGS="${extra_ldflags}" ./configure \
   --prefix="${PREFIX}" \
   --with-conf-file=/etc/sparkmail/unbound/unbound.conf \
   --with-run-dir=/run/sparkmail-dnscache \
   --with-pidfile=/run/sparkmail-dnscache/unbound.pid \
   --with-rootkey-file=/var/lib/unbound/root.key \
   --with-username=unbound \
-  --with-libexpat=/usr \
-  --with-ssl=/usr \
+  --with-libexpat="${expat_prefix}" \
+  --with-ssl="${ssl_prefix}" \
   --enable-pie \
   --enable-relro-now \
   --enable-tfo-client \

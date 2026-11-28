@@ -29,10 +29,11 @@ service SystemAgentService {
   rpc ManageAutoresponder(ManageAutoresponderRequest) returns (OperationResponse);
   rpc CompileAndInstallSieve(CompileAndInstallSieveRequest) returns (OperationResponse);
 
-  // Rspamd, Quarantine, Attachment Policy & Queue Management
+  // Rspamd, Quarantine, Attachment Policy, Amavis & Queue Management
   rpc GetRspamdStats(GetRspamdStatsRequest) returns (GetRspamdStatsResponse);
   rpc ManageRspamdList(ManageRspamdListRequest) returns (OperationResponse);
   rpc ManageRspamdQuarantine(ManageRspamdQuarantineRequest) returns (ManageRspamdQuarantineResponse);
+  rpc SyncAmavisConfig(SyncAmavisConfigRequest) returns (OperationResponse);
   rpc ManagePostfixQueue(ManagePostfixQueueRequest) returns (ManagePostfixQueueResponse);
   rpc CheckRBLStatus(CheckRBLStatusRequest) returns (CheckRBLStatusResponse);
 
@@ -564,6 +565,25 @@ message GetSecurityPostureFactsResponse {
   bool tmp_staging_isolated = 14;
   bool selinux_or_apparmor_enforcing = 15;
   repeated string warnings = 16;
+  string nginx_version = 17;
+  string clamav_version = 18;
+  string openssl_version = 19;
+  string amavis_version = 20;
+  bool policyd_active = 21;
+  bool amavis_active = 22;
+}
+
+message SyncAmavisConfigRequest {
+  string hostname = 1;
+  string domain_name = 2;
+  bool enabled = 3;
+  double spam_tag_level = 4;
+  double spam_tag2_level = 5;
+  double spam_kill_level = 6;
+  bool av_scan_enabled = 7;
+  bool dkim_verify = 8;
+  int32 max_levels = 9;
+  int32 max_files = 10;
 }
 
 message OpenTerminalRequest {

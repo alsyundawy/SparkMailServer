@@ -9,11 +9,19 @@ rm -rf "${PKG_STAGE}"
 mkdir -p "${OUT_DIR}" "${PKG_STAGE}/DEBIAN" "${PKG_STAGE}/usr/local/bin" "${PKG_STAGE}/usr/share/sparkmail/frontend" "${PKG_STAGE}/etc/systemd/system"
 
 cp "${ROOT_DIR}/packaging/deb/control" "${PKG_STAGE}/DEBIAN/control"
-for bin in sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas-bridge sparkmail-cli; do
-  (cd "${ROOT_DIR}/backend" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o "${PKG_STAGE}/usr/local/bin/${bin}" "./cmd/${bin}")
+for bin in sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas-bridge sparkmail-policyd sparkmail-cli; do
+  if [[ -d "${ROOT_DIR}/backend" ]]; then
+    (cd "${ROOT_DIR}/backend" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o "${PKG_STAGE}/usr/local/bin/${bin}" "./cmd/${bin}")
+  elif [[ -x "${ROOT_DIR}/dist/bin/${bin}" ]]; then
+    install -m 0755 "${ROOT_DIR}/dist/bin/${bin}" "${PKG_STAGE}/usr/local/bin/${bin}"
+  fi
 done
 install -m 0755 "${ROOT_DIR}/scripts/sparkmail-ctl" "${PKG_STAGE}/usr/local/bin/sparkmail-ctl"
-cp -r "${ROOT_DIR}/frontend/dist" "${PKG_STAGE}/usr/share/sparkmail/frontend/dist"
+if [[ -d "${ROOT_DIR}/frontend/dist" ]]; then
+  cp -r "${ROOT_DIR}/frontend/dist" "${PKG_STAGE}/usr/share/sparkmail/frontend/dist"
+elif [[ -d "${ROOT_DIR}/dist/web" ]]; then
+  cp -r "${ROOT_DIR}/dist/web" "${PKG_STAGE}/usr/share/sparkmail/frontend/dist"
+fi
 cp "${ROOT_DIR}"/packaging/systemd/*.service "${PKG_STAGE}/etc/systemd/system/"
 
 if command -v dpkg-deb >/dev/null 2>&1; then

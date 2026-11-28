@@ -9,6 +9,8 @@ readonly SPARKMAIL_UNITS=(
   sparkmail-store
   sparkmail-antispam
   sparkmail-antivirus
+  sparkmail-amavis
+  sparkmail-policyd
   sparkmail-agent
   sparkmail-web
   sparkmail-worker
@@ -26,6 +28,8 @@ Services:
   sparkmail-store      (Dovecot IMAP/POP3/LMTP/ManageSieve)
   sparkmail-antispam   (Rspamd DKIM/ARC/Milter engine)
   sparkmail-antivirus  (ClamAV scanner)
+  sparkmail-amavis     (Amavisd-New 2.15 content filter)
+  sparkmail-policyd    (Unified policyd-weight + cbpolicyd + postgrey + Greyfix + mtpolicyd)
   sparkmail-cache      (Redis/Valkey cache)
   sparkmail-proxy      (Nginx + Coraza WAF HTTP/HTTPS 80/443 & Admin 19443)
   sparkmail-agent      (Privileged UNIX SO_PEERCRED system agent)

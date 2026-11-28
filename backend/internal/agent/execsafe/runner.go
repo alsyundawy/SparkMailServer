@@ -21,6 +21,9 @@ import (
 var allowedBinaries = map[string]string{
 	"/usr/sbin/nginx":                               "/usr/sbin/nginx",
 	"/usr/local/bin/nginx":                          "/usr/local/bin/nginx",
+	"/opt/sparkmail/nginx/sbin/nginx":               "/opt/sparkmail/nginx/sbin/nginx",
+	"/opt/sparkmail/common/bin/openssl":             "/opt/sparkmail/common/bin/openssl",
+	"/usr/bin/openssl":                              "/usr/bin/openssl",
 	"/usr/bin/systemctl":                            "/usr/bin/systemctl",
 	"/bin/systemctl":                                "/bin/systemctl",
 	"/usr/bin/systemd-run":                          "/usr/bin/systemd-run",
@@ -30,12 +33,26 @@ var allowedBinaries = map[string]string{
 	"/usr/bin/chmod":                                "/usr/bin/chmod",
 	"/usr/bin/rspamadm":                             "/usr/bin/rspamadm",
 	"/usr/bin/rspamc":                               "/usr/bin/rspamc",
+	"/opt/sparkmail/rspamd/bin/rspamadm":            "/opt/sparkmail/rspamd/bin/rspamadm",
+	"/opt/sparkmail/rspamd/bin/rspamc":              "/opt/sparkmail/rspamd/bin/rspamc",
+	"/opt/sparkmail/rspamd/bin/rspamd":              "/opt/sparkmail/rspamd/bin/rspamd",
 	"/usr/bin/doveadm":                              "/usr/bin/doveadm",
 	"/usr/bin/doveconf":                             "/usr/bin/doveconf",
 	"/usr/bin/sievec":                               "/usr/bin/sievec",
 	"/usr/sbin/dovecot":                             "/usr/sbin/dovecot",
 	"/opt/sparkmail/dovecot/sbin/dovecot":           "/opt/sparkmail/dovecot/sbin/dovecot",
+	"/opt/sparkmail/dovecot/bin/sievec":             "/opt/sparkmail/dovecot/bin/sievec",
 	"/usr/bin/clamdscan":                            "/usr/bin/clamdscan",
+	"/usr/sbin/clamd":                               "/usr/sbin/clamd",
+	"/opt/sparkmail/clamav/bin/clamdscan":           "/opt/sparkmail/clamav/bin/clamdscan",
+	"/opt/sparkmail/clamav/bin/clamscan":            "/opt/sparkmail/clamav/bin/clamscan",
+	"/opt/sparkmail/clamav/sbin/clamd":              "/opt/sparkmail/clamav/sbin/clamd",
+	"/opt/sparkmail/amavis/sbin/amavisd":            "/opt/sparkmail/amavis/sbin/amavisd",
+	"/usr/sbin/amavisd-new":                         "/usr/sbin/amavisd-new",
+	"/opt/sparkmail/policyd/sbin/sparkmail-policyd": "/opt/sparkmail/policyd/sbin/sparkmail-policyd",
+	"/usr/local/bin/sparkmail-policyd":              "/usr/local/bin/sparkmail-policyd",
+	"/opt/sparkmail/bin/sparkmail-ctl":              "/opt/sparkmail/bin/sparkmail-ctl",
+	"/usr/local/bin/sparkmail-ctl":                  "/usr/local/bin/sparkmail-ctl",
 	"/usr/sbin/postfix":                             "/usr/sbin/postfix",
 	"/usr/sbin/postconf":                            "/usr/sbin/postconf",
 	"/usr/sbin/postmap":                             "/usr/sbin/postmap",
@@ -47,6 +64,7 @@ var allowedBinaries = map[string]string{
 	"/opt/sparkmail/postfix/sbin/postmap":           "/opt/sparkmail/postfix/sbin/postmap",
 	"/opt/sparkmail/postfix/sbin/postqueue":         "/opt/sparkmail/postfix/sbin/postqueue",
 	"/opt/sparkmail/postfix/sbin/postsuper":         "/opt/sparkmail/postfix/sbin/postsuper",
+	"/opt/sparkmail/postfix/sbin/sendmail":          "/opt/sparkmail/postfix/sbin/sendmail",
 	"/opt/sparkmail/dovecot/bin/doveconf":           "/opt/sparkmail/dovecot/bin/doveconf",
 	"/opt/sparkmail/dovecot/bin/doveadm":            "/opt/sparkmail/dovecot/bin/doveadm",
 	"/opt/sparkmail/unbound/sbin/unbound":           "/opt/sparkmail/unbound/sbin/unbound",
@@ -62,6 +80,7 @@ var allowedBinaries = map[string]string{
 	"/usr/bin/psql":                                 "/usr/bin/psql",
 	"/usr/bin/pg_dump":                              "/usr/bin/pg_dump",
 	"/usr/bin/certbot":                              "/usr/bin/certbot",
+	"/opt/sparkmail/restic/bin/restic":              "/opt/sparkmail/restic/bin/restic",
 	"/usr/bin/restic":                               "/usr/bin/restic",
 	"/usr/bin/rclone":                               "/usr/bin/rclone",
 	"/usr/sbin/nft":                                 "/usr/sbin/nft",
@@ -97,17 +116,22 @@ func IsBinaryAllowlisted(binary string) bool {
 
 // RunDirect executes an allowlisted binary with a deterministic clean environment.
 func RunDirect(ctx context.Context, timeout time.Duration, binary string, args ...string) (string, error) {
-	return runCommand(ctx, timeout, 0, 0, false, nil, nil, binary, args...)
+	return runCommand(ctx, timeout, 0, 0, false, false, nil, nil, binary, args...)
+}
+
+// RunDirectCombined executes an allowlisted binary and returns combined stdout+stderr output cleanly.
+func RunDirectCombined(ctx context.Context, timeout time.Duration, binary string, args ...string) (string, error) {
+	return runCommand(ctx, timeout, 0, 0, false, true, nil, nil, binary, args...)
 }
 
 // RunDirectWithInput executes an allowlisted binary passing stdin safely without shell/cmdline secret leakage (CWE-214).
 func RunDirectWithInput(ctx context.Context, timeout time.Duration, stdin []byte, binary string, args ...string) (string, error) {
-	return runCommand(ctx, timeout, 0, 0, false, nil, stdin, binary, args...)
+	return runCommand(ctx, timeout, 0, 0, false, false, nil, stdin, binary, args...)
 }
 
 // RunWithEnv executes an allowlisted binary with clean defaults plus sanitized caller env vars.
 func RunWithEnv(ctx context.Context, timeout time.Duration, extraEnv []string, binary string, args ...string) (string, error) {
-	return runCommand(ctx, timeout, 0, 0, false, extraEnv, nil, binary, args...)
+	return runCommand(ctx, timeout, 0, 0, false, false, extraEnv, nil, binary, args...)
 }
 
 // RunAsUser executes an allowlisted binary dropped to a non-root UID/GID (>= 2000, or vmail 5000).
@@ -115,7 +139,7 @@ func RunAsUser(ctx context.Context, timeout time.Duration, uid, gid uint32, extr
 	if uid < 2000 || gid < 2000 {
 		return "", fmt.Errorf("security violation: non-root execution requires UID/GID >= 2000 (got %d:%d)", uid, gid)
 	}
-	return runCommand(ctx, timeout, uid, gid, true, extraEnv, nil, binary, args...)
+	return runCommand(ctx, timeout, uid, gid, true, false, extraEnv, nil, binary, args...)
 }
 
 func sanitizeExtraEnv(extraEnv []string) ([]string, error) {
@@ -139,7 +163,7 @@ func sanitizeExtraEnv(extraEnv []string) ([]string, error) {
 	return merged, nil
 }
 
-func runCommand(ctx context.Context, timeout time.Duration, uid, gid uint32, dropPrivs bool, extraEnv []string, stdin []byte, binary string, args ...string) (string, error) {
+func runCommand(ctx context.Context, timeout time.Duration, uid, gid uint32, dropPrivs, combineStderr bool, extraEnv []string, stdin []byte, binary string, args ...string) (string, error) {
 	canonicalBin, ok := allowedBinaries[binary]
 	if !ok {
 		return "", fmt.Errorf("security violation: binary %q is not in allowlist", binary)
@@ -174,10 +198,18 @@ func runCommand(ctx context.Context, timeout time.Duration, uid, gid uint32, dro
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	if combineStderr {
+		cmd.Stderr = &stdout
+	} else {
+		cmd.Stderr = &stderr
+	}
 
 	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("execution %s failed (%w): %s", canonicalBin, err, strings.TrimSpace(stderr.String()))
+		errTxt := strings.TrimSpace(stderr.String())
+		if combineStderr && errTxt == "" {
+			errTxt = strings.TrimSpace(stdout.String())
+		}
+		return "", fmt.Errorf("execution %s failed (%w): %s", canonicalBin, err, errTxt)
 	}
 	return stdout.String(), nil
 }

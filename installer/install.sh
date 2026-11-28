@@ -36,10 +36,20 @@ provision_accounts_and_dirs() {
   if ! getent passwd sparkmail >/dev/null 2>&1; then
     useradd --system --gid sparkmail --home-dir /var/lib/sparkmail --shell /usr/sbin/nologin sparkmail
   fi
+  if ! getent group amavis >/dev/null 2>&1; then
+    groupadd --system amavis
+  fi
+  if ! getent passwd amavis >/dev/null 2>&1; then
+    useradd --system --gid amavis --home-dir /var/lib/amavis --shell /usr/sbin/nologin amavis
+  else
+    usermod -d /var/lib/amavis amavis >/dev/null 2>&1 || true
+  fi
 
   install -d -m 0750 -o vmail -g vmail /var/vmail /var/vmail/quarantine
+  install -d -m 0750 -o amavis -g amavis /var/lib/amavis /var/lib/amavis/var /var/lib/amavis/tmp /var/lib/amavis/quarantine /run/amavis
   install -d -m 0750 -o sparkmail -g sparkmail /var/lib/sparkmail /var/sparkmail/tmp /var/sparkmail/blobs /var/sparkmail/backups /var/sparkmail/config-backups
   install -d -m 0750 -o root -g sparkmail /run/sparkmail /etc/sparkmail
+  install -d -m 0750 -o root -g amavis /etc/amavis
 }
 
 install_distro_packages() {
@@ -108,7 +118,7 @@ deploy_configs_and_services() {
   fi
 
   if [[ -d ${src_dir}/dist/bin ]]; then
-    for bin_name in sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas-bridge sparkmail-cli; do
+    for bin_name in sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas-bridge sparkmail-policyd sparkmail-cli; do
       if [[ -f "${src_dir}/dist/bin/${bin_name}" ]]; then
         install -m 0755 "${src_dir}/dist/bin/${bin_name}" "/usr/local/bin/${bin_name}"
       fi
@@ -130,17 +140,59 @@ deploy_configs_and_services() {
 
   if [[ -f ${src_dir}/installer/postfix/master.cf && -d /etc/postfix ]]; then
     install -d -m 0755 /etc/postfix/master.cf.d
+    install -d -m 0750 -o postfix -g root /var/spool/postfix/private 2>/dev/null || true
     install -m 0644 "${src_dir}/installer/postfix/master.cf" /etc/postfix/master.cf.d/sparkmail-release.cf
     if [[ -f /etc/postfix/master.cf ]] && ! grep -q "127.0.0.1:10025" /etc/postfix/master.cf; then
       printf '\n' >>/etc/postfix/master.cf
       cat "${src_dir}/installer/postfix/master.cf" >>/etc/postfix/master.cf
+    elif [[ -f /etc/postfix/master.cf ]] && ! grep -q "127.0.0.1:10028" /etc/postfix/master.cf; then
+      printf '\n' >>/etc/postfix/master.cf
+      sed -n '/^smtp-amavis/,/^$/p; /^127\.0\.0\.1:10028/,$p' "${src_dir}/installer/postfix/master.cf" >>/etc/postfix/master.cf
     fi
+    if [[ -f /etc/postfix/master.cf ]] && ! grep -qE '^submission[[:space:]]+inet' /etc/postfix/master.cf; then
+      cat >>/etc/postfix/master.cf <<'EOF'
+
+submission inet n       -       n       -       -       smtpd
+  -o syslog_name=postfix/submission
+  -o smtpd_tls_security_level=encrypt
+  -o smtpd_sasl_auth_enable=yes
+  -o smtpd_client_restrictions=permit_sasl_authenticated,reject
+  -o content_filter=smtp-amavis:[127.0.0.1]:10027
+
+submissions inet n      -       n       -       -       smtpd
+  -o syslog_name=postfix/submissions
+  -o smtpd_tls_wrappermode=yes
+  -o smtpd_sasl_auth_enable=yes
+  -o smtpd_client_restrictions=permit_sasl_authenticated,reject
+  -o content_filter=smtp-amavis:[127.0.0.1]:10027
+EOF
+    fi
+    local pm_bin="/opt/sparkmail/postfix/sbin/postmap"
+    [[ -x ${pm_bin} ]] || pm_bin="/usr/sbin/postmap"
+    for mapf in virtual virtual_mailbox_domains virtual_mailbox_maps transport tls_policy sender_bcc recipient_bcc; do
+      touch "/etc/postfix/${mapf}"
+      "${pm_bin}" "/etc/postfix/${mapf}" 2>/dev/null || true
+    done
   fi
 
   if [[ -d /etc/dovecot ]]; then
     touch /etc/dovecot/users
-    chown vmail:vmail /etc/dovecot/users
+    if getent group dovecot >/dev/null 2>&1; then
+      chown root:dovecot /etc/dovecot/users
+    else
+      chown vmail:vmail /etc/dovecot/users
+    fi
     chmod 0640 /etc/dovecot/users
+    if [[ -f /etc/dovecot/conf.d/10-auth.conf ]]; then
+      sed -i 's|^!include auth-system\.conf\.ext$|# disabled by sparkmail-store: !include auth-system.conf.ext|' /etc/dovecot/conf.d/10-auth.conf
+    fi
+  fi
+
+  if [[ -f ${src_dir}/installer/amavis/amavisd.conf ]]; then
+    install -d -m 0750 -o root -g amavis /etc/amavis
+    if [[ ! -f /etc/amavis/amavisd.conf ]]; then
+      install -m 0640 -o root -g amavis "${src_dir}/installer/amavis/amavisd.conf" /etc/amavis/amavisd.conf
+    fi
   fi
 
   if [[ ! -f /etc/sparkmail/sparkmail.yaml ]]; then
@@ -177,6 +229,43 @@ EOF
     fi
   fi
 
+  if [[ -d /etc/dovecot/conf.d ]]; then
+    cat >"/etc/dovecot/conf.d/99-sparkmail-tls.conf" <<EOF
+ssl_server_cert_file = ${ssl_cert}
+ssl_server_key_file = ${ssl_key}
+EOF
+  fi
+
+  local pc_bin="/opt/sparkmail/postfix/sbin/postconf"
+  [[ -x ${pc_bin} ]] || pc_bin="/usr/sbin/postconf"
+  if [[ -x ${pc_bin} && -f /etc/postfix/main.cf ]]; then
+    "${pc_bin}" -e \
+      "compatibility_level = 3.9" \
+      "myhostname = ${fqdn}" \
+      "smtpd_tls_cert_file = ${ssl_cert}" \
+      "smtpd_tls_key_file = ${ssl_key}" \
+      "smtpd_tls_security_level = may" \
+      "smtpd_tls_protocols = >=TLSv1.2" \
+      "smtp_tls_security_level = may" \
+      "smtpd_sasl_type = dovecot" \
+      "smtpd_sasl_path = private/auth" \
+      "smtpd_sasl_auth_enable = yes" \
+      "virtual_mailbox_domains = hash:/etc/postfix/virtual_mailbox_domains" \
+      "virtual_mailbox_maps = hash:/etc/postfix/virtual_mailbox_maps" \
+      "virtual_alias_maps = hash:/etc/postfix/virtual" \
+      "transport_maps = hash:/etc/postfix/transport" \
+      "smtp_tls_policy_maps = hash:/etc/postfix/tls_policy" \
+      "sender_bcc_maps = hash:/etc/postfix/sender_bcc" \
+      "recipient_bcc_maps = hash:/etc/postfix/recipient_bcc" \
+      "virtual_transport = lmtp:unix:private/dovecot-lmtp" \
+      "smtpd_recipient_restrictions = permit_sasl_authenticated, permit_mynetworks, reject_unauth_destination, check_policy_service inet:127.0.0.1:10031" \
+      "content_filter = smtp-amavis:[127.0.0.1]:10024" \
+      "smtpd_milters = inet:127.0.0.1:11332, inet:127.0.0.1:10026" \
+      "non_smtpd_milters = inet:127.0.0.1:11332" \
+      "milter_default_action = tempfail" \
+      "milter_protocol = 6" 2>/dev/null || true
+  fi
+
   install -d -m 0755 /var/www/sparkmail-acme
   if [[ -f ${src_dir}/installer/nginx/sparkmail.conf.template ]]; then
     if [[ ${DISTRO_ID} == "debian" || ${DISTRO_ID} == "ubuntu" ]]; then
@@ -206,14 +295,20 @@ EOF
     fi
   fi
 
-  systemctl disable --now postfix 'postfix@*' dovecot rspamd clamav-daemon clamd@scan redis-server redis valkey nginx pdns-server unbound 2>/dev/null || true
+  systemctl disable --now postfix 'postfix@*' dovecot rspamd clamav-daemon clamd@scan redis-server redis valkey nginx pdns-server unbound amavis amavisd-new 2>/dev/null || true
+  if [[ -x ${src_dir}/thirdparty/build_sources.sh ]]; then
+    "${src_dir}/thirdparty/build_sources.sh" systemd || true
+  fi
   systemctl daemon-reload
+  if [[ -x /usr/local/bin/sparkmail-cli && -f /var/lib/sparkmail/sparkmail.db ]]; then
+    /usr/local/bin/sparkmail-cli prov sync-mail-maps >/dev/null 2>&1 || true
+  fi
   systemctl enable --now sparkmail-dnscache sparkmail-cache sparkmail-mta sparkmail-store sparkmail-antispam sparkmail-proxy || true
   systemctl reload-or-restart sparkmail-dnscache sparkmail-proxy 2>/dev/null || true
-  systemctl enable --now sparkmail-antivirus 2>/dev/null || true
+  systemctl enable --now sparkmail-antivirus sparkmail-amavis sparkmail-policyd 2>/dev/null || true
   if [[ -x /usr/local/bin/sparkmail-agent && -x /usr/local/bin/sparkmail-web ]]; then
-    systemctl enable --now sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas || true
-    systemctl restart sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas || true
+    systemctl enable --now sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas sparkmail-policyd || true
+    systemctl restart sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas sparkmail-policyd || true
   fi
 }
 

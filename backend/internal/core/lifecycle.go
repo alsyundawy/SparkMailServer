@@ -72,6 +72,38 @@ func (r *Repo) CreateAccount(ctx context.Context, in AccountInput) (string, stri
 	return id, email, nil
 }
 
+// DefaultMailboxFolders defines the standard RFC/JMAP folders seeded for active accounts.
+var DefaultMailboxFolders = []struct {
+	Name string
+	Role string
+}{
+	{Name: "INBOX", Role: "inbox"},
+	{Name: "Sent", Role: "sent"},
+	{Name: "Drafts", Role: "drafts"},
+	{Name: "Trash", Role: "trash"},
+	{Name: "Archive", Role: "archive"},
+}
+
+// EnsureDefaultMailboxes idempotently creates INBOX and standard special-use folders for an account.
+func (r *Repo) EnsureDefaultMailboxes(ctx context.Context, accountID string) error {
+	if strings.TrimSpace(accountID) == "" {
+		return nil
+	}
+	var existing int
+	if err := r.Store.QueryRow(ctx, `SELECT COUNT(*) FROM mailboxes WHERE account_id = ?`, accountID).Scan(&existing); err == nil && existing >= len(DefaultMailboxFolders) {
+		return nil
+	}
+	for _, folder := range DefaultMailboxFolders {
+		if _, err := r.Store.Exec(ctx,
+			`INSERT INTO mailboxes (id, account_id, name, role) VALUES (?, ?, ?, ?) ON CONFLICT (account_id, name) DO NOTHING`,
+			uuid.NewString(), accountID, folder.Name, folder.Role,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // SoftDeleteAccount marks deleted_at + terminating status unless blocked/held.
 func (r *Repo) SoftDeleteAccount(ctx context.Context, accountID string, deletedAt time.Time) error {
 	_, err := r.Store.Exec(ctx,

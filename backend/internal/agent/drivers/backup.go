@@ -24,10 +24,13 @@ import (
 )
 
 const (
-	resticBin        = "/usr/bin/restic"
 	resticCacheSub   = "restic-cache"
 	restoreVerifySub = "restore-verify"
 )
+
+func activeResticBin() string {
+	return firstAllowedBinary("/opt/sparkmail/restic/bin/restic", "/usr/bin/restic")
+}
 
 var snapshotIDRegex = regexp.MustCompile(`^[a-fA-F0-9]{6,64}|latest$`)
 
@@ -50,7 +53,7 @@ func resticBaseEnv(repoURL, repoPassword string) ([]string, error) {
 
 // VerifyResticVersionFloor ensures Restic >= 0.20.0 (SMS-AUD-06 / SMS-1305).
 func VerifyResticVersionFloor(ctx context.Context) error {
-	out, err := execsafe.RunDirect(ctx, 5*time.Second, resticBin, "version")
+	out, err := execsafe.RunDirect(ctx, 5*time.Second, activeResticBin(), "version")
 	if err != nil {
 		return err
 	}
@@ -102,7 +105,7 @@ func CreateResticBackup(ctx context.Context, req *agentv1.CreateBackupRequest) e
 	}
 
 	args := append([]string{"backup", "--compression=max", "--tag", "sparkmail"}, paths...)
-	if _, err := execsafe.RunWithEnv(ctx, 10*time.Minute, env, resticBin, args...); err != nil {
+	if _, err := execsafe.RunWithEnv(ctx, 10*time.Minute, env, activeResticBin(), args...); err != nil {
 		return fmt.Errorf("restic backup failed: %w", err)
 	}
 	return nil
@@ -117,7 +120,7 @@ func RestoreResticBackup(ctx context.Context, req *agentv1.RestoreBackupRequest)
 	if err != nil {
 		return err
 	}
-	_, err = execsafe.RunWithEnv(ctx, 15*time.Minute, env, resticBin, "restore", req.GetSnapshotId(), "--target", "/")
+	_, err = execsafe.RunWithEnv(ctx, 15*time.Minute, env, activeResticBin(), "restore", req.GetSnapshotId(), "--target", "/")
 	return err
 }
 
@@ -130,13 +133,14 @@ func TestRestoreResticBackup(ctx context.Context, req *agentv1.TestRestoreBackup
 	if err != nil {
 		return err
 	}
-	if _, err := execsafe.RunWithEnv(ctx, 5*time.Minute, env, resticBin, "check", "--read-data-subset=5%"); err != nil {
+	restic := activeResticBin()
+	if _, err := execsafe.RunWithEnv(ctx, 5*time.Minute, env, restic, "check", "--read-data-subset=5%"); err != nil {
 		return fmt.Errorf("restic integrity verification failed: %w", err)
 	}
 	verifyTarget := filepath.Join(config.DefaultStagingDir, restoreVerifySub, req.GetSnapshotId())
 	_ = os.RemoveAll(verifyTarget)
 	defer func() { _ = os.RemoveAll(verifyTarget) }()
-	_, err = execsafe.RunWithEnv(ctx, 10*time.Minute, env, resticBin, "restore", req.GetSnapshotId(), "--target", verifyTarget)
+	_, err = execsafe.RunWithEnv(ctx, 10*time.Minute, env, restic, "restore", req.GetSnapshotId(), "--target", verifyTarget)
 	return err
 }
 
@@ -146,7 +150,7 @@ func ListResticSnapshots(ctx context.Context, repoURL, repoPassword string) ([]*
 	if err != nil {
 		return nil, err
 	}
-	out, err := execsafe.RunWithEnv(ctx, 30*time.Second, env, resticBin, "snapshots", "--json")
+	out, err := execsafe.RunWithEnv(ctx, 30*time.Second, env, activeResticBin(), "snapshots", "--json")
 	if err != nil {
 		return nil, err
 	}

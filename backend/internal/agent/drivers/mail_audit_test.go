@@ -187,6 +187,8 @@ func TestSMSAud06PostureFloorsAndHeaders(t *testing.T) {
 	goodResp := EvaluateSecurityPostureFacts(PostureObservedFacts{
 		CrowdSecActive:          true,
 		BouncerActive:           true,
+		PolicydActive:           true,
+		AmavisActive:            true,
 		CorazaInstalled:         true,
 		CorazaVersion:           "3.8.1",
 		UnboundVersion:          "1.26.2",
@@ -194,6 +196,10 @@ func TestSMSAud06PostureFloorsAndHeaders(t *testing.T) {
 		PostfixVersion:          "3.11.8",
 		RspamdVersion:           "4.3.1",
 		ResticVersion:           "0.20.0",
+		ClamavVersion:           "1.5.5",
+		NginxVersion:            "1.30.8",
+		OpensslVersion:          "3.5.9",
+		AmavisVersion:           "2.15.0",
 		DovecotMainConf:         "dovecot_config_version = 2.4.0\ndovecot_storage_version = 2.4.0\n",
 		PostfixMasterCF:         "127.0.0.1:10025 inet n - n - - smtpd\n  -o receive_override_options=no_milters,no_header_body_checks\n",
 		RspamdWorkerConf:        "bind_socket = \"127.0.0.1:11334\";",
@@ -202,6 +208,20 @@ func TestSMSAud06PostureFloorsAndHeaders(t *testing.T) {
 	})
 	if len(goodResp.GetWarnings()) != 0 {
 		t.Fatalf("expected zero warnings on hardened baseline, got %v", goodResp.GetWarnings())
+	}
+
+	amavisCfg := RenderAmavisConfig(&agentv1.SyncAmavisConfigRequest{
+		Hostname:      "mail.example.com",
+		DomainName:    "example.com",
+		Enabled:       true,
+		SpamTagLevel:  2.0,
+		SpamTag2Level: 6.2,
+		SpamKillLevel: 8.5,
+		AvScanEnabled: true,
+		DkimVerify:    true,
+	})
+	if !strings.Contains(amavisCfg, "$forward_method = 'smtp:[127.0.0.1]:10028';") || !strings.Contains(amavisCfg, "ClamAV-clamd") {
+		t.Fatalf("unexpected rendered amavisd.conf: %s", amavisCfg)
 	}
 }
 

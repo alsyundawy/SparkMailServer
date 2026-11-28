@@ -68,16 +68,19 @@ func SyncTransportMaps(ctx context.Context, entries []*agentv1.TransportMapEntry
 			return fmt.Errorf("invalid smarthost %q", defaultSmarthost)
 		}
 		if !skipExternalReload {
-			_, _ = execsafe.RunDirect(ctx, 10*time.Second, "/usr/sbin/postconf", "-e", "relayhost = "+sm)
+			postconf := firstAllowedBinary("/opt/sparkmail/postfix/sbin/postconf", "/usr/sbin/postconf")
+			_, _ = execsafe.RunDirect(ctx, 10*time.Second, postconf, "-e", "relayhost = "+sm)
 		}
 	}
 
 	if !skipExternalReload {
-		if _, err := os.Stat(postmapBinPath); err == nil {
-			_, _ = execsafe.RunDirect(ctx, 10*time.Second, postmapBinPath, postfixTransportFile)
-			_, _ = execsafe.RunDirect(ctx, 10*time.Second, postmapBinPath, postfixTLSPolicyFile)
+		postmap := activePostmapBin()
+		if _, err := os.Stat(postmap); err == nil {
+			_, _ = execsafe.RunDirect(ctx, 10*time.Second, postmap, postfixTransportFile)
+			_, _ = execsafe.RunDirect(ctx, 10*time.Second, postmap, postfixTLSPolicyFile)
 		}
-		_, _ = execsafe.RunDirect(ctx, 10*time.Second, "/usr/sbin/postfix", actionReload)
+		postfix := firstAllowedBinary("/opt/sparkmail/postfix/sbin/postfix", "/usr/sbin/postfix")
+		_, _ = execsafe.RunDirect(ctx, 10*time.Second, postfix, actionReload)
 	}
 	return nil
 }
@@ -134,8 +137,9 @@ func reconcileBCCMapFile(ctx context.Context, mapPath, srcEmail, target string, 
 			return err
 		}
 		if !skipReload {
-			if _, sErr := os.Stat(postmapBinPath); sErr == nil {
-				_, _ = execsafe.RunDirect(ctx, 10*time.Second, postmapBinPath, mapPath)
+			postmap := activePostmapBin()
+			if _, sErr := os.Stat(postmap); sErr == nil {
+				_, _ = execsafe.RunDirect(ctx, 10*time.Second, postmap, mapPath)
 			}
 		}
 		return nil

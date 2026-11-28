@@ -19,8 +19,10 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/user"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -28,11 +30,34 @@ import (
 	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/netfetch"
 )
 
-const (
-	dkimRecordPrefix = "v=DKIM1"
-	doveadmBinPath   = "/usr/bin/doveadm"
-	postmapBinPath   = "/usr/sbin/postmap"
-)
+const dkimRecordPrefix = "v=DKIM1"
+
+func activePostmapBin() string {
+	return firstAllowedBinary("/opt/sparkmail/postfix/sbin/postmap", "/usr/sbin/postmap")
+}
+
+func activeDoveadmBin() string {
+	return firstAllowedBinary("/opt/sparkmail/dovecot/bin/doveadm", "/usr/bin/doveadm")
+}
+
+func activeRspamadmBin() string {
+	return firstAllowedBinary("/opt/sparkmail/rspamd/bin/rspamadm", "/usr/bin/rspamadm")
+}
+
+func ensureGroupReadablePerm(path, groupName string) {
+	if os.Geteuid() != 0 {
+		return
+	}
+	if grp, err := user.LookupGroup(groupName); err == nil {
+		if gid, pErr := strconv.Atoi(grp.Gid); pErr == nil && gid >= 0 {
+			_ = os.Chown(path, 0, gid)
+		}
+	}
+}
+
+func ensureDovecotReadablePerm(path string) {
+	ensureGroupReadablePerm(path, "dovecot")
+}
 
 var dkimSelectorRegex = regexp.MustCompile(`^[a-zA-Z0-9._-]{1,63}$`)
 
@@ -90,10 +115,11 @@ var activeRBLProviders = []string{
 }
 
 func generateRspamadmDKIMPair(ctx context.Context, domainName, dkimSelector, rsaKeyFile, edKeyFile string) (rsaRecord, edRecord string, err error) {
-	if _, statErr := os.Stat("/usr/bin/rspamadm"); statErr != nil {
+	rspamadm := activeRspamadmBin()
+	if _, statErr := os.Stat(rspamadm); statErr != nil {
 		return "", "", nil
 	}
-	rsaOut, err := execsafe.RunDirect(ctx, 30*time.Second, "/usr/bin/rspamadm",
+	rsaOut, err := execsafe.RunDirect(ctx, 30*time.Second, rspamadm,
 		"dkim_keygen", "-b", "2048", "-s", dkimSelector, "-d", domainName, "-k", rsaKeyFile,
 	)
 	if err != nil {
@@ -104,7 +130,7 @@ func generateRspamadmDKIMPair(ctx context.Context, domainName, dkimSelector, rsa
 		return "", "", fmt.Errorf("rspamadm did not return a valid RSA DKIM DNS TXT record")
 	}
 
-	edOut, err := execsafe.RunDirect(ctx, 30*time.Second, "/usr/bin/rspamadm",
+	edOut, err := execsafe.RunDirect(ctx, 30*time.Second, rspamadm,
 		"dkim_keygen", "-t", "ed25519", "-s", dkimSelector, "-d", domainName, "-k", edKeyFile,
 	)
 	if err != nil {
@@ -136,18 +162,22 @@ func ProvisionMailDomain(ctx context.Context, paths MailMapPaths, domainName, dk
 	edKeyFile := filepath.Join(paths.DKIMKeyDir, fmt.Sprintf("%s.%s.ed25519.key", domainName, dkimSelector))
 
 	var rsaRecord, edRecord string
-	if !paths.SkipExternalReload {
-		var rErr error
-		rsaRecord, edRecord, rErr = generateRspamadmDKIMPair(ctx, domainName, dkimSelector, rsaKeyFile, edKeyFile)
-		if rErr != nil {
-			return nil, rErr
+	_, rsaStatErr := os.Stat(rsaKeyFile)
+	_, edStatErr := os.Stat(edKeyFile)
+	if rsaStatErr != nil || edStatErr != nil {
+		if !paths.SkipExternalReload {
+			var rErr error
+			rsaRecord, edRecord, rErr = generateRspamadmDKIMPair(ctx, domainName, dkimSelector, rsaKeyFile, edKeyFile)
+			if rErr != nil {
+				return nil, rErr
+			}
 		}
-	}
-	if rsaRecord == "" || edRecord == "" {
-		var genErr error
-		rsaRecord, edRecord, genErr = generateNativeDKIMKeypairs(rsaKeyFile, edKeyFile)
-		if genErr != nil {
-			return nil, genErr
+		if rsaRecord == "" || edRecord == "" {
+			var genErr error
+			rsaRecord, edRecord, genErr = generateNativeDKIMKeypairs(rsaKeyFile, edKeyFile)
+			if genErr != nil {
+				return nil, genErr
+			}
 		}
 	}
 
@@ -157,6 +187,9 @@ func ProvisionMailDomain(ctx context.Context, paths MailMapPaths, domainName, dk
 	if err := os.Chmod(edKeyFile, 0640); err != nil { // #nosec G302 -- _rspamd group read required
 		return nil, fmt.Errorf("failed to chmod Ed25519 key: %w", err)
 	}
+	ensureGroupReadablePerm(paths.DKIMKeyDir, "_rspamd")
+	ensureGroupReadablePerm(rsaKeyFile, "_rspamd")
+	ensureGroupReadablePerm(edKeyFile, "_rspamd")
 
 	if err := ensureDomainRegisteredInDomainsFile(paths.PostfixDomainsFile, domainName); err != nil {
 		return nil, err
@@ -324,11 +357,16 @@ func SyncMailboxWithPaths(ctx context.Context, paths MailMapPaths, cfg MailboxSy
 			return err
 		}
 		rendered := reconcilePasswdFileLines(existing, email, cfg.PasswordHash, maildir, cfg.QuotaMB, cfg.Active)
-		return WriteAtomic(paths.DovecotUsersFile, rendered, 0640)
+		if wErr := WriteAtomic(paths.DovecotUsersFile, rendered, 0640); wErr != nil {
+			return wErr
+		}
+		ensureDovecotReadablePerm(paths.DovecotUsersFile)
+		return nil
 	}); err != nil {
 		return err
 	}
 
+	postmap := activePostmapBin()
 	if err := withMapFileLock(paths.PostfixMailboxMap, func() error {
 		existing, err := readExistingMapFailClosed(paths.PostfixMailboxMap)
 		if err != nil {
@@ -339,8 +377,8 @@ func SyncMailboxWithPaths(ctx context.Context, paths MailMapPaths, cfg MailboxSy
 			return err
 		}
 		if !paths.SkipExternalReload {
-			if _, statErr := os.Stat(postmapBinPath); statErr == nil {
-				if _, pErr := execsafe.RunDirect(ctx, 10*time.Second, postmapBinPath, paths.PostfixMailboxMap); pErr != nil {
+			if _, statErr := os.Stat(postmap); statErr == nil {
+				if _, pErr := execsafe.RunDirect(ctx, 10*time.Second, postmap, paths.PostfixMailboxMap); pErr != nil {
 					return pErr
 				}
 			}
@@ -351,21 +389,28 @@ func SyncMailboxWithPaths(ctx context.Context, paths MailMapPaths, cfg MailboxSy
 	}
 
 	if cfg.Active {
-		for _, sub := range []string{"cur", "new", "tmp"} {
-			if err := os.MkdirAll(filepath.Join(maildir, sub), 0700); err != nil {
-				return err
+		domDir := filepath.Join(paths.VmailBaseDir, dom)
+		if err := os.MkdirAll(domDir, 0750); err != nil {
+			return err
+		}
+		for _, base := range []string{maildir, filepath.Join(maildir, "Maildir")} {
+			for _, sub := range []string{"cur", "new", "tmp"} {
+				if err := os.MkdirAll(filepath.Join(base, sub), 0700); err != nil {
+					return err
+				}
 			}
 		}
 		if os.Geteuid() == 0 && !paths.SkipExternalReload {
-			if _, err := execsafe.RunDirect(ctx, 10*time.Second, "/usr/bin/chown", "-R", "5000:5000", maildir); err != nil {
+			if _, err := execsafe.RunDirect(ctx, 10*time.Second, "/usr/bin/chown", "-R", "5000:5000", domDir); err != nil {
 				return err
 			}
 		}
 	}
 
 	if !paths.SkipExternalReload {
-		if _, statErr := os.Stat(doveadmBinPath); statErr == nil {
-			_, _ = execsafe.RunDirect(ctx, 10*time.Second, doveadmBinPath, actionReload)
+		doveadm := activeDoveadmBin()
+		if _, statErr := os.Stat(doveadm); statErr == nil {
+			_, _ = execsafe.RunDirect(ctx, 10*time.Second, doveadm, actionReload)
 		}
 	}
 	return nil
@@ -424,8 +469,9 @@ func SyncMailAliasWithPaths(ctx context.Context, paths MailMapPaths, domainName,
 			return err
 		}
 		if !paths.SkipExternalReload {
-			if _, statErr := os.Stat(postmapBinPath); statErr == nil {
-				_, err = execsafe.RunDirect(ctx, 15*time.Second, postmapBinPath, paths.PostfixVirtualFile)
+			postmap := activePostmapBin()
+			if _, statErr := os.Stat(postmap); statErr == nil {
+				_, err = execsafe.RunDirect(ctx, 15*time.Second, postmap, paths.PostfixVirtualFile)
 				return err
 			}
 		}
@@ -448,7 +494,11 @@ func DeleteMailDomainResourcesWithPaths(ctx context.Context, paths MailMapPaths,
 		if raw == "" {
 			return nil
 		}
-		return WriteAtomic(paths.DovecotUsersFile, removeDomainEntriesFromPasswd(raw, dom), 0640)
+		if wErr := WriteAtomic(paths.DovecotUsersFile, removeDomainEntriesFromPasswd(raw, dom), 0640); wErr != nil {
+			return wErr
+		}
+		ensureDovecotReadablePerm(paths.DovecotUsersFile)
+		return nil
 	}); err != nil {
 		return err
 	}
@@ -493,12 +543,14 @@ func DeleteMailDomainResourcesWithPaths(ctx context.Context, paths MailMapPaths,
 	}
 
 	if !paths.SkipExternalReload {
-		if _, statErr := os.Stat(postmapBinPath); statErr == nil {
-			_, _ = execsafe.RunDirect(ctx, 10*time.Second, postmapBinPath, paths.PostfixVirtualFile)
-			_, _ = execsafe.RunDirect(ctx, 10*time.Second, postmapBinPath, paths.PostfixMailboxMap)
+		postmap := activePostmapBin()
+		if _, statErr := os.Stat(postmap); statErr == nil {
+			_, _ = execsafe.RunDirect(ctx, 10*time.Second, postmap, paths.PostfixVirtualFile)
+			_, _ = execsafe.RunDirect(ctx, 10*time.Second, postmap, paths.PostfixMailboxMap)
 		}
-		if _, statErr := os.Stat(doveadmBinPath); statErr == nil {
-			_, _ = execsafe.RunDirect(ctx, 10*time.Second, doveadmBinPath, actionReload)
+		doveadm := activeDoveadmBin()
+		if _, statErr := os.Stat(doveadm); statErr == nil {
+			_, _ = execsafe.RunDirect(ctx, 10*time.Second, doveadm, actionReload)
 		}
 	}
 

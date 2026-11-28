@@ -70,10 +70,11 @@ func SyncRspamdDomainPolicy(ctx context.Context, profile config.DistroProfile, r
 		return err
 	}
 	if !skipReload {
-		if _, err := execsafe.RunDirect(ctx, 10*time.Second, "/usr/bin/rspamadm", "configtest"); err != nil {
+		rspamadm := firstAllowedBinary("/opt/sparkmail/rspamd/bin/rspamadm", "/usr/bin/rspamadm")
+		if _, err := execsafe.RunDirect(ctx, 10*time.Second, rspamadm, "configtest"); err != nil {
 			return fmt.Errorf("rspamadm configtest failed: %w", err)
 		}
-		_, _ = execsafe.RunDirect(ctx, 10*time.Second, systemctlBin, actionReload, "rspamd")
+		_ = reloadPreferredServiceUnit(ctx, "sparkmail-antispam", "rspamd")
 	}
 	return nil
 }

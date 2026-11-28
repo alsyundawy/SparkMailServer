@@ -14,6 +14,8 @@ const SAMPLE_CONFIGS: Record<string, string> = {
   rspamd: 'bind_socket = "127.0.0.1:11334";\n',
   unbound:
     'server:\n  interface: 127.0.0.1\n  interface: ::1\n  qname-minimisation: yes\n  auto-trust-anchor-file: "/var/lib/unbound/root.key"\n',
+  amavis:
+    "use strict;\n$daemon_user = 'amavis';\n$inet_socket_port = [10024, 10027];\n$forward_method = 'smtp:[127.0.0.1]:10028';\n",
   nginx:
     "server {\n  listen 443 ssl;\n  location / { proxy_pass http://127.0.0.1:12080; }\n}\n",
 };
@@ -85,7 +87,7 @@ export const ConfigEditorPage: React.FC<ConfigEditorPageProps> = ({
     <div className="space-y-4">
       <PageHeader
         title={t("nav.config_editor")}
-        subtitle="Path-Escape Guarded Native Service Config Editor (postfix check / doveconf -n / rspamadm configtest)"
+        subtitle="Path-Escape Guarded Native Service Config Editor (postfix check / doveconf -n / rspamadm configtest / amavisd showdefs)"
         actions={
           <>
             <button
@@ -143,6 +145,9 @@ export const ConfigEditorPage: React.FC<ConfigEditorPageProps> = ({
             </option>
             <option value="unbound">
               Unbound DNSCache (/etc/sparkmail/unbound/unbound.conf)
+            </option>
+            <option value="amavis">
+              Amavisd-New (/etc/amavis/amavisd.conf)
             </option>
             <option value="nginx">
               Nginx Proxy (/etc/nginx/sites-available/sparkmail)
