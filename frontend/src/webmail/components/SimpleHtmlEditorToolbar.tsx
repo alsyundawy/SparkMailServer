@@ -173,7 +173,7 @@ export function SimpleHtmlEditorToolbar({
         aria-label={
           isListening ? "Stop voice dictation" : "Start voice dictation"
         }
-        className={`min-h-[34px] px-2 flex items-center gap-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${
+        className={`min-h-8.5 px-2 flex items-center gap-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${
           isListening
             ? "bg-red-600 text-white"
             : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
@@ -191,7 +191,7 @@ export function SimpleHtmlEditorToolbar({
         type="button"
         onClick={onToggleDictationLang}
         aria-label={`Dictation language: ${dictationLang}`}
-        className="min-h-[34px] px-1.5 rounded-lg text-[10px] font-mono font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800"
+        className="min-h-8.5 px-1.5 rounded-lg text-[10px] font-mono font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800"
       >
         {dictationLang === "id-ID" ? "ID" : "EN"}
       </button>
@@ -244,7 +244,7 @@ export function SimpleHtmlEditorToolbar({
           onClick={() => onSelectFormat("html")}
           aria-pressed={!isPlainTextFormat}
           aria-label="HTML Format (Default)"
-          className={`min-h-[30px] px-2 flex items-center gap-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
+          className={`min-h-7.5 px-2 flex items-center gap-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
             isPlainTextFormat
               ? "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100"
               : "bg-blue-600 text-white shadow-xs"
@@ -258,7 +258,7 @@ export function SimpleHtmlEditorToolbar({
           onClick={() => onSelectFormat("plaintext")}
           aria-pressed={isPlainTextFormat}
           aria-label="Plain Text Format"
-          className={`min-h-[30px] px-2 flex items-center gap-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
+          className={`min-h-7.5 px-2 flex items-center gap-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
             isPlainTextFormat
               ? "bg-blue-600 text-white shadow-xs"
               : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100"

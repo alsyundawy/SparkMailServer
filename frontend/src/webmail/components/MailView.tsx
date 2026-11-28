@@ -464,7 +464,7 @@ export function MailView() {
   );
 
   return (
-    <div className="flex flex-1 min-h-[68vh] lg:h-[calc(100dvh-8.25rem)] lg:min-h-[540px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-xs overflow-hidden relative">
+    <div className="flex flex-1 min-h-[68vh] lg:h-[calc(100dvh-8.25rem)] lg:min-h-135 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-xs overflow-hidden relative">
       <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col border-r border-slate-200 dark:border-slate-800">
         {sidebarNode}
       </aside>
@@ -647,7 +647,7 @@ export function MailView() {
                 listPaneWidth: DEFAULT_LIST_PANE_WIDTH,
               })
             }
-            className="hidden md:flex w-1.5 -ml-[3px] z-20 shrink-0 cursor-col-resize items-center justify-center hover:bg-blue-500/20"
+            className="hidden md:flex w-1.5 -ml-0.75 z-20 shrink-0 cursor-col-resize items-center justify-center hover:bg-blue-500/20"
           />
         )}
 

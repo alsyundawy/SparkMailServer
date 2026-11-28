@@ -71,8 +71,20 @@ func ValidatePublicURL(ctx context.Context, rawURL string) (*url.URL, error) {
 
 // NewSSRFSafeClient builds an HTTP client that verifies every dialed socket IP is globally routable (CWE-918).
 func NewSSRFSafeClient(timeout time.Duration) *http.Client {
+	return NewSSRFSafeClientWithAllowedHTTP(timeout)
+}
+
+// NewSSRFSafeClientWithAllowedHTTP builds an SSRF-safe HTTP client that permits HTTPS URLs
+// and strictly enumerated curated HTTP feed URLs while blocking all private/loopback/metadata sockets.
+func NewSSRFSafeClientWithAllowedHTTP(timeout time.Duration, allowedHTTPURLs ...string) *http.Client {
 	if timeout <= 0 {
 		timeout = 15 * time.Second
+	}
+	allowHTTP := make(map[string]struct{}, len(allowedHTTPURLs))
+	for _, raw := range allowedHTTPURLs {
+		if trimmed := strings.TrimSpace(raw); trimmed != "" {
+			allowHTTP[trimmed] = struct{}{}
+		}
 	}
 	dialer := &net.Dialer{
 		Timeout: 10 * time.Second,
@@ -98,7 +110,9 @@ func NewSSRFSafeClient(timeout time.Duration) *http.Client {
 				return errors.New("SSRF blocked: redirect depth exceeded")
 			}
 			if req.URL.Scheme != httpsScheme {
-				return fmt.Errorf("SSRF blocked: non-HTTPS redirect to %s", req.URL.Redacted())
+				if _, ok := allowHTTP[req.URL.String()]; !ok {
+					return fmt.Errorf("SSRF blocked: non-HTTPS redirect to %s", req.URL.Redacted())
+				}
 			}
 			if ip := net.ParseIP(req.URL.Hostname()); ip != nil && !IsPublicIP(ip) {
 				return fmt.Errorf("SSRF blocked: redirect to non-public IP %s", ip.String())

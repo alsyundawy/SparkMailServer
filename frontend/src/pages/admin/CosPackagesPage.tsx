@@ -445,7 +445,7 @@ export const CosPackagesPage: React.FC<CosPackagesPageProps> = ({
           <button
             type="button"
             onClick={() => openEditModal(r)}
-            className="min-h-[26px] inline-flex items-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary text-text-secondary hover:text-text-primary"
+            className="min-h-6.5 inline-flex items-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary text-text-secondary hover:text-text-primary"
             title="Edit COS"
             aria-label="Edit COS"
           >
@@ -455,7 +455,7 @@ export const CosPackagesPage: React.FC<CosPackagesPageProps> = ({
           <button
             type="button"
             onClick={() => openCloneModal(r)}
-            className="min-h-[26px] min-w-[26px] inline-flex items-center justify-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary text-text-secondary hover:text-text-primary"
+            className="min-h-6.5 min-w-6.5 inline-flex items-center justify-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary text-text-secondary hover:text-text-primary"
             title="Clone COS"
             aria-label="Clone COS"
           >
@@ -465,7 +465,7 @@ export const CosPackagesPage: React.FC<CosPackagesPageProps> = ({
             <button
               type="button"
               onClick={() => handleDelete(r.id, r.name)}
-              className="min-h-[26px] min-w-[26px] inline-flex items-center justify-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-status-danger text-status-danger hover:bg-status-danger/10"
+              className="min-h-6.5 min-w-6.5 inline-flex items-center justify-center gap-1 rounded border border-border-subtle px-2 py-1 text-xs hover:border-status-danger text-status-danger hover:bg-status-danger/10"
               title="Delete COS"
               aria-label="Delete COS"
             >

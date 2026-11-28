@@ -270,7 +270,7 @@ export function SwipeableMailRow({
               onArchive();
             }}
             aria-label={`Archive ${message.subject}`}
-            className="w-[72px] flex flex-col items-center justify-center gap-1 bg-emerald-600 text-white text-[11px] font-semibold"
+            className="w-18 flex flex-col items-center justify-center gap-1 bg-emerald-600 text-white text-[11px] font-semibold"
           >
             <Archive className="w-4 h-4" />
             <span>Archive</span>
@@ -284,7 +284,7 @@ export function SwipeableMailRow({
               onDelete();
             }}
             aria-label={`Delete ${message.subject}`}
-            className="w-[72px] flex flex-col items-center justify-center gap-1 bg-red-600 text-white text-[11px] font-semibold"
+            className="w-18 flex flex-col items-center justify-center gap-1 bg-red-600 text-white text-[11px] font-semibold"
           >
             <Trash2 className="w-4 h-4" />
             <span>Delete</span>
@@ -404,9 +404,7 @@ export function SwipeableMailRow({
                   style={{ backgroundColor: accountBadge.color ?? "#2563EB" }}
                   aria-hidden="true"
                 />
-                <span className="truncate max-w-[120px]">
-                  {accountBadge.name}
-                </span>
+                <span className="truncate max-w-30">{accountBadge.name}</span>
               </span>
             )}
             {message.syncStatus === "pending_offline" && (
@@ -442,7 +440,7 @@ export function SwipeableMailRow({
             {messageTags.map((tag) => (
               <span key={tag.id} className="inline-flex items-center gap-1">
                 <span
-                  className="w-2 h-2 rounded-[2px] shrink-0"
+                  className="w-2 h-2 rounded-xs shrink-0"
                   style={{ backgroundColor: tag.color }}
                   aria-hidden="true"
                 />
@@ -459,7 +457,7 @@ export function SwipeableMailRow({
             onToggleStar();
           }}
           aria-label={message.isStarred ? "Unstar message" : "Star message"}
-          className="min-h-[44px] min-w-[36px] -mr-1.5 flex items-center justify-center rounded-lg text-slate-400 hover:text-amber-500 shrink-0"
+          className="min-h-11 min-w-9 -mr-1.5 flex items-center justify-center rounded-lg text-slate-400 hover:text-amber-500 shrink-0"
         >
           <Star
             className={`w-4 h-4 ${

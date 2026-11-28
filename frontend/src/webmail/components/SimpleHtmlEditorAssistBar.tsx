@@ -93,7 +93,7 @@ export function SimpleHtmlEditorAssistBar({
               onChange={(e) => onChangeLinkText(e.target.value)}
               placeholder="Link label (optional)"
               aria-label="Link text"
-              className="flex-1 min-w-[120px] min-h-[34px] px-2.5 py-1 text-xs bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="flex-1 min-w-30 min-h-8.5 px-2.5 py-1 text-xs bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
             />
             <input
               type="url"
@@ -101,12 +101,12 @@ export function SimpleHtmlEditorAssistBar({
               onChange={(e) => onChangeLinkUrl(e.target.value)}
               placeholder="https://example.co.id"
               aria-label="Link URL"
-              className="flex-1 min-w-[160px] min-h-[34px] px-2.5 py-1 text-xs font-mono bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="flex-1 min-w-40 min-h-8.5 px-2.5 py-1 text-xs font-mono bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
             />
             <button
               type="button"
               onClick={onInsertLink}
-              className="min-h-[34px] px-3 py-1 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg whitespace-nowrap"
+              className="min-h-8.5 px-3 py-1 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg whitespace-nowrap"
             >
               Insert
             </button>

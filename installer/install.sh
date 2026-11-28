@@ -321,6 +321,39 @@ done
 EOF
   chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/sparkmail-reload.sh
 
+  install -d -m 0750 /etc/nginx/coraza /etc/nginx/coraza/profiles
+  for prof in owasp-crs sparkmail-webmail sparkmail-admin; do
+    if [[ ! -f "/etc/nginx/coraza/profiles/${prof}.conf" ]]; then
+      printf '# SparkMailServer Coraza profile baseline (%s)\n' "${prof}" >"/etc/nginx/coraza/profiles/${prof}.conf"
+    fi
+  done
+  if [[ ! -f /etc/nginx/coraza/threat-ips.data ]]; then
+    printf '# Threat IP WAF blocklist disabled or empty\n' >/etc/nginx/coraza/threat-ips.data
+  fi
+  if [[ ! -f /etc/nginx/coraza/sparkmail-threat-ip.conf ]]; then
+    printf '# Threat IP WAF blocklist disabled or empty\n' >/etc/nginx/coraza/sparkmail-threat-ip.conf
+  fi
+  if [[ ! -f /etc/nginx/coraza/sparkmail-coraza.conf ]]; then
+    cat >/etc/nginx/coraza/sparkmail-coraza.conf <<'EOF'
+# SparkMailServer Coraza >= v3.8.1 Policy
+SecRuleEngine On
+Include /etc/nginx/coraza/profiles/owasp-crs.conf
+Include /etc/nginx/coraza/profiles/sparkmail-webmail.conf
+Include /etc/nginx/coraza/profiles/sparkmail-admin.conf
+Include /etc/nginx/coraza/sparkmail-threat-ip.conf
+EOF
+  fi
+  if [[ ! -f /etc/nginx/coraza/sparkmail-detection.conf ]]; then
+    cat >/etc/nginx/coraza/sparkmail-detection.conf <<'EOF'
+# SparkMailServer Coraza >= v3.8.1 DetectionOnly Policy
+SecRuleEngine DetectionOnly
+Include /etc/nginx/coraza/profiles/owasp-crs.conf
+Include /etc/nginx/coraza/profiles/sparkmail-webmail.conf
+Include /etc/nginx/coraza/profiles/sparkmail-admin.conf
+Include /etc/nginx/coraza/sparkmail-threat-ip.conf
+EOF
+  fi
+
   install -d -m 0755 /var/www/sparkmail-acme
   if [[ -f ${src_dir}/installer/nginx/sparkmail.conf.template ]]; then
     if [[ ${DISTRO_ID} == "debian" || ${DISTRO_ID} == "ubuntu" ]]; then

@@ -83,6 +83,7 @@ service SystemAgentService {
   rpc SyncGeoFirewall(SyncGeoFirewallRequest) returns (OperationResponse);
   rpc SyncSecurityRulesAndVerify(SyncSecurityRulesAndVerifyRequest) returns (SyncSecurityRulesAndVerifyResponse);
   rpc SyncMTAGlobalSettings(SyncMTAGlobalSettingsRequest) returns (OperationResponse);
+  rpc SyncThreatIPBlocklists(SyncThreatIPBlocklistsRequest) returns (SyncThreatIPBlocklistsResponse);
 }
 
 message OperationResponse {
@@ -775,4 +776,21 @@ message SyncMTAGlobalSettingsRequest {
   repeated string client_rhsbls = 14;
   repeated string reverse_client_rhsbls = 15;
   repeated string sender_rhsbls = 16;
+}
+
+message SyncThreatIPBlocklistsRequest {
+  bool apply_firewall = 1;
+  bool apply_waf = 2;
+  string waf_mode = 3;
+  repeated string active_profiles = 4;
+  repeated string ipv4_cidrs = 5;
+  repeated string ipv6_cidrs = 6;
+}
+
+message SyncThreatIPBlocklistsResponse {
+  bool success = 1;
+  string message = 2;
+  int32 firewall_v4_count = 3;
+  int32 firewall_v6_count = 4;
+  int32 waf_entry_count = 5;
 }

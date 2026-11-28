@@ -99,7 +99,7 @@ interface MailThreadListProps {
 }
 
 const QUICK_OP_BTN_CLS =
-  "min-h-[28px] px-2 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap";
+  "min-h-7 px-2 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap";
 
 const FILTER_MODE_LABELS: Record<MailFilterMode, string> = {
   all: "All",
@@ -279,7 +279,7 @@ export function MailThreadList(props: MailThreadListProps) {
               type="button"
               onClick={props.onOpenMobileDrawer}
               aria-label="Open mail folders drawer"
-              className="lg:hidden min-h-[40px] min-w-[40px] -ml-1 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="lg:hidden min-h-10 min-w-10 -ml-1 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -301,7 +301,7 @@ export function MailThreadList(props: MailThreadListProps) {
               onClick={props.onThreadModeToggle}
               aria-pressed={threadMode}
               title="Toggle conversation threads"
-              className={`min-h-[32px] px-2 rounded-lg text-xs inline-flex items-center gap-1 ${
+              className={`min-h-8 px-2 rounded-lg text-xs inline-flex items-center gap-1 ${
                 threadMode
                   ? "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-semibold"
                   : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -316,7 +316,7 @@ export function MailThreadList(props: MailThreadListProps) {
               onClick={props.onDensityToggle}
               aria-label="Toggle list density"
               title={`Density: ${density}`}
-              className="min-h-[32px] px-2 rounded-lg text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="min-h-8 px-2 rounded-lg text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <ChevronDown className="w-3.5 h-3.5 inline mr-1" />
               {density === "compact" ? "Compact" : "Comfy"}
@@ -363,7 +363,7 @@ export function MailThreadList(props: MailThreadListProps) {
               onClick={props.onOpenPortabilityModal}
               aria-label="Import or Export EML/MBOX"
               title="Import / Export (.eml / .mbox)"
-              className="min-h-[32px] px-2 rounded-lg text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="min-h-8 px-2 rounded-lg text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <Upload className="w-3.5 h-3.5" />
             </button>
@@ -373,7 +373,7 @@ export function MailThreadList(props: MailThreadListProps) {
               onClick={props.onOpenShortcutsModal}
               aria-label="Keyboard shortcuts"
               title="Keyboard Shortcuts (?)"
-              className="min-h-[32px] px-2 rounded-lg text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="min-h-8 px-2 rounded-lg text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <Keyboard className="w-3.5 h-3.5" />
             </button>
@@ -399,7 +399,7 @@ export function MailThreadList(props: MailThreadListProps) {
               onChange={(e) => props.onSearchQueryChange(e.target.value)}
               placeholder="Search mail (from:, has:attachment, is:starred)..."
               aria-label="Search mailbox"
-              className="w-full min-h-[38px] pl-9 pr-3 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100"
+              className="w-full min-h-9.5 pl-9 pr-3 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100"
             />
             {searchFocused && searchHistory.length > 0 && (
               <div className="absolute left-0 right-0 top-10 z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl p-2 space-y-1">
@@ -450,7 +450,7 @@ export function MailThreadList(props: MailThreadListProps) {
             onClick={() => setShowAdvanced((v) => !v)}
             aria-label="Advanced search options"
             aria-expanded={showAdvanced}
-            className={`min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl border ${
+            className={`min-h-9.5 min-w-9.5 flex items-center justify-center rounded-xl border ${
               showAdvanced
                 ? "bg-blue-50 border-blue-200 text-blue-600 dark:bg-blue-950/60"
                 : "border-slate-200 dark:border-slate-800 text-slate-500"
@@ -466,7 +466,7 @@ export function MailThreadList(props: MailThreadListProps) {
               key={mode}
               type="button"
               onClick={() => props.onFilterModeChange(mode)}
-              className={`min-h-[28px] px-2.5 rounded-lg text-[11px] font-medium whitespace-nowrap ${
+              className={`min-h-7 px-2.5 rounded-lg text-[11px] font-medium whitespace-nowrap ${
                 filterMode === mode
                   ? "bg-blue-600 text-white"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
@@ -504,7 +504,7 @@ export function MailThreadList(props: MailThreadListProps) {
             onChange={(e) =>
               props.onSortModeChange(e.target.value as MailSortMode)
             }
-            className="min-h-[28px] px-2 rounded-lg text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 ml-auto"
+            className="min-h-7 px-2 rounded-lg text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 ml-auto"
           >
             <option value="newest">Newest</option>
             <option value="oldest">Oldest</option>
@@ -522,7 +522,7 @@ export function MailThreadList(props: MailThreadListProps) {
                 onChange={(e) =>
                   props.onSearchScopeChange(e.target.value as MailSearchScope)
                 }
-                className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                className="min-h-8.5 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
               >
                 <option value="all">Scope: Everywhere</option>
                 <option value="subject">Subject Only</option>
@@ -534,21 +534,21 @@ export function MailThreadList(props: MailThreadListProps) {
                 value={props.senderFilter}
                 onChange={(e) => props.onSenderFilterChange(e.target.value)}
                 placeholder="Sender filter..."
-                className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                className="min-h-8.5 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
               />
               <input
                 type="date"
                 aria-label="From date"
                 value={props.dateFromFilter}
                 onChange={(e) => props.onDateFromChange(e.target.value)}
-                className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                className="min-h-8.5 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
               />
               <input
                 type="date"
                 aria-label="To date"
                 value={props.dateToFilter}
                 onChange={(e) => props.onDateToChange(e.target.value)}
-                className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                className="min-h-8.5 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">

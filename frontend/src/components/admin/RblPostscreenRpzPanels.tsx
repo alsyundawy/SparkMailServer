@@ -514,7 +514,7 @@ export const RblPostscreenRpzPanels: React.FC<RblPostscreenRpzPanelsProps> = ({
                   <p className="font-mono font-semibold text-text-primary truncate">
                     {res.provider}
                   </p>
-                  <p className="text-[11px] text-text-secondary break-words">
+                  <p className="text-[11px] text-text-secondary wrap-break-word">
                     {res.detail}
                     {typeof res.latency_ms === "number"
                       ? ` (${res.latency_ms}ms)`
@@ -690,7 +690,7 @@ export const RblPostscreenRpzPanels: React.FC<RblPostscreenRpzPanelsProps> = ({
                 </button>
               </div>
               {threatOut ? (
-                <p className="mt-2 font-mono text-xs text-accent-text break-words">
+                <p className="mt-2 font-mono text-xs text-accent-text wrap-break-word">
                   {threatOut}
                 </p>
               ) : null}

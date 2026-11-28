@@ -26,7 +26,7 @@ export const ImpersonationBanner: React.FC<ImpersonationBannerProps> = ({
           className="h-4 w-4 shrink-0 text-status-warning"
           aria-hidden="true"
         />
-        <span className="font-medium break-words">
+        <span className="font-medium wrap-break-word">
           {t("auth.impersonation_banner", { username: impersonatedEmail })}
         </span>
       </div>

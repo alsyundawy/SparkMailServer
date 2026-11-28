@@ -203,7 +203,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     : t("auth.show_password")
                 }
                 aria-pressed={showPassword}
-                className="absolute right-1 inline-flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary"
+                className="absolute right-1 inline-flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:text-text-primary focus-visible:outline-2 focus-visible:outline-accent-primary"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" aria-hidden="true" />

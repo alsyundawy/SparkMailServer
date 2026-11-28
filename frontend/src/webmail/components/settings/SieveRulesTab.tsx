@@ -154,7 +154,7 @@ export function SieveRulesTab() {
           type="button"
           onClick={ctx.runSieveRulesNow}
           disabled={sieveDisabled}
-          className="min-h-[38px] px-3.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-50"
+          className="min-h-9.5 px-3.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-50"
         >
           <Play className="w-3.5 h-3.5" />
           <span>Run Filters on Inbox</span>
@@ -300,7 +300,7 @@ export function SieveRulesTab() {
         <div className="flex justify-end">
           <button
             type="submit"
-            className="min-h-[38px] px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
+            className="min-h-9.5 px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
           >
             Add Sieve Rule
           </button>

@@ -204,7 +204,7 @@ export function ConfirmDialog({
           type="button"
           onClick={onClose}
           disabled={loading}
-          className="px-4 py-2 min-h-[36px] rounded-lg border border-border-subtle bg-bg-elevated text-xs font-medium text-text-primary hover:bg-bg-card transition-colors disabled:opacity-50"
+          className="px-4 py-2 min-h-9 rounded-lg border border-border-subtle bg-bg-elevated text-xs font-medium text-text-primary hover:bg-bg-card transition-colors disabled:opacity-50"
         >
           {cancelLabel}
         </button>
@@ -212,7 +212,7 @@ export function ConfirmDialog({
           type="button"
           onClick={() => void onConfirm()}
           disabled={loading}
-          className={`px-4 py-2 min-h-[36px] rounded-lg text-xs font-semibold text-white transition-colors disabled:opacity-50 ${
+          className={`px-4 py-2 min-h-9 rounded-lg text-xs font-semibold text-white transition-colors disabled:opacity-50 ${
             variant === "danger"
               ? "bg-red-700 hover:bg-red-800"
               : "bg-accent-primary hover:bg-accent-hover"

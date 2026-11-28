@@ -15,6 +15,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { RblPostscreenRpzPanels } from "../../components/admin/RblPostscreenRpzPanels";
+import { ThreatIPBlocklistsPanel } from "../../components/admin/ThreatIPBlocklistsPanel";
 
 interface FirewallPortRow {
   port: string;
@@ -241,6 +242,8 @@ export const SecurityFirewallPage: React.FC<WorkspaceRouteProps> = ({
           </div>
         </div>
       </PanelCard>
+
+      <ThreatIPBlocklistsPanel apiEnabled={apiEnabled} />
 
       <RblPostscreenRpzPanels apiEnabled={apiEnabled} />
 

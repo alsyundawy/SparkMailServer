@@ -108,7 +108,7 @@ function SmartFolderModalInner({
             type="button"
             onClick={onClose}
             aria-label="Close smart folder dialog"
-            className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="min-h-10 min-w-10 -mr-2 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="w-5 h-5" />
           </button>
@@ -132,7 +132,7 @@ function SmartFolderModalInner({
                   setError("");
                 }}
                 placeholder="e.g. Unread Finance"
-                className="w-full min-h-[42px] px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100"
+                className="w-full min-h-10.5 px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100"
               />
             </div>
 
@@ -140,14 +140,14 @@ function SmartFolderModalInner({
               <span className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">
                 Badge Color
               </span>
-              <div className="flex items-center gap-2 h-[42px]">
+              <div className="flex items-center gap-2 h-10.5">
                 {SMART_FOLDER_COLORS.map((swatch) => (
                   <button
                     key={swatch}
                     type="button"
                     onClick={() => setColor(swatch)}
                     aria-label={`Select color ${swatch}`}
-                    className={`w-6 h-6 rounded-[4px] transition-transform ${
+                    className={`w-6 h-6 rounded-sm transition-transform ${
                       color === swatch
                         ? "ring-2 ring-offset-2 ring-blue-600 scale-110"
                         : ""
@@ -176,7 +176,7 @@ function SmartFolderModalInner({
                   setError("");
                 }}
                 placeholder="Zimbra, Invoice, PO..."
-                className="w-full min-h-[40px] px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100"
+                className="w-full min-h-10 px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100"
               />
             </div>
 
@@ -196,7 +196,7 @@ function SmartFolderModalInner({
                   setError("");
                 }}
                 placeholder="Name or sender domain..."
-                className="w-full min-h-[40px] px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100"
+                className="w-full min-h-10 px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100"
               />
             </div>
           </div>
@@ -215,7 +215,7 @@ function SmartFolderModalInner({
                 setTagId(e.target.value);
                 setError("");
               }}
-              className="w-full min-h-[40px] px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100"
+              className="w-full min-h-10 px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100"
             >
               <option value="">All Labels</option>
               {tags.map((t) => (
@@ -290,13 +290,13 @@ function SmartFolderModalInner({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[40px] px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
+              className="min-h-10 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl inline-flex items-center gap-1.5"
+              className="min-h-10 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl inline-flex items-center gap-1.5"
             >
               <Sparkles className="w-4 h-4" />
               Save Smart Folder

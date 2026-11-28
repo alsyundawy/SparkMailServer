@@ -51,7 +51,7 @@ export class ErrorBoundary extends React.Component<
               <h2 className="text-sm font-bold text-text-primary">
                 {i18n.t("common.error_boundary_title")}
               </h2>
-              <p className="text-xs text-text-secondary break-words">
+              <p className="text-xs text-text-secondary wrap-break-word">
                 {this.state.message}
               </p>
               <button

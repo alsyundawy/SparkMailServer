@@ -21,7 +21,7 @@ export const TasksPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setSubTab("tasks")}
-              className={`min-h-[34px] px-3 text-xs font-semibold rounded-lg ${
+              className={`min-h-8.5 px-3 text-xs font-semibold rounded-lg ${
                 subTab === "tasks"
                   ? "bg-white dark:bg-slate-800 shadow-xs"
                   : "text-slate-500"
@@ -32,7 +32,7 @@ export const TasksPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setSubTab("notes")}
-              className={`min-h-[34px] px-3 text-xs font-semibold rounded-lg ${
+              className={`min-h-8.5 px-3 text-xs font-semibold rounded-lg ${
                 subTab === "notes"
                   ? "bg-white dark:bg-slate-800 shadow-xs"
                   : "text-slate-500"

@@ -121,7 +121,7 @@ const SAMPLE_ATTACHMENT_TEMPLATES = [
 ];
 
 const TEXT_INPUT_CLS =
-  "w-full min-h-[44px] px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600";
+  "w-full min-h-11 px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600";
 
 function buildInitialBodyText(
   prefill: ComposePrefill | null,
@@ -331,7 +331,7 @@ function ComposeModalInner({
       aria-modal="true"
       aria-labelledby="compose-modal-title"
     >
-      <div className="w-full sm:max-w-2xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[94vh] max-h-[94dvh] landscape-scroll-safe overflow-hidden">
+      <div className="w-full sm:max-w-2xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[94dvh] landscape-scroll-safe overflow-hidden">
         <div className="sm:hidden pt-3 pb-1 flex justify-center">
           <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
         </div>
@@ -347,7 +347,7 @@ function ComposeModalInner({
             type="button"
             onClick={onClose}
             aria-label={t("common.close", { defaultValue: "Close" })}
-            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800"
+            className="min-h-11 min-w-11 -mr-2 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800"
           >
             <X className="w-5 h-5" />
           </button>
@@ -385,7 +385,7 @@ function ComposeModalInner({
                 id="compose-identity"
                 value={identityId}
                 onChange={(e) => handleIdentityChange(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100"
+                className="w-full min-h-10.5 px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100"
               >
                 {identities.map((ident) => (
                   <option key={ident.id} value={ident.id}>
@@ -408,7 +408,7 @@ function ComposeModalInner({
                     <button
                       type="button"
                       onClick={() => setShowCc(true)}
-                      className="min-h-[24px] text-xs font-medium text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded"
+                      className="min-h-6 text-xs font-medium text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded"
                     >
                       + CC
                     </button>
@@ -417,7 +417,7 @@ function ComposeModalInner({
                     <button
                       type="button"
                       onClick={() => setShowBcc(true)}
-                      className="min-h-[24px] text-xs font-medium text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded"
+                      className="min-h-6 text-xs font-medium text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded"
                     >
                       + BCC
                     </button>
@@ -550,7 +550,7 @@ function ComposeModalInner({
                   type="datetime-local"
                   value={scheduledAt}
                   onChange={(e) => setScheduledAt(e.target.value)}
-                  className="min-h-[38px] px-3 py-1 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                  className="min-h-9.5 px-3 py-1 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
                 />
               </div>
             )}
@@ -587,7 +587,7 @@ function ComposeModalInner({
                         data-testid="compose-templates-trigger"
                         onClick={() => setShowResponsesMenu((v) => !v)}
                         aria-expanded={showResponsesMenu}
-                        className="min-h-[34px] px-2 flex items-center gap-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap"
+                        className="min-h-8.5 px-2 flex items-center gap-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap"
                       >
                         <FileText className="w-3.5 h-3.5" />
                         <span>Templates ({cannedResponses.length})</span>
@@ -623,7 +623,7 @@ function ComposeModalInner({
                           },
                         ]);
                       }}
-                      className="min-h-[34px] px-2 flex items-center gap-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap"
+                      className="min-h-8.5 px-2 flex items-center gap-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap"
                     >
                       <Paperclip className="w-3.5 h-3.5" />
                       <span>Attach</span>
@@ -632,7 +632,7 @@ function ComposeModalInner({
                     <button
                       type="button"
                       onClick={() => setShowSchedule((v) => !v)}
-                      className="min-h-[34px] px-2 flex items-center gap-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap"
+                      className="min-h-8.5 px-2 flex items-center gap-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap"
                     >
                       <CalendarClock className="w-3.5 h-3.5" />
                       <span>Schedule</span>
@@ -787,7 +787,7 @@ function ComposeModalInner({
             <button
               type="button"
               onClick={handleSaveDraftClick}
-              className="min-h-[44px] px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 rounded-xl flex items-center gap-2 whitespace-nowrap shrink-0"
+              className="min-h-11 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 rounded-xl flex items-center gap-2 whitespace-nowrap shrink-0"
             >
               <Save className="w-4 h-4" />
               <span>
@@ -798,13 +798,13 @@ function ComposeModalInner({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 rounded-xl whitespace-nowrap"
+                className="min-h-11 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 rounded-xl whitespace-nowrap"
               >
                 {t("common.cancel", { defaultValue: "Cancel" })}
               </button>
               <button
                 type="submit"
-                className="min-h-[44px] px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="min-h-11 px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl flex items-center gap-2 whitespace-nowrap shrink-0"
               >
                 <Send className="w-4 h-4" />
                 <span>{sendButtonLabel}</span>

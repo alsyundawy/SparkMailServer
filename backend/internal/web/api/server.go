@@ -43,6 +43,8 @@ type Server struct {
 	EAS                *eas.Bridge
 	SSEHub             *jmap.EventHub
 	ThreatSvc          *gateway.ThreatService
+	IPBlocklistSvc     *gateway.IPBlocklistService
+	ipBlocklistOnce    sync.Once
 	RateLimiter        *ipRateLimiter
 	StaticHandler      http.Handler
 	StaticWebHandler   http.Handler
@@ -64,22 +66,23 @@ func NewServer(
 	bootSecret := make([]byte, 32)
 	_, _ = rand.Read(bootSecret)
 	return &Server{
-		Config:        cfg,
-		DB:            db,
-		Repo:          repo,
-		Auth:          authMgr,
-		Agent:         agent,
-		ProxyResolver: auth.NewTrustedProxyResolver(cfg.TrustedProxies),
-		JMAP:          jmapSrv,
-		DAV:           dav.NewService(db),
-		Collab:        collab.NewService(db),
-		Search:        search.NewService(db),
-		CAS:           cas,
-		EAS:           eas.NewBridge(db),
-		SSEHub:        jmapSrv.PushHub,
-		ThreatSvc:     gateway.NewThreatService(),
-		RateLimiter:   newIPRateLimiter(120),
-		digestSecret:  bootSecret,
+		Config:         cfg,
+		DB:             db,
+		Repo:           repo,
+		Auth:           authMgr,
+		Agent:          agent,
+		ProxyResolver:  auth.NewTrustedProxyResolver(cfg.TrustedProxies),
+		JMAP:           jmapSrv,
+		DAV:            dav.NewService(db),
+		Collab:         collab.NewService(db),
+		Search:         search.NewService(db),
+		CAS:            cas,
+		EAS:            eas.NewBridge(db),
+		SSEHub:         jmapSrv.PushHub,
+		ThreatSvc:      gateway.NewThreatService(),
+		IPBlocklistSvc: gateway.NewIPBlocklistService(),
+		RateLimiter:    newIPRateLimiter(120),
+		digestSecret:   bootSecret,
 	}
 }
 

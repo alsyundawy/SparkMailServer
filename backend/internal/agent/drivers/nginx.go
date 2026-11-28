@@ -98,6 +98,51 @@ func SyncVirtualHost(ctx context.Context, profile config.DistroProfile, req *age
 	return reloadPreferredServiceUnit(ctx, "sparkmail-proxy", "nginx")
 }
 
+const (
+	corazaRulesDir           = "/etc/nginx/coraza"
+	corazaMainRulesPath      = "/etc/nginx/coraza/sparkmail-coraza.conf"
+	corazaDetectionRulesPath = "/etc/nginx/coraza/sparkmail-detection.conf"
+	corazaThreatIPConfPath   = "/etc/nginx/coraza/sparkmail-threat-ip.conf"
+	corazaThreatIPDataPath   = "/etc/nginx/coraza/threat-ips.data"
+)
+
+func ensureCorazaProfileFiles(corazaDir string, activeProfiles []string) []string {
+	profilesDir := filepath.Join(corazaDir, "profiles")
+	_ = os.MkdirAll(profilesDir, 0750)
+	var includes []string
+	seen := make(map[string]struct{}, len(activeProfiles))
+	for _, p := range activeProfiles {
+		clean := strings.TrimSpace(p)
+		if clean == "" || strings.ContainsAny(clean, "/\\..\r\n") {
+			continue
+		}
+		if _, dup := seen[clean]; dup {
+			continue
+		}
+		seen[clean] = struct{}{}
+		profPath := filepath.Join(profilesDir, clean+".conf")
+		if _, err := os.Stat(profPath); os.IsNotExist(err) {
+			_ = WriteAtomic(profPath, fmt.Sprintf("# SparkMailServer Coraza profile baseline (%s)\n", clean), 0644)
+		}
+		includes = append(includes, profPath)
+	}
+	return includes
+}
+
+func renderCorazaPolicyContent(engineMode string, profilePaths []string, threatIPConfPath string, includeThreatIP bool) string {
+	var b strings.Builder
+	b.WriteString("# SparkMailServer Coraza >= v3.8.1 Policy\n")
+	b.WriteString(engineMode)
+	b.WriteByte('\n')
+	for _, profPath := range profilePaths {
+		fmt.Fprintf(&b, "Include %s\n", profPath)
+	}
+	if includeThreatIP && threatIPConfPath != "" {
+		fmt.Fprintf(&b, "Include %s\n", threatIPConfPath)
+	}
+	return b.String()
+}
+
 // SyncWAFRulesPolicy updates Coraza >= v3.8.1 mode policy cleanly.
 func SyncWAFRulesPolicy(ctx context.Context, wafMode string, activeProfiles []string) error {
 	mode := "SecRuleEngine DetectionOnly"
@@ -106,18 +151,18 @@ func SyncWAFRulesPolicy(ctx context.Context, wafMode string, activeProfiles []st
 	} else if strings.EqualFold(wafMode, "off") {
 		mode = "SecRuleEngine Off"
 	}
-	var b strings.Builder
-	b.WriteString("# SparkMailServer Coraza >= v3.8.1 Policy\n")
-	b.WriteString(mode)
-	b.WriteByte('\n')
-	for _, p := range activeProfiles {
-		clean := strings.TrimSpace(p)
-		if clean == "" || strings.ContainsAny(clean, "/\\..\r\n") {
-			continue
-		}
-		fmt.Fprintf(&b, "Include /etc/nginx/coraza/profiles/%s.conf\n", clean)
+	_ = os.MkdirAll(corazaRulesDir, 0750)
+	profilePaths := ensureCorazaProfileFiles(corazaRulesDir, activeProfiles)
+	includeThreat := false
+	if _, err := os.Stat(corazaThreatIPConfPath); err == nil {
+		includeThreat = true
 	}
-	if err := WriteAtomic("/etc/nginx/coraza/sparkmail-coraza.conf", b.String(), 0644); err != nil {
+	mainContent := renderCorazaPolicyContent(mode, profilePaths, corazaThreatIPConfPath, includeThreat)
+	detContent := renderCorazaPolicyContent("SecRuleEngine DetectionOnly", profilePaths, corazaThreatIPConfPath, includeThreat)
+	if err := WriteAtomic(corazaMainRulesPath, mainContent, 0644); err != nil {
+		return err
+	}
+	if err := WriteAtomic(corazaDetectionRulesPath, detContent, 0644); err != nil {
 		return err
 	}
 	if err := DefaultConfigValidator(ctx, "nginx", ""); err != nil {

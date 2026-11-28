@@ -58,7 +58,7 @@ export function NotesPanel() {
             }}
             aria-label="Note title"
             placeholder="Note title..."
-            className="flex-1 min-h-[42px] px-3.5 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
+            className="flex-1 min-h-10.5 px-3.5 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
           />
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5">
@@ -79,7 +79,7 @@ export function NotesPanel() {
             </div>
             <button
               type="submit"
-              className="min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl flex items-center gap-1.5 whitespace-nowrap"
+              className="min-h-10.5 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl flex items-center gap-1.5 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>Save</span>

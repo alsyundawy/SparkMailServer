@@ -45,7 +45,7 @@ export const SettingsPortalPage: React.FC<WorkspaceRouteProps> = ({
                 role="tab"
                 aria-selected={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`min-h-[34px] px-3 py-1 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors ${
+                className={`min-h-8.5 px-3 py-1 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors ${
                   activeTab === tab.id
                     ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900"

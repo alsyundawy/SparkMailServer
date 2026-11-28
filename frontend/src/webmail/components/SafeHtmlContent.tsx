@@ -67,7 +67,7 @@ export function SafeHtmlContent({
       )}
 
       <div
-        className={`prose prose-sm dark:prose-invert max-w-none break-words [&_a]:text-blue-600 [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-slate-300 [&_blockquote]:pl-3 [&_blockquote]:italic [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 ${className}`}
+        className={`prose prose-sm dark:prose-invert max-w-none wrap-break-word [&_a]:text-blue-600 [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-slate-300 [&_blockquote]:pl-3 [&_blockquote]:italic [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 ${className}`}
         dangerouslySetInnerHTML={{ __html: sanitized.html }}
       />
     </div>

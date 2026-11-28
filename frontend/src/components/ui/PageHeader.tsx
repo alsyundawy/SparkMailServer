@@ -13,10 +13,10 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
 }) => (
   <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <div className="min-w-0 flex-1">
-      <h1 className="text-lg font-semibold leading-snug text-text-primary sm:text-xl break-words">
+      <h1 className="text-lg font-semibold leading-snug text-text-primary sm:text-xl wrap-break-word">
         {title}
       </h1>
-      <p className="mt-0.5 text-xs text-text-secondary break-words">
+      <p className="mt-0.5 text-xs text-text-secondary wrap-break-word">
         {subtitle}
       </p>
     </div>

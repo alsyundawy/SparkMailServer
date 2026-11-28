@@ -246,6 +246,29 @@ describe("SparkMailServer Pages & XSS Neutralization", () => {
       screen.getByText(/SMTP TLS Reporting \(TLSRPT RFC 8460\)/i),
     ).toBeTruthy();
     expect(screen.getByText(/Password Update Required/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Incoming Threat Intelligence IP Blocklists/i),
+    ).toBeTruthy();
+    for (const feedId of [
+      "bdsatib",
+      "blocklist",
+      "bfblocker",
+      "cnisarmy",
+      "feodoc2",
+      "firehol1",
+      "greensnow",
+      "ipsum",
+      "spamhaus",
+      "spamhaus6",
+    ]) {
+      expect(screen.getByText(feedId)).toBeTruthy();
+    }
+    fireEvent.click(
+      screen.getByRole("button", { name: /Fetch & Apply Blocklists/i }),
+    );
+    expect(
+      screen.getByText(/Applied 10 blocklist feeds in preview mode\./i),
+    ).toBeTruthy();
   });
 
   it("renders Wave 2 & 3 Zimbra Parity: Aliases, COS, Telemetry suites, 6-tab Queue & MTA config submenus", () => {

@@ -39,6 +39,21 @@
     "*.css": "tailwindcss"
   },
   "css.validate": false,
+  "tailwindCSS.experimental.configFile": "frontend/src/styles/tokens.css",
+  "tailwindCSS.files.exclude": [
+    "**/.git/**",
+    "**/node_modules/**",
+    "**/.hg/**",
+    "**/.svn/**",
+    "**/dist/**",
+    "**/frontend/dist/**",
+    "**/.trunk/**",
+    "**/playwright-report/**",
+    "**/test-results/**"
+  ],
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "totalTypeScript.hideAllTips": true,
+  "totalTypeScript.hideBasicTips": true,
   "eslint.workingDirectories": [{ "mode": "auto" }],
   "eslint.useFlatConfig": true,
   "sonarlint.pathToNodeExecutable": "/usr/local/bin/node",

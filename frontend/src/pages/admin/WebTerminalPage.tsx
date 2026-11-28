@@ -465,7 +465,7 @@ export const WebTerminalPage: React.FC<WebTerminalPageProps> = ({
                     key={item.label}
                     type="button"
                     onClick={() => sendInput(item.key)}
-                    className="min-h-[28px] inline-flex items-center rounded border border-border-subtle bg-bg-elevated px-2 py-1 font-mono text-[11px] text-text-primary hover:border-accent-primary/50 active:bg-accent-primary active:text-white"
+                    className="min-h-7 inline-flex items-center rounded border border-border-subtle bg-bg-elevated px-2 py-1 font-mono text-[11px] text-text-primary hover:border-accent-primary/50 active:bg-accent-primary active:text-white"
                   >
                     {item.label}
                   </button>
@@ -475,7 +475,7 @@ export const WebTerminalPage: React.FC<WebTerminalPageProps> = ({
               <div
                 ref={terminalRef}
                 data-testid="web-terminal-viewport"
-                className="w-full h-[540px] rounded-lg border border-border-subtle bg-[#09090b] p-2 overflow-hidden shadow-inner"
+                className="w-full h-135 rounded-lg border border-border-subtle bg-[#09090b] p-2 overflow-hidden shadow-inner"
               />
             </div>
           </PanelCard>
@@ -530,7 +530,7 @@ export const WebTerminalPage: React.FC<WebTerminalPageProps> = ({
                 />
               </div>
 
-              <div className="space-y-2 max-h-[455px] overflow-y-auto pr-0.5">
+              <div className="space-y-2 max-h-113.75 overflow-y-auto pr-0.5">
                 {visibleSnippets.length === 0 ? (
                   <p className="py-6 text-center text-xs text-text-secondary">
                     No snippets match &ldquo;{snippetQuery}&rdquo;.

@@ -2225,7 +2225,7 @@ export function WebmailProvider({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 right-4 z-[60] max-w-sm bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-xs font-medium"
+          className="fixed bottom-4 right-4 z-60 max-w-sm bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-xs font-medium"
         >
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span className="flex-1 min-w-0 truncate">{toast}</span>

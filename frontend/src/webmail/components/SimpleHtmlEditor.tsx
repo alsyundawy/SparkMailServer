@@ -551,7 +551,7 @@ export function SimpleHtmlEditor({
           }}
           aria-label={`${ariaLabel} (Plain Text)`}
           placeholder={placeholder}
-          className="w-full p-3.5 text-sm leading-relaxed whitespace-pre-wrap break-words overflow-x-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none resize-y"
+          className="w-full p-3.5 text-sm leading-relaxed whitespace-pre-wrap wrap-break-word overflow-x-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none resize-y"
         />
       ) : (
         <div className="relative">
@@ -580,9 +580,7 @@ export function SimpleHtmlEditor({
               if (text) insertPlainTextAtCursor(text);
             }}
             className={`w-full p-3.5 text-sm leading-relaxed text-slate-900 dark:text-slate-100 focus:outline-none overflow-y-auto [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-blue-400 [&_blockquote]:pl-3 [&_blockquote]:italic [&_a]:text-blue-600 [&_a]:underline ${
-              compact
-                ? "min-h-[88px] max-h-[220px]"
-                : "min-h-[168px] max-h-[320px]"
+              compact ? "min-h-22 max-h-55" : "min-h-42 max-h-80"
             }`}
           />
         </div>
