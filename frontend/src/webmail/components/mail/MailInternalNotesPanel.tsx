@@ -15,15 +15,6 @@ interface MailInternalNotesPanelProps {
   readonly sharedInboxId?: string;
 }
 
-const DEFAULT_INTERNAL_NOTE: SharedCommentItem = {
-  id: "local-note-1",
-  author_name: "Team Ops",
-  author_email: "team@sparkmail.local",
-  body: "Assigning follow-up check before maintenance window.",
-  mentions: ["@infra"],
-  created_at: new Date().toISOString(),
-};
-
 export function MailInternalNotesPanel({
   threadId,
   sharedInboxId = "team-inbox",
@@ -53,7 +44,7 @@ export function MailInternalNotesPanel({
     };
   }, [threadId]);
 
-  const notes = notesByThread[threadId] ?? [DEFAULT_INTERNAL_NOTE];
+  const notes = notesByThread[threadId] ?? [];
 
   const handleAddInternalNote = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -61,8 +52,8 @@ export function MailInternalNotesPanel({
     if (!clean) return;
     const optimistic: SharedCommentItem = {
       id: `note-${Date.now()}`,
-      author_name: "Me",
-      author_email: "me@sparkmail.local",
+      author_name: "Mailbox Operator",
+      author_email: "operator@localhost",
       body: clean,
       mentions: [],
       created_at: new Date().toISOString(),
@@ -106,22 +97,28 @@ export function MailInternalNotesPanel({
         </div>
 
         <div className="space-y-1.5">
-          {notes.map((n) => (
-            <div
-              key={n.id}
-              className="rounded-lg bg-white/80 dark:bg-slate-900/80 border border-amber-200/70 dark:border-amber-900/50 px-3 py-2 text-xs"
-            >
-              <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                <span className="font-semibold text-slate-700 dark:text-slate-300">
-                  {n.author_email || n.author_name}
-                </span>
-                <span className="font-mono">Internal</span>
+          {notes.length === 0 ? (
+            <p className="text-xs text-amber-800/80 dark:text-amber-300/80">
+              No private internal notes on this thread yet.
+            </p>
+          ) : (
+            notes.map((n) => (
+              <div
+                key={n.id}
+                className="rounded-lg bg-white/80 dark:bg-slate-900/80 border border-amber-200/70 dark:border-amber-900/50 px-3 py-2 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">
+                    {n.author_email || n.author_name}
+                  </span>
+                  <span className="font-mono">Internal</span>
+                </div>
+                <p className="text-slate-800 dark:text-slate-200 mt-0.5">
+                  {n.body}
+                </p>
               </div>
-              <p className="text-slate-800 dark:text-slate-200 mt-0.5">
-                {n.body}
-              </p>
-            </div>
-          ))}
+            ))
+          )}
         </div>
 
         <form onSubmit={handleAddInternalNote} className="flex gap-2">

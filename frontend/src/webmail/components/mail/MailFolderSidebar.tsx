@@ -149,7 +149,7 @@ export function MailFolderSidebar({
         >
           <div className="min-w-0">
             <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-              {activeAccount?.email ?? userProfile.email}
+              {activeAccount?.email || userProfile.email || "SparkMail"}
             </p>
             <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate">
               {activeAccount?.providerLabel ?? "SparkMail Engine"}

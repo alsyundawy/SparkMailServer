@@ -33,6 +33,7 @@ export interface RemoteBootstrapPayload {
 }
 
 export const WEBMAIL_STORAGE_KEYS = [
+  "sparkmail_webmail_state_v3",
   "webmail_gui_client_state_v2",
   "webmail_gui_client_workspace_prefs_v1",
   "webmail_gui_client_shortcuts_v1",
@@ -45,18 +46,34 @@ const MAIL_SIEVE_ENDPOINT = "/api/v1/mail/sieve";
 const DAV_EVENTS_ENDPOINT = "/api/v1/dav/events";
 const DAV_BRIEFCASE_ENDPOINT = "/api/v1/dav/briefcase";
 
-export function clearWebmailClientCaches(): void {
-  if (typeof window !== "undefined") {
-    for (const key of WEBMAIL_STORAGE_KEYS) {
-      try {
-        window.localStorage.removeItem(key);
-        window.sessionStorage.removeItem(key);
-      } catch {
-        // Ignore restricted storage contexts
+function removeStorageKeysByPrefix(prefix: string): void {
+  try {
+    for (let idx = window.localStorage.length - 1; idx >= 0; idx -= 1) {
+      const k = window.localStorage.key(idx);
+      if (k?.startsWith(prefix)) {
+        window.localStorage.removeItem(k);
       }
     }
+  } catch {
+    // Ignore restricted storage contexts
   }
-  void clearMailboxSnapshotFromIdb().catch(() => undefined);
+}
+
+export function clearWebmailClientCaches(): void {
+  if (typeof window === "undefined") {
+    clearMailboxSnapshotFromIdb().catch(() => undefined);
+    return;
+  }
+  for (const key of WEBMAIL_STORAGE_KEYS) {
+    try {
+      window.localStorage.removeItem(key);
+      window.sessionStorage.removeItem(key);
+    } catch {
+      // Ignore restricted storage contexts
+    }
+  }
+  removeStorageKeysByPrefix(WEBMAIL_STORAGE_KEYS[0]);
+  clearMailboxSnapshotFromIdb().catch(() => undefined);
 }
 
 const EMPTY_BOOTSTRAP_PAYLOAD: RemoteBootstrapPayload = {
@@ -67,18 +84,22 @@ const EMPTY_BOOTSTRAP_PAYLOAD: RemoteBootstrapPayload = {
 };
 
 function resolveDefaultMailboxEmail(): string {
-  return ["inbox", "sparkmail.local"].join("@");
+  return ["mailbox", "localhost"].join("@");
 }
 
-function mapRemoteThreadToMessage(thread: RemoteThreadSummary): MailMessage {
+function mapRemoteThreadToMessage(
+  thread: RemoteThreadSummary,
+  accountEmail?: string,
+): MailMessage {
   const isoTimestamp = thread.last_message_at || new Date().toISOString();
+  const recipient = accountEmail?.trim() || resolveDefaultMailboxEmail();
   return {
     id: `srv-thread-${thread.id}`,
     accountId: "acc-primary",
     folder: "inbox",
     senderName: "SparkMail Server",
     senderEmail: resolveDefaultMailboxEmail(),
-    recipients: [["me", "sparkmail.local"].join("@")],
+    recipients: [recipient],
     subject: thread.subject || "(No subject)",
     snippet: `${thread.message_count} messages synced from server`,
     body: `${thread.subject}\n\nThread ID: ${thread.id}\nMessages: ${thread.message_count}`,
@@ -117,7 +138,7 @@ function mapRemoteDavEventToCalendarEvent(
   };
 }
 
-export async function loadRemoteBootstrap(): Promise<{
+export async function loadRemoteBootstrap(accountEmail?: string): Promise<{
   live: boolean;
   payload: RemoteBootstrapPayload;
   mappedMessages: MailMessage[];
@@ -150,8 +171,8 @@ export async function loadRemoteBootstrap(): Promise<{
       ],
     );
 
-    const mappedMessages = (threadsRes.threads ?? []).map(
-      mapRemoteThreadToMessage,
+    const mappedMessages = (threadsRes.threads ?? []).map((thread) =>
+      mapRemoteThreadToMessage(thread, accountEmail),
     );
     const mappedEvents = (eventsRes.events ?? [])
       .map(mapRemoteDavEventToCalendarEvent)

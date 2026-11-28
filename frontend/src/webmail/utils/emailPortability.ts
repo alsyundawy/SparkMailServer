@@ -1,33 +1,32 @@
 import type { MailFolderId, MailMessage, StoredMailFolder } from "../types";
 import { buildEmlContent } from "./webmailLogic";
 
-export const SAMPLE_MBOX_IMPORT = `From arsip-ti@nusantara-mail.co.id Thu Nov 26 09:15:00 2026
-From: Hendra Wijaya <hendra.wijaya@nusantara-mail.co.id>
-To: reihan.pratama@nusantara-mail.co.id
-Subject: Laporan Audit Keamanan Zimbra & TLS 1.3 (Impor .mbox)
-Date: Thu, 26 Nov 2026 09:15:00 +0700
+export const SAMPLE_MBOX_IMPORT = `From archive@example.com Thu Nov 26 09:15:00 2026
+From: Alex Morgan <alex.morgan@example.com>
+To: user@example.com
+Subject: Quarterly Security & TLS 1.3 Audit Summary (MBOX Import)
+Date: Thu, 26 Nov 2026 09:15:00 +0000
 X-Priority: 1
 
-Halo Reihan,
+Hello Team,
 
-Berikut salinan ringkasan audit keamanan server email korporat yang diimpor dari arsip .mbox.
-Seluruh port IMAP/SMTP telah menggunakan enkripsi TLS 1.3 dan proteksi SPF/DKIM/DMARC aktif.
+Attached is the TLS 1.3 and SPF/DKIM/DMARC verification audit summary imported from the mbox archive.
 
-Salam,
-Hendra Wijaya
+Regards,
+Alex Morgan
 
-From vendor@mitra-cloud.id Fri Nov 27 08:30:00 2026
-From: Tim Dukungan Mitra Cloud <support@mitra-cloud.id>
-To: reihan.pratama@nusantara-mail.co.id
-Subject: Konfirmasi Pencadangan Harian Klaster Email
-Date: Fri, 27 Nov 2026 08:30:00 +0700
+From ops@example.org Fri Nov 27 08:30:00 2026
+From: Operations Support <support@example.org>
+To: user@example.com
+Subject: Daily Mailbox Backup Verification
+Date: Fri, 27 Nov 2026 08:30:00 +0000
 
-Selamat pagi,
+Hello,
 
-Pencadangan otomatis seluruh mailbox telah selesai tanpa galat dengan ukuran terkompresi 4,2 GB.
+Automated Restic snapshot verification completed with zero errors.
 
-Terima kasih,
-Mitra Cloud Operations
+Regards,
+Operations Support
 `;
 
 function stripOuterQuotes(value: string): string {
@@ -135,10 +134,7 @@ export function parseEmlContent(
     folder: targetFolder,
     senderName: sender.name,
     senderEmail: sender.email,
-    recipients:
-      recipients.length > 0
-        ? recipients
-        : ["reihan.pratama@nusantara-mail.co.id"],
+    recipients: recipients.length > 0 ? recipients : ["mailbox@localhost"],
     cc: cc.length > 0 ? cc : undefined,
     subject,
     snippet: cleanBody.replace(/\s+/g, " ").slice(0, 120),

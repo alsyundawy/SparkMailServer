@@ -441,12 +441,12 @@ function formatPriorityHeader(priority?: MailMessage["priority"]): string {
 
 export function buildEmlContent(message: MailMessage): string {
   const dateHeader = new Date(message.timestamp).toUTCString();
-  const domain = message.senderEmail.split("@")[1] ?? "nusantara-mail.co.id";
+  const domain = message.senderEmail.split("@")[1] ?? "localhost";
   const lines = [
     `Return-Path: <${message.senderEmail}>`,
-    `Delivered-To: ${message.recipients[0] ?? "reihan.pratama@nusantara-mail.co.id"}`,
-    `Received: from mail.${domain} (TLSv1.3 cipher=TLS_AES_256_GCM_SHA384) by zimbra-edge.${domain}; ${dateHeader}`,
-    `Authentication-Results: zimbra-edge.${domain}; dkim=pass header.d=${domain}; spf=pass smtp.mailfrom=${domain}; dmarc=pass`,
+    `Delivered-To: ${message.recipients[0] ?? "mailbox@localhost"}`,
+    `Received: from mail.${domain} (TLSv1.3 cipher=TLS_AES_256_GCM_SHA384) by ${domain}; ${dateHeader}`,
+    `Authentication-Results: ${domain}; dkim=pass header.d=${domain}; spf=pass smtp.mailfrom=${domain}; dmarc=pass`,
     `Message-ID: <${message.id}.${Date.parse(message.timestamp) || 1795820000}@${domain}>`,
     `Date: ${dateHeader}`,
     `From: "${message.senderName}" <${message.senderEmail}>`,

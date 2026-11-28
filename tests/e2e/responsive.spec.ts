@@ -244,6 +244,9 @@ test.describe("SparkMailServer Cross-Device & Xiaomi Redmi/POCO Responsive Matri
     await expect(page.getByRole("alert").first()).toBeVisible();
     await page.getByPlaceholder(/Recipients/i).fill("ops@example.com");
     await page.getByPlaceholder(/Message subject/i).fill("E2E Sanity Check");
+    await page
+      .getByRole("textbox", { name: /Message Body/i })
+      .fill("Automated end-to-end delivery check.");
     await page.getByRole("button", { name: /Send Message/i }).click();
     await expect(
       page.getByText(/Sent "E2E Sanity Check"|Queued offline/i),
