@@ -354,8 +354,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </>
               ) : (
                 <>
-                  <div className="text-xs font-semibold text-text-primary truncate">
-                    {accountName || accountEmail || t("app.brand")}
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="text-xs font-semibold text-text-primary truncate">
+                      {accountName || accountEmail || t("app.brand")}
+                    </div>
+                    {role !== "user" && (
+                      <a
+                        href={
+                          typeof window !== "undefined"
+                            ? `https://${window.location.hostname}:19443/`
+                            : "https://localhost:19443/"
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={t("app.mode_admin")}
+                        className="shrink-0 inline-flex items-center gap-1 rounded border border-accent-primary/40 bg-accent-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-accent-text hover:bg-accent-primary hover:text-white transition-colors"
+                      >
+                        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                        <span>{t("app.open_admin")}</span>
+                      </a>
+                    )}
                   </div>
                   <div className="text-[11px] font-mono text-text-muted truncate">
                     {accountEmail || t("app.mode_webmail")}

@@ -5,6 +5,7 @@
     "mode_admin": "Konsol Admin (:19443)",
     "mode_webmail": "Webmail & Kolaborasi (:443)",
     "open_webmail": "Buka Webmail (:443)",
+    "open_admin": "Panel Admin",
     "command_placeholder": "Cari halaman, domain, kotak surat, atau perintah (Cmd+K)...",
     "command_short": "Cari halaman atau perintah...",
     "health_healthy": "Sehat",

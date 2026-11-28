@@ -98,6 +98,10 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
   const cpuText = telemetry
     ? `CPU ${safeFixed(telemetry.cpu_percent, 1)}%`
     : "Postfix / Dovecot / JMAP";
+  const adminPanelHref =
+    typeof window !== "undefined"
+      ? `https://${window.location.hostname}:19443/`
+      : "https://localhost:19443/";
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border-subtle bg-bg-card/90 backdrop-blur-md">
@@ -222,9 +226,27 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
             </div>
           ) : (
             account && (
-              <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-border-subtle bg-bg-elevated px-2.5 py-1 text-[11px] font-mono text-text-secondary max-w-56 whitespace-nowrap">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-status-success" />
-                <span className="truncate">{account.email}</span>
+              <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                <div className="hidden lg:flex items-center gap-1.5 rounded-full border border-border-subtle bg-bg-elevated px-2.5 py-1 text-[11px] font-mono text-text-secondary max-w-52 whitespace-nowrap">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-status-success" />
+                  <span className="truncate">{account.email}</span>
+                </div>
+                {account.role !== "user" && (
+                  <a
+                    href={adminPanelHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={t("app.mode_admin")}
+                    aria-label={t("app.open_admin")}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-accent-primary/40 bg-accent-primary/15 px-2.5 text-[11px] font-semibold text-accent-text hover:bg-accent-primary hover:text-white whitespace-nowrap transition-colors"
+                  >
+                    <Shield
+                      className="h-3.5 w-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{t("app.open_admin")}</span>
+                  </a>
+                )}
               </div>
             )
           )}
