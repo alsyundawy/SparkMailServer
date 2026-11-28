@@ -22,6 +22,7 @@ import { BackupsPage } from "./admin/BackupsPage";
 import { DmarcReportsPage } from "./admin/DmarcReportsPage";
 import { MailWorkspacePage } from "./webmail/MailWorkspacePage";
 import { WebmailProvider } from "../webmail/WebmailContext";
+import type { MailMessage } from "../webmail/types";
 import { AliasesPage } from "./admin/AliasesPage";
 import { CosPackagesPage } from "./admin/CosPackagesPage";
 import { TelemetryStatsPage } from "./admin/TelemetryStatsPage";
@@ -66,9 +67,47 @@ describe("SparkMailServer Pages & XSS Neutralization", () => {
   });
 
   it("strips script tags, blocks remote tracking images, and separates private internal notes", () => {
+    const xssSmokeMessage: MailMessage = {
+      id: "smoke-xss-1",
+      accountId: "acc-primary",
+      folder: "inbox",
+      senderName: "Security Tester",
+      senderEmail: "security@example.com",
+      recipients: ["postmaster@example.com"],
+      subject: "Sanitization & Privacy Guard Check",
+      snippet: "Sanitized message body preview",
+      body: "Verified clean content.",
+      bodyHtml:
+        '<img src="https://tracker.external.example/pixel.png" alt="tracker" /><script>window.__xss_executed = true;</script><p>Verified clean content.</p>',
+      timestamp: "2026-11-28T08:00:00Z",
+      isRead: false,
+      isStarred: false,
+      tagIds: [],
+      attachments: [],
+    };
     const { container } = render(
       <I18nextProvider i18n={i18n}>
-        <WebmailProvider>
+        <WebmailProvider
+          initialMessages={[xssSmokeMessage]}
+          account={{
+            id: "acc-smoke-1",
+            org_id: "org-1",
+            domain_id: "dom-1",
+            email: "postmaster@example.com",
+            local_part: "postmaster",
+            display_name: "Postmaster",
+            role: "user",
+            locale: "en",
+            theme: "light",
+            status: "active",
+            quota_mb: 10240,
+            used_mb: 10,
+            outbound_limit_hour: 100,
+            totp_enabled: false,
+            litigation_hold: false,
+            created_at: "2026-11-28T00:00:00Z",
+          }}
+        >
           <MailWorkspacePage />
         </WebmailProvider>
       </I18nextProvider>,

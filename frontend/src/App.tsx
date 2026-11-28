@@ -315,7 +315,7 @@ export function App(): React.ReactElement {
     workspacePlane !== "webmail" && account.role !== "user";
 
   return (
-    <WebmailProvider>
+    <WebmailProvider key={account.email} account={account}>
       <div className="min-h-dvh bg-bg-canvas text-text-primary flex flex-col">
         <ForcePasswordResetModal
           open={

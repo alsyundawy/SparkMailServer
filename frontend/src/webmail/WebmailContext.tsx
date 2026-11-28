@@ -38,6 +38,7 @@ import {
   INITIAL_USER_PROFILE,
   INITIAL_CANNED_RESPONSES,
 } from "./data/seedData";
+import type { MailboxAccount } from "../types";
 import { useOnlineStatus } from "./hooks/useOnlineStatus";
 import type {
   ActiveSessionDevice,
@@ -130,7 +131,14 @@ function persistWorkspacePrefs(prefs: WorkspacePrefs): void {
   writeStoredListPaneWidth(clampListPaneWidth(prefs.listPaneWidth));
 }
 
-const STORAGE_KEY = "webmail_gui_client_state_v2";
+const STORAGE_KEY_PREFIX = "sparkmail_webmail_state_v3";
+const LEGACY_STORAGE_KEYS = ["webmail_gui_client_state_v2"] as const;
+
+function resolveStorageKey(accountEmail?: string): string {
+  return accountEmail
+    ? `${STORAGE_KEY_PREFIX}:${accountEmail.toLowerCase()}`
+    : STORAGE_KEY_PREFIX;
+}
 
 interface PersistedWebmailState {
   messages: MailMessage[];
@@ -156,9 +164,68 @@ interface PersistedWebmailState {
   userProfile: UserProfile;
 }
 
-function buildDefaultPersistedState(): PersistedWebmailState {
+function buildAccountIdentityDefaults(account?: MailboxAccount | null): {
+  userProfile: UserProfile;
+  mailAccounts: MailAccount[];
+  identities: SenderIdentity[];
+  serverHost: string;
+} {
+  const runtimeHost =
+    typeof window !== "undefined" ? window.location.hostname : "localhost";
+  if (!account?.email) {
+    return {
+      userProfile: INITIAL_USER_PROFILE,
+      mailAccounts: INITIAL_MAIL_ACCOUNTS,
+      identities: INITIAL_IDENTITIES,
+      serverHost: runtimeHost || INITIAL_SYNC_SETTINGS.serverHost,
+    };
+  }
+  const email = account.email;
+  const localPart = email.split("@")[0] || "user";
+  const domainPart = email.split("@")[1] || runtimeHost || "localhost";
+  const displayName = account.display_name || localPart;
   return {
-    messages: INITIAL_MESSAGES,
+    userProfile: {
+      name: displayName,
+      email,
+      role: account.role === "user" ? "User" : "Mailbox Operator",
+      organization: domainPart,
+      quotaUsedMb: account.used_mb || 0,
+      quotaTotalMb: account.quota_mb || 10240,
+    },
+    mailAccounts: [
+      {
+        id: account.id || "acc-primary",
+        name: displayName,
+        email,
+        server: runtimeHost || domainPart,
+        providerLabel: "SparkMail Engine",
+        unreadBadge: 0,
+        color: "#2563EB",
+      },
+    ],
+    identities: [
+      {
+        id: "id-primary",
+        label: "Primary Identity",
+        displayName,
+        email,
+        organization: domainPart,
+        signature: "",
+        isDefault: true,
+      },
+    ],
+    serverHost: runtimeHost || domainPart,
+  };
+}
+
+function buildDefaultPersistedState(
+  account?: MailboxAccount | null,
+  initialMessages: MailMessage[] = INITIAL_MESSAGES,
+): PersistedWebmailState {
+  const acctDefaults = buildAccountIdentityDefaults(account);
+  return {
+    messages: initialMessages,
     customFolders: INITIAL_CUSTOM_FOLDERS,
     smartFolders: INITIAL_SMART_FOLDERS,
     tags: INITIAL_TAGS,
@@ -169,43 +236,83 @@ function buildDefaultPersistedState(): PersistedWebmailState {
     tasks: INITIAL_TASKS,
     briefcaseFiles: INITIAL_BRIEFCASE_FILES,
     notes: INITIAL_NOTES,
-    identities: INITIAL_IDENTITIES,
+    identities: acctDefaults.identities,
     cannedResponses: INITIAL_CANNED_RESPONSES,
     sieveRules: INITIAL_SIEVE_RULES,
-    mailAccounts: INITIAL_MAIL_ACCOUNTS,
+    mailAccounts: acctDefaults.mailAccounts,
     appPasswords: INITIAL_APP_PASSWORDS,
     activeSessions: INITIAL_ACTIVE_SESSIONS,
-    syncSettings: INITIAL_SYNC_SETTINGS,
+    syncSettings: {
+      ...INITIAL_SYNC_SETTINGS,
+      serverHost: acctDefaults.serverHost,
+    },
     syncLogs: INITIAL_SYNC_LOGS,
     offlineQueue: [],
-    userProfile: INITIAL_USER_PROFILE,
+    userProfile: acctDefaults.userProfile,
   };
 }
 
-function loadInitialPersistedState(): PersistedWebmailState {
-  const defaults = buildDefaultPersistedState();
+function purgeLegacyStorage(): void {
+  if (typeof window === "undefined") return;
+  for (const legacyKey of LEGACY_STORAGE_KEYS) {
+    try {
+      window.localStorage.removeItem(legacyKey);
+    } catch {
+      // Ignore storage failures
+    }
+  }
+}
+
+function mergeParsedSyncSettings(
+  defaults: SyncSettings,
+  parsed?: SyncSettings,
+): SyncSettings {
+  if (!parsed) return defaults;
+  return {
+    ...defaults,
+    ...parsed,
+    protocols: { ...defaults.protocols, ...parsed.protocols },
+    modules: { ...defaults.modules, ...parsed.modules },
+  };
+}
+
+function loadInitialPersistedState(
+  account?: MailboxAccount | null,
+  initialMessages?: MailMessage[],
+): PersistedWebmailState {
+  purgeLegacyStorage();
+  const defaults = buildDefaultPersistedState(account, initialMessages);
   if (typeof window === "undefined") return defaults;
+  if (initialMessages && initialMessages.length > 0) return defaults;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(resolveStorageKey(account?.email));
     if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<PersistedWebmailState>;
+    if (
+      account?.email &&
+      parsed.userProfile?.email &&
+      parsed.userProfile.email.toLowerCase() !== account.email.toLowerCase()
+    ) {
+      return defaults;
+    }
     return {
       ...defaults,
       ...parsed,
-      syncSettings: parsed.syncSettings
-        ? {
-            ...defaults.syncSettings,
-            ...parsed.syncSettings,
-            protocols: {
-              ...defaults.syncSettings.protocols,
-              ...parsed.syncSettings.protocols,
-            },
-            modules: {
-              ...defaults.syncSettings.modules,
-              ...parsed.syncSettings.modules,
-            },
-          }
-        : defaults.syncSettings,
+      userProfile: parsed.userProfile?.email
+        ? parsed.userProfile
+        : defaults.userProfile,
+      mailAccounts:
+        parsed.mailAccounts && parsed.mailAccounts.length > 0
+          ? parsed.mailAccounts
+          : defaults.mailAccounts,
+      identities:
+        parsed.identities && parsed.identities.length > 0
+          ? parsed.identities
+          : defaults.identities,
+      syncSettings: mergeParsedSyncSettings(
+        defaults.syncSettings,
+        parsed.syncSettings,
+      ),
     };
   } catch {
     return defaults;
@@ -347,12 +454,17 @@ export function useWebmail(): WebmailContextValue {
 
 export function WebmailProvider({
   children,
+  account = null,
+  initialMessages,
 }: {
   readonly children: React.ReactNode;
+  readonly account?: MailboxAccount | null;
+  readonly initialMessages?: MailMessage[];
 }) {
+  const storageKey = resolveStorageKey(account?.email);
   const { isOnline } = useOnlineStatus();
   const [state, setState] = useState<PersistedWebmailState>(() =>
-    loadInitialPersistedState(),
+    loadInitialPersistedState(account, initialMessages),
   );
   const [workspacePrefs, setWorkspacePrefs] = useState<WorkspacePrefs>(() =>
     loadInitialWorkspacePrefs(),
@@ -392,30 +504,32 @@ export function WebmailProvider({
 
   useEffect(() => {
     let active = true;
+    if (initialMessages && initialMessages.length > 0) {
+      return () => {
+        active = false;
+      };
+    }
     void (async () => {
       const idbSnapshot =
         await loadMailboxSnapshotFromIdb<Partial<PersistedWebmailState>>();
-      const remote = await loadRemoteBootstrap();
+      const remote = await loadRemoteBootstrap(account?.email);
       if (!active) return;
       setState((prev) => {
         let mergedMessages = prev.messages;
-        if (remote.mappedMessages.length > 0) {
-          mergedMessages = [
-            ...remote.mappedMessages,
-            ...prev.messages.filter((m) => !m.id.startsWith("srv-thread-")),
-          ];
-        } else if (idbSnapshot?.messages?.length) {
+        if (remote.live) {
+          const pendingLocal = prev.messages.filter(
+            (m) => m.syncStatus === "pending_offline",
+          );
+          mergedMessages = [...remote.mappedMessages, ...pendingLocal];
+        } else if (
+          idbSnapshot?.messages?.length &&
+          idbSnapshot.userProfile?.email === prev.userProfile.email
+        ) {
           mergedMessages = idbSnapshot.messages;
         } else {
-          // Keep initial local state
+          // Keep initial empty template state
         }
-        const mergedEvents =
-          remote.mappedEvents.length > 0
-            ? [
-                ...remote.mappedEvents,
-                ...prev.events.filter((e) => !e.id.startsWith("srv-ev-")),
-              ]
-            : prev.events;
+        const mergedEvents = remote.live ? remote.mappedEvents : prev.events;
         return {
           ...prev,
           messages: mergedMessages,
@@ -426,16 +540,17 @@ export function WebmailProvider({
     return () => {
       active = false;
     };
-  }, []);
+  }, [account?.email, initialMessages]);
 
   useEffect(() => {
+    if (initialMessages && initialMessages.length > 0) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(storageKey, JSON.stringify(state));
     } catch {
       // Ignore quota errors
     }
     void saveMailboxSnapshotToIdb(state);
-  }, [state]);
+  }, [state, storageKey, initialMessages]);
 
   useEffect(() => {
     if (!isOnline || state.offlineQueue.length === 0) return undefined;

@@ -1232,10 +1232,10 @@ test("emailPortability parses .eml and .mbox imports and builds valid .mbox arch
     "inbox",
   );
   expect(importedSample).toHaveLength(2);
-  expect(importedSample[0].senderName).toBe("Hendra Wijaya");
+  expect(importedSample[0].senderName).toBe("Alex Morgan");
   expect(importedSample[0].folder).toBe("inbox");
   expect(importedSample[0].priority).toBe("high");
-  expect(importedSample[1].senderEmail).toBe("support@mitra-cloud.id");
+  expect(importedSample[1].senderEmail).toBe("support@example.org");
 
   const singleEml = parseEmlContent(
     "From: Admin <admin@kampus.ac.id>\nTo: user@kampus.ac.id\nSubject: Uji Impor EML\n\nHalo dunia.",
@@ -1568,7 +1568,8 @@ test("Universal reply templates (18 total: 3 initial + 15 new) and universal dra
     ).toBe(true);
   }
 
-  // Verify all 10 universal draft templates exist in INITIAL_CANNED_RESPONSES and INITIAL_MESSAGES (folder: 'drafts')
+  // Verify all 10 universal draft templates exist in INITIAL_CANNED_RESPONSES while INITIAL_MESSAGES stays empty (no pre-seeded emails)
+  expect(INITIAL_MESSAGES).toHaveLength(0);
   for (let i = 1; i <= 10; i += 1) {
     const draftTpl = INITIAL_CANNED_RESPONSES.find(
       (item) => item.id === `draft-tpl-${i}`,
@@ -1580,13 +1581,6 @@ test("Universal reply templates (18 total: 3 initial + 15 new) and universal dra
       validateEmailTemplate({ title: draftTpl.title, body: draftTpl.body })
         .valid,
     ).toBe(true);
-
-    const draftMsg = INITIAL_MESSAGES.find(
-      (msg) => msg.id === `msg-draft-${i}`,
-    );
-    expect(draftMsg).toBeTruthy();
-    if (!draftMsg) throw new Error(`Expected msg-draft-${i}`);
-    expect(draftMsg.folder).toBe("drafts");
   }
 
   // Verify Plain Text mode strips all HTML tags/code and round-trips cleanly back to HTML
