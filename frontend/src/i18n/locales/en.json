@@ -67,10 +67,20 @@
     "collapse": "Collapse Sidebar",
     "expand": "Expand Sidebar",
     "quick_settings": "Quick Settings",
-    "customize_menu": "Sidebar Menu",
+    "customize_menu": "Navigation Tabs",
     "all_settings": "Full Settings",
     "cos_locked": "Admin COS",
     "reset_menu": "Reset"
+  },
+  "profile": {
+    "menu_label": "Account Profile",
+    "cos_tier": "COS Tier",
+    "quota_usage": "Mailbox Quota",
+    "mfa_active": "2FA Active",
+    "mfa_standard": "Password Auth",
+    "open_settings": "Account & Settings",
+    "appearance": "Theme",
+    "language": "Language"
   },
   "nav": {
     "overview": "Admin Bento Overview",
@@ -106,6 +116,12 @@
     "mobile_devices": "Mobile Devices & EAS",
     "webmail": "Webmail Workspace",
     "shared_inbox": "Shared Inbox & Triage",
+    "tab_mail": "Mail",
+    "tab_calendar": "Calendar",
+    "tab_contacts": "Contacts",
+    "tab_tasks": "Tasks",
+    "tab_briefcase": "Briefcase",
+    "tab_settings": "Settings",
     "calendar": "Calendar & Resources",
     "tasks": "Tasks (VTODO)",
     "contacts": "Contacts & Corporate GAL",
@@ -168,6 +184,7 @@
   },
   "webmail": {
     "compose": "Compose",
+    "personal_mail": "Mailbox",
     "reply": "Reply",
     "reply_all": "Reply All",
     "forward": "Forward",

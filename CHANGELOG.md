@@ -4,6 +4,16 @@ All notable changes to **SparkMailServer** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-11-28
+
+### Changed
+
+- **Unified Single-Page Top-Tab Webmail Layout (`Navbar.tsx`, `App.tsx`, `WebmailProfileMenu.tsx`, `SidebarQuickSettings.tsx`, `MailWorkspacePage.tsx`, `MailView.tsx`):**
+  - Removed the global left application sidebar in Webmail mode (Admin Console retains its left sidebar unchanged) and replaced it with a centered horizontal multi-tab navigation bar (`Mail | Calendar | Contacts | Tasks | Briefcase | Settings`, collapsing cleanly into an attached scrollable strip below `< 1024px`).
+  - Added top-right `WebmailProfileMenu` displaying avatar initials, COS tier badge, 2FA status, live Quota bar, Light/Dark & EN/ID controls, Settings link, `:19443` Admin Panel shortcut for eligible roles, and Sign Out.
+  - Adapted `SidebarQuickSettings` (`variant="topbar"`) to dropdown mode directly in the Webmail top bar alongside notification alerts, added density toggles and COS-gated tab customization (`Reset` / `Reset Tabs`), added an inline `[ Mailbox | Shared Inbox ]` segmented switcher inside `MailWorkspacePage`, and constrained desktop `MailView` to viewport height (`lg:h-[calc(100dvh-8.25rem)]`).
+  - Expanded verified EN/ID translation parity (`check_i18n_parity.py`) from `228` to `243` matched keys across `en.json` and `id.json`.
+
 ## [1.1.1] - 2026-11-28
 
 ### Added

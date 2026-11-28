@@ -40,6 +40,7 @@ import { WebmailProvider } from "./webmail/WebmailContext";
 export interface WorkspaceRouteProps {
   readonly apiEnabled?: boolean;
   readonly metrics?: OverviewMetrics | null;
+  readonly onSelectTab?: (tabId: string) => void;
   readonly onImpersonateAccount?: (acc: MailboxAccount) => void;
 }
 
@@ -402,6 +403,8 @@ export function App(): React.ReactElement {
           account={account}
           workspaceMode={workspaceMode}
           workspacePlane={workspacePlane}
+          currentTab={currentTab}
+          onSelectTab={(tab) => setCurrentTab(tab)}
           onSwitchWorkspace={
             workspacePlane
               ? undefined
@@ -438,21 +441,29 @@ export function App(): React.ReactElement {
           apiEnabled={apiEnabled}
         />
         <div className="flex flex-1 min-w-0">
-          <Sidebar
-            currentTab={currentTab}
-            onSelectTab={setCurrentTab}
-            role={account.role}
-            workspaceMode={workspaceMode}
-            accountEmail={account.email}
-            accountName={account.display_name}
-            isDark={isDark}
-            onToggleTheme={handleToggleTheme}
-            isCollapsed={sidebarCollapsed}
-            onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
-            isMobileOpen={mobileMenuOpen}
-            onCloseMobile={() => setMobileMenuOpen(false)}
-          />
-          <main className="flex-1 min-w-0 p-3 sm:p-6">
+          {workspaceMode === "admin" && (
+            <Sidebar
+              currentTab={currentTab}
+              onSelectTab={setCurrentTab}
+              role={account.role}
+              workspaceMode={workspaceMode}
+              accountEmail={account.email}
+              accountName={account.display_name}
+              isDark={isDark}
+              onToggleTheme={handleToggleTheme}
+              isCollapsed={sidebarCollapsed}
+              onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+              isMobileOpen={mobileMenuOpen}
+              onCloseMobile={() => setMobileMenuOpen(false)}
+            />
+          )}
+          <main
+            className={
+              workspaceMode === "webmail"
+                ? "flex-1 min-w-0 p-2 sm:p-4 lg:px-5 lg:py-3"
+                : "flex-1 min-w-0 p-3 sm:p-6"
+            }
+          >
             <ErrorBoundary resetKey={currentTab}>
               <Suspense
                 fallback={
@@ -467,6 +478,7 @@ export function App(): React.ReactElement {
                 <ActivePage
                   apiEnabled={apiEnabled}
                   metrics={liveOverview}
+                  onSelectTab={setCurrentTab}
                   onImpersonateAccount={(targetAcc) => {
                     setImpersonatedEmail(targetAcc.email);
                     if (apiEnabled) {

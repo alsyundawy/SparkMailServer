@@ -290,12 +290,21 @@ test.describe("SparkMailServer Cross-Device & Xiaomi Redmi/POCO Responsive Matri
     await expect(page.locator("main h1")).toBeVisible();
     await assertNoHorizontalOverflow(page, "desktop settings portal");
 
-    // Verify Quick Settings popover fits inside Xiaomi POCO landscape mobile drawer without cut-off
+    // Webmail has no left app sidebar; top-right profile & quick settings sit in Navbar
+    await expect(
+      page.locator('aside[aria-label="Primary Sidebar Navigation"]'),
+    ).toHaveCount(0);
+
+    const profileBtn = page.getByTestId("webmail-profile-btn");
+    await expect(profileBtn).toBeVisible();
+    await profileBtn.click();
+    await expect(page.getByTestId("webmail-profile-panel")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // Verify Quick Settings popover fits cleanly in Xiaomi POCO landscape without horizontal overflow
     await page.setViewportSize({ width: 851, height: 393 });
-    await page
-      .getByRole("button", { name: /sidebar|Collapse|Expand/i })
-      .first()
-      .click();
+    await assertNoHorizontalOverflow(page, "poco-landscape webmail");
+    await assertHeaderNoOverlap(page, 851, "poco-landscape webmail");
     const qsBtn = page.getByTestId("sidebar-quick-settings-btn");
     await expect(qsBtn).toBeVisible();
     await qsBtn.click();
