@@ -177,3 +177,70 @@ func TestUnified5EnginePipelineAndWireProtocol(t *testing.T) {
 	}
 	_ = cConn.Close()
 }
+
+func TestSpamhausRateLimitIgnoredAndDQSAndThreatCheck(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+
+	// Configure DQS key + enable ThreatIntel penalty
+	cfg := DefaultSettings()
+	cfg.SpamhausDQSKey = "dqskey1234"
+	cfg.ThreatIntelEnabled = true
+	cfg.ThreatIntelPenalty = 6.0
+	if err := SaveSettings(ctx, db, cfg); err != nil {
+		t.Fatal(err)
+	}
+
+	res := &mockResolver{
+		mxDomains: map[string]bool{"good.example.org": true, "phish.example.net": true},
+	}
+	eng := NewEngine(db, &dqsRateLimitMockResolver{base: res})
+	eng.ThreatCheck = func(_ context.Context, dom string) (bool, string) {
+		return dom == "phish.example.net", "SEFINEK-PHISHING-ARMY"
+	}
+
+	// Clean sender receives Spamhaus 127.255.255.254 diagnostic IP (open resolver / rate limit) -> MUST NOT trigger DNSBL REJECT
+	clean := eng.Evaluate(ctx, PolicyRequest{
+		ProtocolState: "RCPT",
+		ClientAddress: "203.0.113.50",
+		ClientName:    "mail.good.example.org",
+		HeloName:      "mail.good.example.org",
+		Sender:        "hello@good.example.org",
+		Recipient:     "alice@example.com",
+	})
+	if clean.Score > 0.5 || clean.Verdict == "REJECT" {
+		t.Fatalf("expected 127.255.255.254 diagnostic response not to penalize sender, got %+v", clean)
+	}
+
+	// Threat-intel phishing sender domain triggers DEFER/REJECT penalty
+	phish := eng.Evaluate(ctx, PolicyRequest{
+		ProtocolState: "RCPT",
+		ClientAddress: "203.0.113.51",
+		ClientName:    "mail.phish.example.net",
+		HeloName:      "mail.phish.example.net",
+		Sender:        "alert@phish.example.net",
+		Recipient:     "alice@example.com",
+	})
+	if phish.Score < 5.0 || phish.Verdict == "DUNNO" {
+		t.Fatalf("expected ThreatIntel phishing score penalty, got %+v", phish)
+	}
+}
+
+type dqsRateLimitMockResolver struct {
+	base *mockResolver
+}
+
+func (d *dqsRateLimitMockResolver) LookupIP(ctx context.Context, host string) ([]string, error) {
+	if strings.Contains(strings.ToLower(host), "dqskey1234.zen.dq.spamhaus.net") {
+		return []string{"127.255.255.254"}, nil
+	}
+	return d.base.LookupIP(ctx, host)
+}
+
+func (d *dqsRateLimitMockResolver) LookupAddr(ctx context.Context, ip string) ([]string, error) {
+	return d.base.LookupAddr(ctx, ip)
+}
+
+func (d *dqsRateLimitMockResolver) LookupMX(ctx context.Context, dom string) ([]string, error) {
+	return d.base.LookupMX(ctx, dom)
+}

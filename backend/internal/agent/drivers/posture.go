@@ -277,5 +277,8 @@ func CollectSecurityPostureFacts(ctx context.Context, profile config.DistroProfi
 		facts.SELinuxOrAppArmorActive = err == nil && strings.TrimSpace(string(raw)) == "1"
 	}
 
-	return EvaluateSecurityPostureFacts(facts)
+	resp := EvaluateSecurityPostureFacts(facts)
+	ext := CollectExtendedPostureChecks(ctx)
+	resp.Warnings = append(resp.Warnings, ext.Warnings...)
+	return resp
 }

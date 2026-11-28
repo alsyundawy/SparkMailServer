@@ -28,6 +28,7 @@ import (
 
 	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/execsafe"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/agent/netfetch"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/threatintel"
 )
 
 const dkimRecordPrefix = "v=DKIM1"
@@ -107,12 +108,8 @@ type MailboxSyncConfig struct {
 	RatelimitBurst    uint32
 }
 
-var activeRBLProviders = []string{
-	"zen.spamhaus.org",
-	"bl.spamcop.net",
-	"b.barracudacentral.org",
-	"psbl.surriel.com",
-}
+// activeRBLProviders mirrors threatintel.DefaultServerRBLZones (7 concurrent IP RBL providers via Unbound 127.0.0.1:53).
+var activeRBLProviders = threatintel.DefaultServerRBLZones
 
 func generateRspamadmDKIMPair(ctx context.Context, domainName, dkimSelector, rsaKeyFile, edKeyFile string) (rsaRecord, edRecord string, err error) {
 	rspamadm := activeRspamadmBin()
@@ -584,32 +581,44 @@ func extractDKIMRecord(output string) string {
 	return strings.TrimSpace(output)
 }
 
-// CheckRBLStatus queries active DNSBL providers for a validated public IPv4 address.
-func CheckRBLStatus(ctx context.Context, serverIP string) (bool, []RBLListing, error) {
-	ip := net.ParseIP(strings.TrimSpace(serverIP))
-	if ip == nil || ip.To4() == nil {
-		return false, nil, fmt.Errorf("invalid IPv4 address: %q", serverIP)
-	}
-	if !netfetch.IsPublicIP(ip) {
-		return false, nil, fmt.Errorf("refusing RBL check on non-public IPv4 address: %q", serverIP)
-	}
-	parts := strings.Split(ip.To4().String(), ".")
-	revIP := fmt.Sprintf("%s.%s.%s.%s", parts[3], parts[2], parts[1], parts[0])
-	results := make([]RBLListing, 0, len(activeRBLProviders))
-	clean := true
-	resolver := &net.Resolver{}
+// RBLResolverOverride allows offline deterministic unit tests without requiring a live socket on 127.0.0.1:53.
+var RBLResolverOverride threatintel.DNSLookup
 
-	for _, provider := range activeRBLProviders {
-		lookupHost := fmt.Sprintf("%s.%s", revIP, provider)
-		lookupCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
-		ips, err := resolver.LookupIP(lookupCtx, "ip4", lookupHost)
-		cancel()
-		if err == nil && len(ips) > 0 {
-			clean = false
-			results = append(results, RBLListing{Provider: provider, Listed: true, Detail: fmt.Sprintf("Listed (%s)", ips[0].String())})
-		} else {
-			results = append(results, RBLListing{Provider: provider, Listed: false, Detail: "Clean"})
+// CheckRBLStatus queries Unbound-pinned DNSBL providers concurrently and filters Spamhaus diagnostic codes (SMS-GW-05).
+func CheckRBLStatus(ctx context.Context, serverIP string) (bool, []RBLListing, error) {
+	rep, err := CheckRBLStatusWithOptions(ctx, serverIP, "", nil)
+	if err != nil {
+		return false, nil, err
+	}
+	results := make([]RBLListing, 0, len(rep.Results))
+	for _, r := range rep.Results {
+		results = append(results, RBLListing{
+			Provider: r.Provider,
+			Listed:   r.Listed,
+			Detail:   r.Detail,
+		})
+	}
+	return rep.Clean, results, nil
+}
+
+// CheckRBLStatusWithOptions returns detailed concurrent multi-RBL telemetry with optional Spamhaus DQS key support.
+func CheckRBLStatusWithOptions(ctx context.Context, serverIP, dqsKey string, zones []string) (threatintel.RBLReport, error) {
+	trimmed := strings.TrimSpace(serverIP)
+	if trimmed != "" {
+		ip := net.ParseIP(trimmed)
+		if ip == nil {
+			return threatintel.RBLReport{}, fmt.Errorf("invalid IP address: %q", serverIP)
+		}
+		if !netfetch.IsPublicIP(ip) {
+			return threatintel.RBLReport{}, fmt.Errorf("refusing RBL check on non-public IP address: %q", serverIP)
 		}
 	}
-	return clean, results, nil
+	resolver := RBLResolverOverride
+	if resolver == nil {
+		resolver = threatintel.NewUnboundResolver("127.0.0.1:53")
+	}
+	if len(zones) == 0 {
+		zones = activeRBLProviders
+	}
+	return threatintel.CheckIPAcrossRBLs(ctx, resolver, trimmed, dqsKey, zones)
 }

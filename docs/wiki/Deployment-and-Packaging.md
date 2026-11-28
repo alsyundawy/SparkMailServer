@@ -9,7 +9,7 @@
 ## Building Artifacts, SBOM & Installer Staging
 
 ```bash
-# Build all static Linux amd64 binaries (agent, web, cli, worker, eas-bridge) and React SPA
+# Build all static Linux amd64 binaries (agent, web, cli, worker, eas-bridge, policyd) and React SPA
 make build-all
 
 # Generate CycloneDX 1.5 JSON SBOM manifest (Go modules + frontend package-lock.json)
@@ -28,7 +28,7 @@ make sbom
 sudo bash installer/install.sh
 ```
 
-During `deploy_configs_and_services`, the installer copies compiled `dist/bin/sparkmail-*` binaries and `sparkmail-ctl` into `/usr/local/bin/`, compiles latest official **Unbound (`>= 1.26.2`)** into `/opt/sparkmail/unbound` (`scripts/build_dnscache.sh`), syncs compiled SPA assets (`dist/web` or `frontend/dist`) into `/usr/share/sparkmail/frontend/dist/`, installs the Postfix `master.cf` release fragment (`127.0.0.1:10025`, `no_milters`) directly into `/etc/postfix/master.cf`, initializes `/etc/dovecot/users` and `/etc/sparkmail/sparkmail.yaml` (`listen_admin_addr: 127.0.0.1:19440`, `listen_web_addr: 127.0.0.1:12080`), configures hardened Zimbra-style `systemd` units (`sparkmail-dnscache`, `sparkmail-mta`, `sparkmail-store`, `sparkmail-antispam`, `sparkmail-antivirus`, `sparkmail-cache`, `sparkmail-proxy`, `sparkmail-agent`, `sparkmail-web`, `sparkmail-worker`, `sparkmail-eas`), applies `99-sparkmail.conf` kernel sysctl tuning, loads `nftables`/`firewalld` rules (including ManageSieve `4190`, SSH `1688/22`, Webmail `80/443`, and Admin `19443`), enforces native version floors, and initializes the dual SQLite/PostgreSQL schema. See [FIREWALL_PORT_MATRIX.md](../security/FIREWALL_PORT_MATRIX.md) for complete Zimbra-style firewall documentation.
+During `deploy_configs_and_services`, the installer copies compiled `dist/bin/sparkmail-*` binaries and `sparkmail-ctl` into `/usr/local/bin/`, compiles latest official **Unbound (`>= 1.26.2`)** with `respip` + `libev`/`threads` into `/opt/sparkmail/unbound` (`scripts/build_dnscache.sh`), installs `/etc/sparkmail/unbound/local.d/{00-cookies.conf,10-rpz.conf}`, applies `99-sparkmail.conf` and `90-unbound-performance.conf` kernel sysctls plus `limits/99-sparkmail.conf`, pre-creates `/etc/rspamd/{local.d,maps.d}` (`0755`), syncs compiled SPA assets (`dist/web` or `frontend/dist`) into `/usr/share/sparkmail/frontend/dist/`, configures Postfix `postscreen` (`25/tcp`), `smtpd_forbid_bare_newline = yes`, ordered `10026` -> `11332` Milters, loop-free `10025`/`10028` reinjection, Dovecot `2.4.5` drop-in `/etc/dovecot/conf.d/99-sparkmail.conf`, hardened Zimbra-style `systemd` units (`sparkmail-{dnscache,mta,store,antispam,antivirus,amavis,policyd,cache,proxy,agent,web,worker,eas}`), `nftables`/`firewalld` rules, native version floor checks, and paired SQL migrations (`001–004`). See [FIREWALL_PORT_MATRIX.md](../security/FIREWALL_PORT_MATRIX.md) for complete Zimbra-style firewall documentation.
 
 ## Staging VM Automation
 

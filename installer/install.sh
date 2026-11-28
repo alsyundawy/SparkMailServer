@@ -87,10 +87,17 @@ deploy_configs_and_services() {
   if ! id -u unbound >/dev/null 2>&1; then
     useradd --system --no-create-home --shell /usr/sbin/nologin --home-dir /var/lib/unbound unbound
   fi
-  install -d -m 0755 /etc/sparkmail/unbound /etc/sparkmail/unbound/local.d
+  install -d -m 0755 /etc/sparkmail/unbound /etc/sparkmail/unbound/local.d /etc/sparkmail/unbound/rpz
   install -d -m 0750 -o unbound -g unbound /var/lib/unbound /run/sparkmail-dnscache
   if [[ -f ${src_dir}/installer/unbound/sparkmail-dnscache.conf ]]; then
     install -m 0644 "${src_dir}/installer/unbound/sparkmail-dnscache.conf" /etc/sparkmail/unbound/unbound.conf
+  fi
+  if [[ ! -f /etc/sparkmail/unbound/local.d/00-cookies.conf ]]; then
+    printf 'server:\n  cookie-secret: "%s"\n' "$(openssl rand -hex 16)" >/etc/sparkmail/unbound/local.d/00-cookies.conf
+    chmod 0640 /etc/sparkmail/unbound/local.d/00-cookies.conf
+  fi
+  if [[ ! -f /etc/sparkmail/unbound/local.d/10-rpz.conf ]]; then
+    printf '# SparkMailServer Unbound RPZ opt-in configuration\n' >/etc/sparkmail/unbound/local.d/10-rpz.conf
   fi
 
   if [[ -x ${src_dir}/scripts/build_dnscache.sh ]]; then
@@ -98,10 +105,17 @@ deploy_configs_and_services() {
   fi
 
   install -m 0644 "${src_dir}/installer/sysctl/99-sparkmail.conf" /etc/sysctl.d/99-sparkmail.conf
+  if [[ -f ${src_dir}/installer/sysctl/90-unbound-performance.conf ]]; then
+    install -m 0644 "${src_dir}/installer/sysctl/90-unbound-performance.conf" /etc/sysctl.d/90-unbound-performance.conf
+  fi
+  if [[ -f ${src_dir}/installer/limits/99-sparkmail.conf ]]; then
+    install -d -m 0755 /etc/security/limits.d
+    install -m 0644 "${src_dir}/installer/limits/99-sparkmail.conf" /etc/security/limits.d/99-sparkmail.conf
+  fi
   sysctl --system >/dev/null 2>&1 || true
 
   install -m 0644 "${src_dir}/installer/dovecot/99-sparkmail.conf" /etc/dovecot/conf.d/99-sparkmail.conf
-  install -d -m 0755 /etc/rspamd/local.d
+  install -d -m 0755 /etc/rspamd/local.d /etc/rspamd/maps.d
   install -m 0644 "${src_dir}/installer/rspamd/local.d/worker-controller.inc" /etc/rspamd/local.d/worker-controller.inc
 
   if [[ ${DISTRO_ID} == "debian" || ${DISTRO_ID} == "ubuntu" ]]; then
@@ -236,12 +250,43 @@ ssl_server_key_file = ${ssl_key}
 EOF
   fi
 
-  local pc_bin="/opt/sparkmail/postfix/sbin/postconf"
+  local pc_bin="/opt/sparkmail/postfix/sbin/postconf" pf_dollar='$'
   [[ -x ${pc_bin} ]] || pc_bin="/usr/sbin/postconf"
   if [[ -x ${pc_bin} && -f /etc/postfix/main.cf ]]; then
+    if [[ ! -f /etc/postfix/postscreen_access.cidr ]]; then
+      printf '# Managed by SparkMailServer\n127.0.0.0/8\tpermit\n::1/128\tpermit\n' >/etc/postfix/postscreen_access.cidr
+      chmod 0644 /etc/postfix/postscreen_access.cidr
+    fi
+    if [[ -f /etc/postfix/master.cf ]] && ! grep -qE '^[[:space:]]*smtp[[:space:]]+inet.*postscreen' /etc/postfix/master.cf; then
+      sed -i -E 's|^([[:space:]]*smtp[[:space:]]+inet[[:space:]].*smtpd.*)$|#sparkmail-replaced# \1|' /etc/postfix/master.cf
+      cat >>/etc/postfix/master.cf <<'EOF'
+
+# BEGIN SPARKMAIL POSTSCREEN
+smtp      inet  n       -       n       -       1       postscreen
+smtpd     pass  -       -       n       -       -       smtpd
+dnsblog   unix  -       -       n       -       0       dnsblog
+tlsproxy  unix  -       -       n       -       0       tlsproxy
+# END SPARKMAIL POSTSCREEN
+EOF
+    fi
+    "${pc_bin}" -X postscreen_blacklist_action postscreen_dnsbl_ttl 2>/dev/null || true
     "${pc_bin}" -e \
       "compatibility_level = 3.9" \
       "myhostname = ${fqdn}" \
+      "smtpd_forbid_bare_newline = yes" \
+      "smtpd_forbid_bare_newline_exclusions = ${pf_dollar}mynetworks" \
+      "postscreen_greet_wait = 2s" \
+      "postscreen_greet_action = enforce" \
+      "postscreen_bare_newline_enable = yes" \
+      "postscreen_bare_newline_action = enforce" \
+      "postscreen_pipelining_enable = yes" \
+      "postscreen_non_smtp_command_enable = yes" \
+      "postscreen_dnsbl_threshold = 3" \
+      "postscreen_dnsbl_max_ttl = 5m" \
+      "postscreen_dnsbl_action = enforce" \
+      "postscreen_denylist_action = drop" \
+      "postscreen_access_list = permit_mynetworks, cidr:/etc/postfix/postscreen_access.cidr" \
+      "postscreen_dnsbl_sites = zen.spamhaus.org=127.0.0.[2..11]*2, bl.spamcop.net*1, b.barracudacentral.org*2, psbl.surriel.com*1" \
       "smtpd_tls_cert_file = ${ssl_cert}" \
       "smtpd_tls_key_file = ${ssl_key}" \
       "smtpd_tls_security_level = may" \
@@ -260,11 +305,21 @@ EOF
       "virtual_transport = lmtp:unix:private/dovecot-lmtp" \
       "smtpd_recipient_restrictions = permit_sasl_authenticated, permit_mynetworks, reject_unauth_destination, check_policy_service inet:127.0.0.1:10031" \
       "content_filter = smtp-amavis:[127.0.0.1]:10024" \
-      "smtpd_milters = inet:127.0.0.1:11332, inet:127.0.0.1:10026" \
-      "non_smtpd_milters = inet:127.0.0.1:11332" \
+      "smtpd_milters = inet:127.0.0.1:10026, inet:127.0.0.1:11332" \
+      "non_smtpd_milters = inet:127.0.0.1:10026, inet:127.0.0.1:11332" \
       "milter_default_action = tempfail" \
       "milter_protocol = 6" 2>/dev/null || true
   fi
+
+  install -d -m 0755 /etc/letsencrypt/renewal-hooks/deploy
+  cat >/etc/letsencrypt/renewal-hooks/deploy/sparkmail-reload.sh <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+for unit in sparkmail-proxy sparkmail-mta sparkmail-store; do
+  systemctl reload "${unit}" 2>/dev/null || true
+done
+EOF
+  chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/sparkmail-reload.sh
 
   install -d -m 0755 /var/www/sparkmail-acme
   if [[ -f ${src_dir}/installer/nginx/sparkmail.conf.template ]]; then
@@ -304,7 +359,7 @@ EOF
     /usr/local/bin/sparkmail-cli prov sync-mail-maps >/dev/null 2>&1 || true
   fi
   systemctl enable --now sparkmail-dnscache sparkmail-cache sparkmail-mta sparkmail-store sparkmail-antispam sparkmail-proxy || true
-  systemctl reload-or-restart sparkmail-dnscache sparkmail-proxy 2>/dev/null || true
+  systemctl reload-or-restart sparkmail-dnscache sparkmail-mta sparkmail-proxy 2>/dev/null || true
   systemctl enable --now sparkmail-antivirus sparkmail-amavis sparkmail-policyd 2>/dev/null || true
   if [[ -x /usr/local/bin/sparkmail-agent && -x /usr/local/bin/sparkmail-web ]]; then
     systemctl enable --now sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas sparkmail-policyd || true

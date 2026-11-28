@@ -25,16 +25,17 @@ import (
 )
 
 type loginAccountRecord struct {
-	ID          string
-	OrgID       string
-	DomainID    string
-	Email       string
-	Hash        string
-	Status      string
-	Locale      string
-	Theme       string
-	Role        string
-	DisplayName string
+	ID                 string
+	OrgID              string
+	DomainID           string
+	Email              string
+	Hash               string
+	Status             string
+	Locale             string
+	Theme              string
+	Role               string
+	DisplayName        string
+	MustChangePassword bool
 }
 
 func (s *Server) lookupLoginAccount(ctx context.Context, rawIdent string) (loginAccountRecord, error) {
@@ -45,16 +46,16 @@ func (s *Server) lookupLoginAccount(ctx context.Context, rawIdent string) (login
 	}
 	if strings.Contains(ident, "@") {
 		err := s.DB.QueryRow(ctx,
-			`SELECT id, org_id, domain_id, email, password_hash, status, locale, theme, role, display_name
+			`SELECT id, org_id, domain_id, email, password_hash, status, locale, theme, role, display_name, must_change_password
 			 FROM accounts WHERE LOWER(email) = ? AND deleted_at IS NULL`,
 			ident,
-		).Scan(&rec.ID, &rec.OrgID, &rec.DomainID, &rec.Email, &rec.Hash, &rec.Status, &rec.Locale, &rec.Theme, &rec.Role, &rec.DisplayName)
+		).Scan(&rec.ID, &rec.OrgID, &rec.DomainID, &rec.Email, &rec.Hash, &rec.Status, &rec.Locale, &rec.Theme, &rec.Role, &rec.DisplayName, &rec.MustChangePassword)
 		return rec, err
 	}
 
 	// Single-tenant convenience: allow bare username when unambiguous across active accounts.
 	rows, err := s.DB.Query(ctx,
-		`SELECT id, org_id, domain_id, email, password_hash, status, locale, theme, role, display_name
+		`SELECT id, org_id, domain_id, email, password_hash, status, locale, theme, role, display_name, must_change_password
 		 FROM accounts WHERE LOWER(local_part) = ? AND deleted_at IS NULL LIMIT 2`,
 		ident,
 	)
@@ -68,7 +69,7 @@ func (s *Server) lookupLoginAccount(ctx context.Context, rawIdent string) (login
 		if count > 1 {
 			return loginAccountRecord{}, sql.ErrNoRows
 		}
-		if err := rows.Scan(&rec.ID, &rec.OrgID, &rec.DomainID, &rec.Email, &rec.Hash, &rec.Status, &rec.Locale, &rec.Theme, &rec.Role, &rec.DisplayName); err != nil {
+		if err := rows.Scan(&rec.ID, &rec.OrgID, &rec.DomainID, &rec.Email, &rec.Hash, &rec.Status, &rec.Locale, &rec.Theme, &rec.Role, &rec.DisplayName, &rec.MustChangePassword); err != nil {
 			return loginAccountRecord{}, err
 		}
 	}
@@ -148,14 +149,15 @@ func (s *Server) handleLoginForPlane(plane string) http.HandlerFunc {
 			"token":      tok,
 			"csrf_token": csrfToken,
 			"user": map[string]any{
-				"id":           acc.ID,
-				"org_id":       acc.OrgID,
-				"domain_id":    acc.DomainID,
-				"email":        acc.Email,
-				"display_name": acc.DisplayName,
-				"role":         acc.Role,
-				"locale":       acc.Locale,
-				"theme":        acc.Theme,
+				"id":                   acc.ID,
+				"org_id":               acc.OrgID,
+				"domain_id":            acc.DomainID,
+				"email":                acc.Email,
+				"display_name":         acc.DisplayName,
+				"role":                 acc.Role,
+				"locale":               acc.Locale,
+				"theme":                acc.Theme,
+				"must_change_password": acc.MustChangePassword,
 			},
 		})
 	}
@@ -179,22 +181,24 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) buildAccountPayload(r *http.Request, actor *core.ActorIdentity, sess *auth.Session) map[string]any {
 	var locale, theme, disp string
-	_ = s.DB.QueryRow(r.Context(), `SELECT display_name, locale, theme FROM accounts WHERE id = ?`, actor.AccountID).
-		Scan(&disp, &locale, &theme)
+	var mustChange bool
+	_ = s.DB.QueryRow(r.Context(), `SELECT display_name, locale, theme, must_change_password FROM accounts WHERE id = ?`, actor.AccountID).
+		Scan(&disp, &locale, &theme, &mustChange)
 	impID := ""
 	if sess != nil {
 		impID = sess.ImpersonatorID
 	}
 	return map[string]any{
-		"id":              actor.AccountID,
-		"org_id":          actor.OrgID,
-		"domain_id":       actor.DomainID,
-		"email":           actor.Email,
-		"display_name":    disp,
-		"role":            actor.Role,
-		"locale":          locale,
-		"theme":           theme,
-		"impersonator_id": impID,
+		"id":                   actor.AccountID,
+		"org_id":               actor.OrgID,
+		"domain_id":            actor.DomainID,
+		"email":                actor.Email,
+		"display_name":         disp,
+		"role":                 actor.Role,
+		"locale":               locale,
+		"theme":                theme,
+		"impersonator_id":      impID,
+		"must_change_password": mustChange,
 	}
 }
 
@@ -298,6 +302,12 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	rblIP, rblClean, listedProviders, rblResults, rblCheckedAt := s.latestRBLSummaryFromDB(r.Context())
+	var rblListedProvider any
+	if !rblClean && len(listedProviders) > 0 {
+		rblListedProvider = listedProviders[0]
+	}
+
 	respondJSON(w, http.StatusOK, map[string]any{
 		"domains_count":        domainCount,
 		"accounts_count":       accountCount,
@@ -316,8 +326,16 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 		"disk_total_mb":        telemetry["disk_total_mb"],
 		"waf_blocked_24h":      telemetry["waf_blocked_24h"],
 		"crowdsec_active_bans": telemetry["crowdsec_active_bans"],
-		"telemetry":            telemetry,
-		"services":             services,
+		"rbl_listed_provider":  rblListedProvider,
+		"rbl_status": map[string]any{
+			"server_ip":        rblIP,
+			"clean":            rblClean,
+			"listed_providers": listedProviders,
+			"last_checked":     rblCheckedAt,
+			"results":          rblResults,
+		},
+		"telemetry": telemetry,
+		"services":  services,
 	})
 }
 

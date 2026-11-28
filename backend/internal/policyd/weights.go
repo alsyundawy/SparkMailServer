@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/alsyundawy/SparkMailServer/backend/internal/threatintel"
 )
 
 // DNSResolver abstracts DNSBL, PTR, FCrDNS, and MX lookups for Unbound 127.0.0.1:53 and unit tests.
@@ -157,7 +159,7 @@ func isPrivateOrBogonExternal(ipStr string) bool {
 func zoneWeightPenalty(zone string) float64 {
 	z := strings.ToLower(strings.TrimSpace(zone))
 	switch {
-	case strings.Contains(z, "zen.spamhaus"), strings.Contains(z, "dbl.spamhaus"):
+	case strings.Contains(z, "zen.spamhaus"), strings.Contains(z, "dbl.spamhaus"), strings.Contains(z, "dq.spamhaus"):
 		return 3.5
 	case strings.Contains(z, "barracuda"):
 		return 3.0
@@ -168,14 +170,18 @@ func zoneWeightPenalty(zone string) float64 {
 	}
 }
 
-func queryDNSBLCached(ctx context.Context, r DNSResolver, cache *WeightCache, qname string) bool {
+func queryDNSBLCached(ctx context.Context, r DNSResolver, cache *WeightCache, zoneName, qname string) bool {
 	if listed, ok := cache.get(qname); ok {
 		return listed
 	}
 	qCtx, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
 	defer cancel()
 	ips, err := r.LookupIP(qCtx, qname)
-	listed := err == nil && len(ips) > 0
+	listed := false
+	if err == nil && len(ips) > 0 {
+		// Classify return IPs so Spamhaus 127.255.255.* rate-limit/open-resolver errors NEVER punish valid senders.
+		listed, _, _, _ = threatintel.ClassifyDNSBLResponseIPs(zoneName, ips)
+	}
 	cache.set(qname, listed, 120*time.Second)
 	return listed
 }
@@ -239,7 +245,7 @@ func EvaluateWeights(ctx context.Context, req PolicyRequest, cfg PolicySettings,
 
 		revIP := ReverseIPForDNSBL(clientIP)
 		for _, z := range cfg.DNSBLZones {
-			zone := strings.ToLower(strings.TrimSpace(z))
+			zone := threatintel.ResolveDNSBLZone(z, cfg.SpamhausDQSKey)
 			if zone == "" {
 				continue
 			}
@@ -257,14 +263,14 @@ func EvaluateWeights(ctx context.Context, req PolicyRequest, cfg PolicySettings,
 			wg.Add(1)
 			go func(zoneName, queryName string) {
 				defer wg.Done()
-				if queryDNSBLCached(ctx, r, cache, queryName) {
+				if queryDNSBLCached(ctx, r, cache, zoneName, queryName) {
 					pen := zoneWeightPenalty(zoneName)
 					mu.Lock()
 					score += pen
 					reasons = append(reasons, fmt.Sprintf("dnsbl_%s(+%.1f)", zoneName, pen))
 					mu.Unlock()
 				}
-			}(zone, qname)
+			}(strings.ToLower(strings.TrimSpace(z)), qname)
 		}
 		wg.Wait()
 	}

@@ -42,7 +42,7 @@ func runWorker(cfgPath, milterAddr string, logger *slog.Logger) error {
 		return fmt.Errorf("migration error: %w", err)
 	}
 
-	milter := &gateway.MilterServer{}
+	milter := gateway.NewDBMilterServer(db)
 	lis, err := milter.ListenAndServe("tcp", milterAddr)
 	if err != nil {
 		return fmt.Errorf("milter bind failed (%s): %w", milterAddr, err)

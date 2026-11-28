@@ -8,12 +8,12 @@
 
 ### 1.1 Accessing & Authenticating Workspaces
 
-- **Live Backend Authentication:** When served by `sparkmail-web` (signaled automatically via `<meta name="sparkmail-api" content="1" />`), unauthenticated visitors see the accessible `LoginScreen` (email/password + optional TOTP MFA code). Existing sessions re-hydrate silently via `GET /api/v1/auth/session` with zero browser `401` noise. Standalone `vite preview` runs in client preview mode cleanly without backend dependencies.
-- **Admin Console (`:19443`, anti-mainstream port):** Domain & Dual-DKIM wizard (`POST /api/v1/admin/mail-domains`), Mailbox Directory & Account X-Ray (`Login as User` impersonation), Distribution Lists, Class of Service (COS), PMG Gateway Rules & Dry-Run Simulator, Quarantine Inspector, Queue Controller, Config Editor (`postfix check` / `doveconf -n` / `rspamadm configtest` via CodeMirror), Root PTY Terminal, Restic 3-2-1 Backups, SSO Wizard (`OIDC S256 PKCE` / `SAML` / `LDAPS`), SHA-256 Hash-Chained Audit Logs, 30-Pillar Security Posture, DMARC RUA, eDiscovery, HSM Tiering, and EAS Devices. See [FIREWALL_PORT_MATRIX.md](../security/FIREWALL_PORT_MATRIX.md) for full firewall rules.
-- **Webmail & Groupware Suite (`:80/:443`):** JMAP-ready Webmail Workspace (`DOMPurify`, replaced blocked-remote-image badge placeholders instead of broken `<img>` tags, live `POST /api/v1/mail/send` Compose), Shared Inbox Collaboration with amber-accented **Private Internal Notes** (strictly isolated from outbound SMTP), CalDAV Calendar & Conflict-Checked Room Reservations, Tasks (`VTODO`), Contacts & Corporate GAL, Briefcase WebDAV (`GET/PUT/DELETE`), and User Security & Visual Sieve Portal (with offline TOTP PNG QR rendering via `qrcode`). Admin endpoints are strictly blocked with HTTP `403` on `:80/:443`.
+- **Live Backend Authentication:** When served by `sparkmail-web` (signaled automatically via `<meta name="sparkmail-api" content="1" />`), unauthenticated visitors see the accessible `LoginScreen` (email/password + optional TOTP MFA code). Existing sessions re-hydrate silently via `GET /api/v1/auth/session` with zero browser `401` noise. Accounts flagged `must_change_password=true` automatically receive the **Force Password Reset** modal (`POST /api/v1/auth/change-password`) before continuing.
+- **Admin Console (`:19443`, anti-mainstream port):** Domain & Dual-DKIM wizard (`POST /api/v1/admin/mail-domains`), **8-Step Live DNS & FCrDNS Deliverability Check** (`MX`, `SPF`, `DKIM`, `DMARC`, `MTA-STS`, `TLSRPT`, `BIMI`, `FCrDNS`), **Zero-Downtime Dual-Selector DKIM Rollover** (`stage`/`activate`), Domain Routing Mode (`auto` / `local` / `backup_mx` / `remote`) & Pre-DKIM Disclaimers, **Live Server Public IP RBL Monitor + Spamhaus DQS**, **Postfix Postscreen Shield (`25/tcp`)**, **Unbound `respip` RPZ (`54`-Feed Threat-Intel) & Country / NICE-IIX Geo-ACL**, **Bulk CSV Account Provisioner & IMAP/POP3 Migration Sync Jobs**, Account X-Ray (`Folder Pruner`, quota/burst limits, vacation autoresponder, `Login as User`), Distribution List moderation (`open` / `members_only` / `moderated`) + CSV member import, Rspamd Live Analytics & Indonesian Regional Ruleset, **6-Hop Tracking Trace**, **Outbound Suppression List**, **IP Pool Routing**, **Quarantine Digest**, Queue Bulk Intervention (`hold_all` / `release_all` / `delete_by_domain`), Restic Mailbox Restore, and **RFC 8460 TLSRPT**. See [FIREWALL_PORT_MATRIX.md](../security/FIREWALL_PORT_MATRIX.md) for full firewall rules.
+- **Webmail & Groupware Suite (`:80/:443`):** JMAP-ready Webmail Workspace (`DOMPurify`, replaced blocked-remote-image badge placeholders instead of broken `<img>` tags, live `POST /api/v1/mail/send` Compose), Shared Inbox Collaboration with amber-accented **Private Internal Notes** (strictly isolated from outbound SMTP), CalDAV Calendar & Conflict-Checked Room Reservations, Tasks (`VTODO`), Contacts & Corporate GAL, Briefcase WebDAV (`GET/PUT/DELETE`), and User Security & Visual Sieve Portal (with offline TOTP PNG QR rendering via `qrcode`). Admin endpoints are strictly blocked with HTTP `403` on `:80/:443`. Admin accounts signed into webmail can launch the Admin Console via the navbar action link when configured.
 - **Keyboard Navigation:** Press `Cmd+K` / `Ctrl+K` anywhere to launch the localized **Command Palette** (`EN` / `ID`).
 
-### 1.2 CLI Administration (`sparkmail-cli`) & SBOM
+### 1.2 CLI Administration (`sparkmail-cli`), RBL/RPZ & SBOM
 
 ```bash
 # Bootstrap initial organization, domain, and global admin account (uses CSPRNG password if omitted)
@@ -29,10 +29,11 @@ sparkmail-cli -config /etc/sparkmail/sparkmail.yaml audit
 make sbom && make lint
 ```
 
-### 1.3 Quarantine & Config Validation Rules
+### 1.3 Quarantine Digest, Pre-DKIM Disclaimers & Config Validation Rules
 
-1. Quarantine releases execute via **POST confirmation** over loop-free `127.0.0.1:10025` (`no_milters`) and optionally train Rspamd Bayes ham.
-2. Config edits always snapshot the previous file, execute native syntax validation before reload, and roll back automatically on validation failure.
+1. Quarantine releases execute via **POST confirmation** over loop-free `127.0.0.1:10025` (`no_milters`) or HMAC-SHA256 signed 48h Quarantine Digest release tokens (`/api/v1/quarantine/digest-release`), and optionally train Rspamd Bayes ham.
+2. Postfix runs `127.0.0.1:10026` (`sparkmail-worker` Milter) _before_ `127.0.0.1:11332` (`Rspamd`), ensuring per-domain HTML/text disclaimers are injected before DKIM signing (while cleanly skipping `multipart/signed` S/MIME/PGP bodies).
+3. Config edits always snapshot the previous file, execute native syntax validation (`postfix check`, `doveconf -n`, `rspamadm configtest`, `unbound-checkconf`, `nginx -t`) before reload, and roll back automatically on validation failure.
 
 ---
 
@@ -40,19 +41,20 @@ make sbom && make lint
 
 ### 2.1 Mengakses & Autentikasi Ruang Kerja
 
-- **Autentikasi Live Backend:** Saat dijalankan melalui `sparkmail-web` (otomatis terdeteksi via tag `<meta name="sparkmail-api" content="1" />`), sesi anonim menampilkan layar masuk `LoginScreen` (email/kata sandi + kode TOTP MFA opsional), dan pemeriksaan sesi berjalan via `GET /api/v1/auth/session` tanpa error `401` di konsol browser. Mode `vite preview` berjalan langsung sebagai pratinjau antarmuka.
-- **Konsol Admin (`:19443`, port anti-mainstream):** Wizard Domain & Dual-DKIM (`RSA-2048` + `Ed25519`), Direktori Kotak Surat & Inspektor X-Ray (`Masuk sebagai Pengguna`), Daftar Distribusi, Kelas Layanan (`COS`), Mesin Aturan Gateway PMG + Simulator Uji Kering, Karantina & Latih Bayes, Kontrol Antrean Postfix, Editor Konfigurasi Tervalidasi, Terminal PTY Root, Cadangan Restic 3-2-1, Wizard SSO (`OIDC`/`SAML`/`LDAPS`), Log Audit Rantai Hash SHA-256, Postur Keamanan 30 Pilar, Laporan DMARC RUA, eDiscovery, Tiering HSM, dan Perangkat EAS. Lihat [FIREWALL_PORT_MATRIX.md](../security/FIREWALL_PORT_MATRIX.md) untuk daftar port firewall lengkap (gaya Zimbra).
-- **Webmail & Groupware (`:80/:443`):** Ruang Kerja Webmail terisolasi pada HTTP/HTTPS standar (proteksi XSS `DOMPurify`, penggantian placeholder gambar jarak jauh terblokir agar tidak muncul ikon gambar rusak, dan Composer `POST /api/v1/mail/send`), Kolaborasi Kotak Masuk Bersama dengan **Catatan Internal Privat** berwarna kuning/amber (tidak pernah ikut terkirim via SMTP keluar), Kalender & Ruang Rapat CalDAV, Tugas (`VTODO`), Kontak & GAL Perusahaan, Briefcase WebDAV, serta Portal Keamanan (QR TOTP offline via `qrcode`) & Filter Sieve Visual. Seluruh rute `/api/v1/admin/*` otomatis ditolak dengan HTTP `403`.
+- **Autentikasi Live Backend:** Saat dijalankan melalui `sparkmail-web` (otomatis terdeteksi via `<meta name="sparkmail-api" content="1" />`), pengunjung yang belum login melihat `LoginScreen` (email/kata sandi + TOTP MFA opsional). Pemeriksaan sesi memakai `GET /api/v1/auth/session` tanpa error `401` di konsol browser. Akun baru berstatus `must_change_password=true` otomatis diarahkan ke dialog **Wajib Ganti Kata Sandi** (`POST /api/v1/auth/change-password`).
+- **Konsol Admin (`:19443`, port anti-mainstream):** Wizard Domain & Dual-DKIM (`RSA-2048` + `Ed25519`), **Pemeriksa Deliverability DNS 8-Langkah Live & FCrDNS**, **Zero-Downtime Dual-Selector DKIM Rollover**, **Monitor RBL IP Publik via Unbound `127.0.0.1:53` + Spamhaus DQS** (dengan filter kode diagnostik `127.255.255.*`), **Perisai Postfix Postscreen (`25/tcp`)**, **Unbound `respip` RPZ (`54` Feed Threat-Intel) & Geo-ACL Negara / NICE-IIX**, **Provisioner CSV Massal & Sinkronisasi Migrasi IMAP/POP3**, Inspektor Account X-Ray (`Folder Pruner`, batas kuota/burst, autoresponder, `Masuk sebagai Pengguna`), Moderasi Distribution List + impor anggota CSV, Analitik Rspamd & Aturan Phishing Regional Indonesia + ClamAV Unofficial, **Lacak Pipeline 6-Hop**, **Daftar Supresi Bounce Keluar**, **Routing IP Pool**, **Ringkasan Karantina Bertanda Tangan**, Operasi Antrean Massal (`Hold All`, `Release All`, `Delete by Domain`), Pulihkan Kotak Surat Restic, dan **Laporan TLSRPT (RFC 8460)**. Lihat [FIREWALL_PORT_MATRIX.md](../security/FIREWALL_PORT_MATRIX.md) untuk matriks port firewall lengkap.
+- **Webmail & Groupware (`:80/:443`):** Ruang Kerja Webmail terisolasi pada HTTP/HTTPS standar (proteksi XSS `DOMPurify`, badge pengganti gambar jarak jauh terblokir agar tidak muncul ikon rusak, Composer `POST /api/v1/mail/send`), **Catatan Internal Privat** berwarna amber pada Shared Inbox (tidak pernah ikut terkirim via SMTP keluar), Kalender & Ruang Rapat CalDAV, Tugas (`VTODO`), Kontak & GAL Perusahaan, Briefcase WebDAV, Portal Keamanan (QR TOTP offline via `qrcode`) & Filter Sieve Visual. Rute `/api/v1/admin/*` otomatis ditolak dengan HTTP `403`; akun admin pada webmail memperoleh tautan cepat menuju Dashboard Admin Console.
 - **Navigasi Cepat:** Tekan `Cmd+K` / `Ctrl+K` kapan saja untuk membuka **Command Palette** dwibahasa (`EN` / `ID`).
 
-### 2.2 Penanganan Karantina & Konfigurasi Layanan
+### 2.2 Penanganan Karantina, Milter & Konfigurasi Layanan
 
-1. Pelepasan pesan karantina hanya dilakukan melalui konfirmasi `POST` ke transport loopback bebas-milter `127.0.0.1:10025` agar tidak masuk kembali ke siklus scan milter.
-2. Penyimpanan konfigurasi `Postfix`, `Dovecot 2.4`, dan `Rspamd` selalu membuat snapshot cadangan bertimestamp, memvalidasi sintaks asli terlebih dahulu, lalu mengembalikan konfigurasi otomatis jika validasi gagal.
+1. Pelepasan pesan karantina hanya dilakukan via konfirmasi `POST` ke transport bebas-milter `127.0.0.1:10025` atau tautan token HMAC 48 jam Quarantine Digest (`/api/v1/quarantine/digest-release`).
+2. Urutan Milter Postfix menjalankan `127.0.0.1:10026` (`sparkmail-worker`) sebelum `127.0.0.1:11332` (`Rspamd`) agar penempelan disclaimer domain HTML/teks tetap ikut tertandatangani DKIM tanpa merusak pesan `multipart/signed`.
+3. Penyimpanan konfigurasi `Postfix`, `Dovecot 2.4`, `Unbound`, dan `Rspamd` selalu membuat snapshot cadangan, memvalidasi sintaks asli terlebih dahulu, lalu mengembalikan konfigurasi otomatis jika validasi gagal.
 
 ### 2.3 Deploy ke VM Staging Lokal
 
-Salin `.env.vm.example` menjadi `.env.vm`, pastikan autentikasi kunci SSH aktif ke `VM_HOST` (default `172.16.204.147`), lalu jalankan:
+Salin `.env.vm.example` menjadi `.env.vm`, pastikan autentikasi kunci SSH aktif ke `VM_HOST`, lalu jalankan:
 
 ```bash
 make vm-deploy   # Build biner + SPA dan pasang paket/installer di VM

@@ -49,10 +49,11 @@ type PolicyDecision struct {
 
 // Engine unifies policyd-weight, cbpolicyd, postgrey, Greyfix, and mtpolicyd in one modular pipeline.
 type Engine struct {
-	DB       *store.Store
-	Resolver DNSResolver
-	Cache    *WeightCache
-	NowFunc  func() time.Time
+	DB          *store.Store
+	Resolver    DNSResolver
+	Cache       *WeightCache
+	NowFunc     func() time.Time
+	ThreatCheck func(ctx context.Context, senderDomain string) (matched bool, feed string)
 
 	EvaluatedCount atomic.Int64
 	DeferredCount  atomic.Int64
@@ -161,6 +162,14 @@ func (e *Engine) Evaluate(ctx context.Context, req PolicyRequest) PolicyDecision
 
 	// Stage 2: policyd-weight heuristic + multi-DNSBL scoring via Unbound 127.0.0.1:53
 	score, reasons := EvaluateWeights(ctx, req, cfg, e.Resolver, e.Cache)
+	if cfg.ThreatIntelEnabled && e.ThreatCheck != nil && cfg.ThreatIntelPenalty > 0 {
+		if _, senderDom, ok := strings.Cut(NormalizeEmailAddress(req.Sender), "@"); ok && senderDom != "" {
+			if hit, feed := e.ThreatCheck(ctx, senderDom); hit {
+				score += cfg.ThreatIntelPenalty
+				reasons = append(reasons, fmt.Sprintf("threat_intel_%s(+%.1f)", feed, cfg.ThreatIntelPenalty))
+			}
+		}
+	}
 	dec.Score = score
 	dec.Reasons = append(dec.Reasons, reasons...)
 

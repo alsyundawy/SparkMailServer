@@ -474,3 +474,72 @@ func (s *AgentServer) ListServiceConfigBackups(_ context.Context, req *agentv1.L
 	}
 	return &agentv1.ListServiceConfigBackupsResponse{Success: true, Backups: items}, nil
 }
+
+func (s *AgentServer) CheckRBLStatusDetailed(ctx context.Context, req *agentv1.CheckRBLStatusDetailedRequest) (*agentv1.CheckRBLStatusDetailedResponse, error) {
+	rep, err := drivers.CheckRBLStatusWithOptions(ctx, req.GetServerIp(), req.GetDqsKey(), req.GetZones())
+	if err != nil {
+		return nil, errStatus(err)
+	}
+	items := make([]*agentv1.RBLZoneDetailedResult, 0, len(rep.Results))
+	for _, r := range rep.Results {
+		items = append(items, &agentv1.RBLZoneDetailedResult{
+			Provider:      r.Provider,
+			EffectiveZone: r.EffectiveZone,
+			Listed:        r.Listed,
+			IsErrorCode:   r.IsErrorCode,
+			ReturnCodes:   r.ReturnCodes,
+			Detail:        r.Detail,
+			LatencyMs:     r.LatencyMS,
+		})
+	}
+	errCnt := rep.ErrorCount
+	if errCnt < 0 {
+		errCnt = 0
+	}
+	return &agentv1.CheckRBLStatusDetailedResponse{
+		Success:    true,
+		ServerIp:   rep.ServerIP,
+		Clean:      rep.Clean,
+		ErrorCount: int32(min(errCnt, 10000)), // #nosec G115 -- clamped safely
+		Results:    items,
+	}, nil
+}
+
+func (s *AgentServer) SyncPostscreenPolicy(ctx context.Context, req *agentv1.SyncPostscreenPolicyRequest) (*agentv1.OperationResponse, error) {
+	masterPath := filepath.Join(filepath.Dir(s.MailPaths.PostfixVirtualFile), "master.cf")
+	cidrPath := filepath.Join(filepath.Dir(s.MailPaths.PostfixVirtualFile), "postscreen_access.cidr")
+	if err := drivers.SyncPostscreenPolicyWithPaths(ctx, masterPath, cidrPath, req, s.MailPaths.SkipExternalReload); err != nil {
+		return nil, errStatus(err)
+	}
+	return okOp("Postfix postscreen & CVE-2023-51764 bare-newline hardening synchronized"), nil
+}
+
+func (s *AgentServer) SyncUnboundHardenedRPZ(ctx context.Context, req *agentv1.SyncUnboundHardenedRPZRequest) (*agentv1.SyncUnboundHardenedRPZResponse, error) {
+	return drivers.SyncUnboundRPZWithPaths(
+		ctx,
+		"/etc/sparkmail/unbound/unbound.conf",
+		"/etc/sparkmail/unbound/local.d/10-rpz.conf",
+		"/etc/sparkmail/unbound/rpz/blocklist.rpz",
+		req,
+		s.MailPaths.SkipExternalReload,
+	)
+}
+
+func (s *AgentServer) InspectOrPruneMailboxFolders(ctx context.Context, req *agentv1.InspectOrPruneMailboxFoldersRequest) (*agentv1.InspectOrPruneMailboxFoldersResponse, error) {
+	return drivers.InspectOrPruneMailboxFolders(ctx, req)
+}
+
+func (s *AgentServer) ManagePostfixQueueBulk(ctx context.Context, req *agentv1.ManagePostfixQueueBulkRequest) (*agentv1.ManagePostfixQueueBulkResponse, error) {
+	return drivers.ManagePostfixQueueBulk(ctx, req.GetAction(), req.GetFilterValue())
+}
+
+func (s *AgentServer) SyncGeoFirewall(ctx context.Context, req *agentv1.SyncGeoFirewallRequest) (*agentv1.OperationResponse, error) {
+	if err := drivers.SyncGeoFirewall(ctx, s.Profile, req); err != nil {
+		return nil, errStatus(err)
+	}
+	return okOp("Geo-CIDR firewall sets updated"), nil
+}
+
+func (s *AgentServer) SyncSecurityRulesAndVerify(ctx context.Context, req *agentv1.SyncSecurityRulesAndVerifyRequest) (*agentv1.SyncSecurityRulesAndVerifyResponse, error) {
+	return drivers.SyncSecurityRulesAndVerify(ctx, s.Profile, req)
+}

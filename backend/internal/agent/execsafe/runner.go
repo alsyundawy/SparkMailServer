@@ -88,6 +88,11 @@ var allowedBinaries = map[string]string{
 	"/usr/bin/cscli":                                "/usr/bin/cscli",
 	"/usr/bin/ausearch":                             "/usr/bin/ausearch",
 	"/usr/sbin/semodule":                            "/usr/sbin/semodule",
+	"/usr/bin/chronyc":                              "/usr/bin/chronyc",
+	"/bin/chronyc":                                  "/bin/chronyc",
+	"/usr/bin/timedatectl":                          "/usr/bin/timedatectl",
+	"/usr/bin/freshclam":                            "/usr/bin/freshclam",
+	"/opt/sparkmail/clamav/bin/freshclam":           "/opt/sparkmail/clamav/bin/freshclam",
 }
 
 var cleanEnv = []string{

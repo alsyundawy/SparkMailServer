@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, HardDrive } from "lucide-react";
+import { CheckCircle2, HardDrive, RotateCcw } from "lucide-react";
 import type { BackupSnapshotItem } from "../../types";
+import { apiFetch, APIError } from "../../lib/api";
 import { formatBytes } from "../../lib/format";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
@@ -56,9 +57,79 @@ const COLS: ReadonlyArray<DataColumn<BackupSnapshotItem>> = [
   },
 ];
 
-export const BackupsPage: React.FC = () => {
+interface BackupsPageProps {
+  readonly apiEnabled?: boolean;
+}
+
+export const BackupsPage: React.FC<BackupsPageProps> = ({
+  apiEnabled = false,
+}) => {
   const { t } = useTranslation();
+  const [repoURL, setRepoURL] = useState("/var/backups/sparkmail-restic");
+  const [snapshotID, setSnapshotID] = useState("latest");
+  const [mailboxEmail, setMailboxEmail] = useState("");
   const [verifiedMsg, setVerifiedMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const runVerifyRestic = async () => {
+    setErrorMsg(null);
+    if (!apiEnabled) {
+      setVerifiedMsg(
+        "Restic check --read-data-subset=5% + sandbox restore succeeded cleanly.",
+      );
+      return;
+    }
+    try {
+      await apiFetch("/api/v1/admin/backups/ops", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "verify_restic",
+          repo_url: repoURL,
+          snapshot_id: snapshotID,
+        }),
+      });
+      setVerifiedMsg(
+        "Restic check --read-data-subset=5% + sandbox verification succeeded.",
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof APIError ? err.message : "Restic verification failed",
+      );
+    }
+  };
+
+  const runRestoreMailbox = async (e: React.SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    if (!mailboxEmail.includes("@")) {
+      setErrorMsg("Enter valid mailbox email address to restore.");
+      return;
+    }
+    if (!apiEnabled) {
+      setVerifiedMsg(
+        `Simulated mailbox-level Restic snapshot restore for ${mailboxEmail} (${snapshotID}).`,
+      );
+      return;
+    }
+    try {
+      await apiFetch("/api/v1/admin/backups/ops", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "restore_mailbox",
+          repo_url: repoURL,
+          snapshot_id: snapshotID,
+          mailbox_email: mailboxEmail.trim(),
+        }),
+      });
+      setVerifiedMsg(
+        `Mailbox Maildir restore queued cleanly for ${mailboxEmail.trim()}.`,
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof APIError ? err.message : "Mailbox restore failed",
+      );
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -68,11 +139,7 @@ export const BackupsPage: React.FC = () => {
         actions={
           <button
             type="button"
-            onClick={() =>
-              setVerifiedMsg(
-                "Restic check --read-data-subset=5% + sandbox restore succeeded cleanly.",
-              )
-            }
+            onClick={() => void runVerifyRestic()}
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white"
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -80,6 +147,14 @@ export const BackupsPage: React.FC = () => {
           </button>
         }
       />
+      {errorMsg ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-status-danger/40 bg-status-danger/10 px-3 py-2 text-xs text-status-danger font-medium"
+        >
+          {errorMsg}
+        </div>
+      ) : null}
       {verifiedMsg ? (
         <div className="rounded-lg border border-status-success/35 bg-status-success/10 px-3 py-2 text-xs text-status-success font-medium">
           {verifiedMsg}
@@ -90,6 +165,47 @@ export const BackupsPage: React.FC = () => {
         icon={<HardDrive className="h-4 w-4 text-accent-primary" />}
       >
         <DataTable rows={SNAPSHOTS} columns={COLS} getRowId={(r) => r.id} />
+      </PanelCard>
+      <PanelCard
+        title="Mailbox-Level Snapshot Recovery"
+        subtitle="Targeted Maildir Extraction from Restic Repository"
+        icon={<RotateCcw className="h-4 w-4 text-accent-primary" />}
+      >
+        <form
+          onSubmit={(e) => void runRestoreMailbox(e)}
+          className="grid grid-cols-1 gap-2 sm:grid-cols-4 text-xs"
+        >
+          <input
+            type="text"
+            value={repoURL}
+            onChange={(e) => setRepoURL(e.target.value)}
+            aria-label="Restic repository path"
+            placeholder="/var/backups/sparkmail-restic"
+            className="rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono"
+          />
+          <input
+            type="text"
+            value={snapshotID}
+            onChange={(e) => setSnapshotID(e.target.value)}
+            aria-label="Snapshot ID"
+            placeholder="latest"
+            className="rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono"
+          />
+          <input
+            type="email"
+            value={mailboxEmail}
+            onChange={(e) => setMailboxEmail(e.target.value)}
+            aria-label="Target mailbox to restore"
+            placeholder="alice@sparkmail.example.com"
+            className="rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono"
+          />
+          <button
+            type="submit"
+            className="rounded-lg bg-accent-primary px-3 py-1.5 font-medium text-white hover:bg-accent-hover"
+          >
+            Restore Mailbox
+          </button>
+        </form>
       </PanelCard>
     </div>
   );

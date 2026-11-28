@@ -16,8 +16,11 @@ import (
 
 	"github.com/alsyundawy/SparkMailServer/backend/internal/collab"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/mail"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/policyd"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/storage/blob"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/threatintel"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
+	"github.com/google/uuid"
 )
 
 type Job struct {
@@ -73,6 +76,64 @@ func NewDefaultManager(db *store.Store, cas *blob.ContentAddressedStore, logger 
 					}
 					_, err := cas.RunGarbageCollect(ctx)
 					return err
+				},
+			},
+			{
+				Name:     "rbl_monitor_scan",
+				Interval: 30 * time.Minute,
+				Run: func(ctx context.Context) error {
+					pubIP, err := threatintel.DetectOutboundPublicIP()
+					if err != nil {
+						return nil
+					}
+					cfg, _ := policyd.LoadSettings(ctx, db)
+					rep, rErr := threatintel.CheckIPAcrossRBLs(ctx, threatintel.NewUnboundResolver("127.0.0.1:53"), pubIP, cfg.SpamhausDQSKey, threatintel.DefaultServerRBLZones)
+					if rErr != nil {
+						return nil
+					}
+					now := time.Now().UTC()
+					for _, item := range rep.Results {
+						_, _ = db.Exec(ctx,
+							`INSERT INTO rbl_monitor_checks (id, ip_address, rbl_zone, listed, return_code, reason, latency_ms, is_error_code, checked_at)
+							 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+							uuid.NewString(), rep.ServerIP, item.Provider, item.Listed, "", item.Detail, item.LatencyMS, item.IsErrorCode, now,
+						)
+						if item.Listed {
+							logger.Warn("server IP detected on RBL blocklist", "ip", rep.ServerIP, "provider", item.Provider, "detail", item.Detail)
+						}
+					}
+					return nil
+				},
+			},
+			{
+				Name:     "queue_spike_monitor",
+				Interval: 5 * time.Minute,
+				Run: func(ctx context.Context) error {
+					threshold := 250
+					_ = db.QueryRow(ctx, `SELECT queue_alert_threshold FROM gateway_security_prefs WHERE id = 'default'`).Scan(&threshold)
+					var recentDeferred int
+					_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM mail_tracking_events WHERE status = 'deferred'`).Scan(&recentDeferred)
+					if threshold > 0 && recentDeferred >= threshold {
+						logger.Warn("mail deferral spike exceeded threshold", "deferred", recentDeferred, "threshold", threshold)
+					}
+					return nil
+				},
+			},
+			{
+				Name:     "quarantine_digest_scheduler",
+				Interval: 1 * time.Hour,
+				Run: func(ctx context.Context) error {
+					digestHour := 8
+					_ = db.QueryRow(ctx, `SELECT quarantine_digest_hour FROM gateway_security_prefs WHERE id = 'default'`).Scan(&digestHour)
+					if time.Now().UTC().Hour() != digestHour {
+						return nil
+					}
+					var pending int
+					_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM quarantine_items q JOIN domains d ON d.id = q.domain_id WHERE q.status = 'quarantined' AND d.quarantine_digest_enabled = TRUE`).Scan(&pending)
+					if pending > 0 {
+						logger.Info("quarantine digest batch ready", "pending_items", pending)
+					}
+					return nil
 				},
 			},
 		},

@@ -16,6 +16,7 @@ interface LoginResponse {
     role: MailboxAccount["role"];
     locale?: MailboxAccount["locale"];
     theme?: MailboxAccount["theme"];
+    must_change_password?: boolean;
   };
 }
 
@@ -70,6 +71,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         quota_mb: 10240,
         used_mb: 0,
         outbound_limit_hour: 500,
+        must_change_password: Boolean(res.user.must_change_password),
         totp_enabled: Boolean(totpCode.trim()),
         litigation_hold: false,
         created_at: new Date().toISOString(),

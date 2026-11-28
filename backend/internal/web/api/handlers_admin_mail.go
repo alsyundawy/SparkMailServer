@@ -24,20 +24,50 @@ import (
 
 func (s *Server) handleListDomains(w http.ResponseWriter, r *http.Request) {
 	actor, _ := actorFromCtx(r.Context())
-	orgFilter := actor.OrgID
-	if actor.IsGlobalAdmin() {
-		orgFilter = ""
-	}
-	domains, err := s.Repo.ListDomains(r.Context(), orgFilter)
+	rows, err := s.DB.Query(r.Context(),
+		`SELECT id, org_id, domain_name, dkim_selector, staged_dkim_selector, dkim_rsa_public, dkim_ed25519_public,
+			mta_sts_mode, catchall_address, routing_mode, routing_nexthop, outbound_ip,
+			disclaimer_enabled, disclaimer_html, disclaimer_text, disclaimer_exclusions_json,
+			bimi_enabled, bimi_svg_url, bimi_vmc_url,
+			quarantine_digest_enabled, quarantine_digest_freq,
+			antispam_enabled, greylisting_enabled, arc_enabled, status
+		 FROM domains ORDER BY domain_name ASC`,
+	)
 	if err != nil {
 		respondError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	allowed := make([]core.Domain, 0)
-	for _, d := range domains {
-		if actor.CanReadDomain(d.OrgID, d.ID) {
-			allowed = append(allowed, d)
+	defer func() { _ = rows.Close() }()
+	allowed := make([]map[string]any, 0)
+	for rows.Next() {
+		var id, orgID, domName, sel, stagedSel, rsaPub, edPub, mta, catchall, rmode, rnext, outIP, dHTML, dText, dExcl, bSVG, bVMC, qFreq, status string
+		var discEn, bimiEn, qDigEn, antispam, grey, arc bool
+		if sErr := rows.Scan(&id, &orgID, &domName, &sel, &stagedSel, &rsaPub, &edPub,
+			&mta, &catchall, &rmode, &rnext, &outIP,
+			&discEn, &dHTML, &dText, &dExcl,
+			&bimiEn, &bSVG, &bVMC,
+			&qDigEn, &qFreq,
+			&antispam, &grey, &arc, &status); sErr == nil {
+			if actor.CanReadDomain(orgID, id) {
+				var excl []string
+				_ = json.Unmarshal([]byte(dExcl), &excl)
+				allowed = append(allowed, map[string]any{
+					"id": id, "org_id": orgID, "domain_name": domName,
+					"dkim_selector": sel, "staged_dkim_selector": stagedSel,
+					"dkim_rsa_public": rsaPub, "dkim_ed25519_public": edPub,
+					"mta_sts_mode": mta, "catchall_address": catchall,
+					"routing_mode": rmode, "routing_nexthop": rnext, "outbound_ip": outIP,
+					"disclaimer_enabled": discEn, "disclaimer_html": dHTML, "disclaimer_text": dText, "disclaimer_exclusions": excl,
+					"bimi_enabled": bimiEn, "bimi_svg_url": bSVG, "bimi_vmc_url": bVMC,
+					"quarantine_digest_enabled": qDigEn, "quarantine_digest_freq": qFreq,
+					"antispam_enabled": antispam, "greylisting_enabled": grey, "arc_enabled": arc, "status": status,
+				})
+			}
 		}
+	}
+	if rErr := rows.Err(); rErr != nil {
+		respondError(w, http.StatusInternalServerError, rErr.Error())
+		return
 	}
 	respondJSON(w, http.StatusOK, map[string]any{"domains": allowed})
 }
@@ -187,7 +217,7 @@ func (s *Server) handleCreateMailbox(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleListAccounts(w http.ResponseWriter, r *http.Request) {
 	actor, _ := actorFromCtx(r.Context())
 	rows, err := s.DB.Query(r.Context(),
-		`SELECT id, org_id, domain_id, email, display_name, role, status, quota_override_mb, litigation_hold, is_resource
+		`SELECT id, org_id, domain_id, COALESCE(cos_id,''), email, display_name, role, status, quota_override_mb, outbound_limit_hour, ratelimit_burst, spam_action_override, must_change_password, litigation_hold, is_resource
 		 FROM accounts WHERE deleted_at IS NULL ORDER BY email ASC LIMIT 500`,
 	)
 	if err != nil {
@@ -198,17 +228,20 @@ func (s *Server) handleListAccounts(w http.ResponseWriter, r *http.Request) {
 
 	out := make([]map[string]any, 0)
 	for rows.Next() {
-		var id, orgID, domID, email, disp, role, st string
+		var id, orgID, domID, cosID, email, disp, role, st, spamOverride string
 		var q int64
-		var hold, res bool
-		if err := rows.Scan(&id, &orgID, &domID, &email, &disp, &role, &st, &q, &hold, &res); err != nil {
+		var outLim, burst int
+		var mustChg, hold, res bool
+		if err := rows.Scan(&id, &orgID, &domID, &cosID, &email, &disp, &role, &st, &q, &outLim, &burst, &spamOverride, &mustChg, &hold, &res); err != nil {
 			respondError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
 		if actor.CanAccessAccount(id, orgID, domID, false) {
 			out = append(out, map[string]any{
-				"id": id, "org_id": orgID, "domain_id": domID, "email": email, "display_name": disp,
-				"role": role, "status": st, "quota_override_mb": q, "litigation_hold": hold, "is_resource": res,
+				"id": id, "org_id": orgID, "domain_id": domID, "cos_id": cosID, "email": email, "display_name": disp,
+				"role": role, "status": st, "quota_override_mb": q, "quota_mb": q,
+				"outbound_limit_hour": outLim, "ratelimit_burst": burst, "spam_action_override": spamOverride,
+				"must_change_password": mustChg, "litigation_hold": hold, "is_resource": res,
 			})
 		}
 	}
@@ -289,7 +322,7 @@ func (s *Server) handleDistributionLists(w http.ResponseWriter, r *http.Request)
 		respondJSON(w, http.StatusCreated, created)
 		return
 	}
-	rows, err := s.DB.Query(r.Context(), `SELECT id, domain_id, address, display_name, dl_type, active FROM distribution_lists ORDER BY address ASC`)
+	rows, err := s.DB.Query(r.Context(), `SELECT id, domain_id, address, display_name, dl_type, moderation_mode, active FROM distribution_lists ORDER BY address ASC`)
 	if err != nil {
 		respondError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -297,11 +330,11 @@ func (s *Server) handleDistributionLists(w http.ResponseWriter, r *http.Request)
 	defer func() { _ = rows.Close() }()
 	list := make([]map[string]any, 0)
 	for rows.Next() {
-		var id, domID, addr, disp, dlType string
+		var id, domID, addr, disp, dlType, modMode string
 		var active bool
-		if err := rows.Scan(&id, &domID, &addr, &disp, &dlType, &active); err == nil {
+		if err := rows.Scan(&id, &domID, &addr, &disp, &dlType, &modMode, &active); err == nil {
 			if actor.IsGlobalAdmin() || actor.DomainID == domID {
-				list = append(list, map[string]any{"id": id, "domain_id": domID, "address": addr, "display_name": disp, "dl_type": dlType, "active": active})
+				list = append(list, map[string]any{"id": id, "domain_id": domID, "address": addr, "display_name": disp, "dl_type": dlType, "moderation_mode": modMode, "active": active})
 			}
 		}
 	}

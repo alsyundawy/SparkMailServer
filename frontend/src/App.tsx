@@ -22,6 +22,7 @@ import { Sidebar } from "./components/Sidebar";
 import { CommandPalette } from "./components/CommandPalette";
 import { ImpersonationBanner } from "./components/ImpersonationBanner";
 import { LoginScreen } from "./components/LoginScreen";
+import { ForcePasswordResetModal } from "./components/admin/AccountsOpsPanels";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { PanelCard } from "./components/ui/PanelCard";
 
@@ -141,6 +142,7 @@ export function App(): React.ReactElement {
             locale: MailboxAccount["locale"];
             theme: MailboxAccount["theme"];
             impersonator_id?: string;
+            must_change_password?: boolean;
           };
         }>("/api/v1/auth/session");
         if (!active) return;
@@ -164,6 +166,7 @@ export function App(): React.ReactElement {
           role: me.role,
           locale: me.locale === "id" ? "id" : "en",
           theme: me.theme,
+          must_change_password: Boolean(me.must_change_password),
         }));
         setAuthStatus("authenticated");
       } catch {
@@ -295,6 +298,16 @@ export function App(): React.ReactElement {
 
   return (
     <div className="min-h-dvh bg-bg-canvas text-text-primary flex flex-col">
+      <ForcePasswordResetModal
+        open={
+          apiEnabled &&
+          authStatus === "authenticated" &&
+          Boolean(account.must_change_password)
+        }
+        onCompleted={() =>
+          setAccount((prev) => ({ ...prev, must_change_password: false }))
+        }
+      />
       <ImpersonationBanner
         impersonatedEmail={impersonatedEmail}
         onExit={() => setImpersonatedEmail(null)}

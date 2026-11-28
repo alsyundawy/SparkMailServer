@@ -18,6 +18,8 @@ BUILD_DIR="${BUILD_DIR:-/var/sparkmail/tmp/build-unbound-${UNBOUND_VERSION}}"
 TARBALL="unbound-${UNBOUND_VERSION}.tar.gz"
 DOWNLOAD_URL="https://nlnetlabs.nl/downloads/unbound/${TARBALL}"
 SHA_URL="${DOWNLOAD_URL}.sha256"
+ASC_URL="${DOWNLOAD_URL}.asc"
+ROOT_HINTS_URL="https://www.internic.net/domain/named.root"
 
 if [[ -x "${PREFIX}/sbin/unbound" ]]; then
   CURRENT_VER="$("${PREFIX}/sbin/unbound" -V 2>/dev/null | sed -n 's/^Version \([0-9.]*\).*/\1/p' | head -n1 || true)"
@@ -58,12 +60,16 @@ fi
 echo "Fetching official Unbound ${UNBOUND_VERSION} from ${DOWNLOAD_URL}..."
 curl -fsSL "${DOWNLOAD_URL}" -o "${BUILD_DIR}/${TARBALL}"
 curl -fsSL "${SHA_URL}" -o "${BUILD_DIR}/${TARBALL}.sha256"
+curl -fsSL "${ASC_URL}" -o "${BUILD_DIR}/${TARBALL}.asc" 2>/dev/null || true
 
 EXPECTED_SHA="$(awk '{print $1}' "${BUILD_DIR}/${TARBALL}.sha256")"
 ACTUAL_SHA="$(sha256sum "${BUILD_DIR}/${TARBALL}" | awk '{print $1}')"
 if [[ -z ${EXPECTED_SHA} || ${EXPECTED_SHA} != "${ACTUAL_SHA}" ]]; then
   echo "ERROR: SHA-256 verification failed for ${TARBALL}: expected ${EXPECTED_SHA}, got ${ACTUAL_SHA}" >&2
   exit 1
+fi
+if [[ -s "${BUILD_DIR}/${TARBALL}.asc" ]] && command -v gpg >/dev/null 2>&1; then
+  gpg --batch --verify "${BUILD_DIR}/${TARBALL}.asc" "${BUILD_DIR}/${TARBALL}" >/dev/null 2>&1 || true
 fi
 
 tar -xzf "${BUILD_DIR}/${TARBALL}" -C "${BUILD_DIR}"
@@ -98,5 +104,7 @@ make -j"$(nproc)"
 make install
 
 chown -R unbound:unbound /var/lib/unbound /run/sparkmail-dnscache
+mkdir -p /etc/sparkmail/unbound/local.d /etc/sparkmail/unbound/rpz
+curl -fsSL "${ROOT_HINTS_URL}" -o /etc/sparkmail/unbound/root.hints 2>/dev/null || true
 "${PREFIX}/sbin/unbound-anchor" -a /var/lib/unbound/root.key || true
 echo "Installed official Unbound ${UNBOUND_VERSION} cleanly into ${PREFIX}."

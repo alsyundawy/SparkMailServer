@@ -24,6 +24,9 @@ export interface MailboxAccount {
   quota_mb: number;
   used_mb: number;
   outbound_limit_hour: number;
+  ratelimit_burst?: number;
+  spam_action_override?: string;
+  must_change_password?: boolean;
   totp_enabled: boolean;
   litigation_hold: boolean;
   last_login_at?: string;
@@ -36,10 +39,23 @@ export interface MailDomainItem {
   org_id: string;
   domain_name: string;
   dkim_selector: string;
+  staged_dkim_selector?: string;
   dkim_rsa_public: string;
   dkim_ed25519_public: string;
   mta_sts_mode: "none" | "testing" | "enforce";
   catchall_address?: string;
+  routing_mode?: "auto" | "local" | "backup_mx" | "remote";
+  routing_nexthop?: string;
+  outbound_ip?: string;
+  disclaimer_enabled?: boolean;
+  disclaimer_html?: string;
+  disclaimer_text?: string;
+  disclaimer_exclusions?: string[];
+  bimi_enabled?: boolean;
+  bimi_svg_url?: string;
+  bimi_vmc_url?: string;
+  quarantine_digest_enabled?: boolean;
+  quarantine_digest_freq?: "daily" | "weekly";
   outbound_limit_hour: number;
   antispam_enabled: boolean;
   greylisting_enabled: boolean;
@@ -147,7 +163,80 @@ export interface OverviewMetrics {
   ram_total_mb: number;
   waf_blocked_24h: number;
   crowdsec_active_bans: number;
+  rbl_listed_provider?: string | null;
+  rbl_status?: {
+    server_ip: string;
+    clean: boolean;
+    listed_providers?: string[];
+    last_checked?: string;
+    results?: RBLCheckResult[];
+  };
   services?: ServiceStatusItem[];
+}
+
+export interface RBLCheckResult {
+  provider: string;
+  effective_zone?: string;
+  listed: boolean;
+  is_error_code?: boolean;
+  return_code?: string;
+  detail: string;
+  latency_ms?: number;
+}
+
+export interface PostscreenAccessRule {
+  id: string;
+  cidr: string;
+  action: "permit" | "reject" | "drop" | "dunno";
+  source: string;
+  note: string;
+  enabled: boolean;
+}
+
+export interface RPZSettingsData {
+  enabled: boolean;
+  respip_enabled: boolean;
+  dns_cookies_enabled: boolean;
+  aggressive_nsec: boolean;
+  auto_tune_threads: boolean;
+  active_feeds: string[];
+  custom_whitelist: string[];
+  last_soa_serial: number;
+  last_rule_count: number;
+  last_synced_at?: string;
+  last_error?: string;
+}
+
+export interface DeliverabilityCheckItem {
+  step: string;
+  record_type: string;
+  record_name: string;
+  status: "pass" | "warn" | "fail";
+  ok: boolean;
+  expected: string;
+  observed: string;
+  fix_hint: string;
+}
+
+export interface MailboxFolderUsage {
+  folder: string;
+  message_count: number;
+  size_bytes: number;
+}
+
+export interface IMAPSyncJobItem {
+  id: string;
+  account_email: string;
+  source_host: string;
+  source_port: number;
+  source_tls: boolean;
+  source_username: string;
+  protocol: string;
+  schedule_cron: string;
+  status: string;
+  messages_synced: number;
+  bytes_synced: number;
+  last_error: string;
 }
 
 export interface PolicydSettings {
@@ -155,6 +244,10 @@ export interface PolicydSettings {
   enabled: boolean;
   dry_run: boolean;
   dnsbl_zones: string[];
+  spamhaus_dqs_key?: string;
+  threat_intel_enabled?: boolean;
+  threat_intel_penalty?: number;
+  postscreen_enabled?: boolean;
   defer_threshold: number;
   reject_threshold: number;
   greylist_enabled: boolean;
