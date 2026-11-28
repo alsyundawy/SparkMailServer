@@ -94,7 +94,7 @@ function extractLocalCalendarEvent(
     calendarId: "cal-work",
     title:
       msg.subject.replace(/^(?:re|fwd?):\s*/i, "").trim() || "Email Follow-Up",
-    date: "2026-12-01",
+    date: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
     startTime: "10:00",
     endTime: "11:00",
     location: "Online Conference / Meeting Room",

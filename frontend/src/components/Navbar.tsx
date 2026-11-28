@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type {
+  BrandingSettings,
   LocaleCode,
   MailboxAccount,
   NotificationItem,
@@ -49,6 +50,7 @@ interface NavbarProps {
   telemetry?: OverviewMetrics | null;
   canAccessAdmin?: boolean;
   apiEnabled?: boolean;
+  branding?: BrandingSettings | null;
 }
 
 interface WebmailTopTabDef {
@@ -139,6 +141,7 @@ interface WorkspaceSwitchProps {
   readonly workspaceMode: "admin" | "webmail";
   readonly workspacePlane: "admin" | "webmail" | null;
   readonly canAccessAdmin: boolean;
+  readonly adminPanelHref: string;
   readonly onSwitchWorkspace?: (mode: "admin" | "webmail") => void;
   readonly t: (key: string) => string;
 }
@@ -147,6 +150,7 @@ const WorkspaceSwitch: React.FC<WorkspaceSwitchProps> = ({
   workspaceMode,
   workspacePlane,
   canAccessAdmin,
+  adminPanelHref,
   onSwitchWorkspace,
   t,
 }) => {
@@ -202,6 +206,23 @@ const WorkspaceSwitch: React.FC<WorkspaceSwitchProps> = ({
         <Mail className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
         <span className="hidden xl:inline">{t("app.open_webmail")}</span>
         <span className="xl:hidden">Webmail</span>
+      </a>
+    );
+  }
+
+  if (!onSwitchWorkspace && workspacePlane === "webmail" && canAccessAdmin) {
+    return (
+      <a
+        href={adminPanelHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-testid="webmail-admin-area-btn"
+        title={t("app.mode_admin")}
+        className="inline-flex items-center gap-1.5 rounded-lg border border-accent-primary/40 bg-accent-primary/15 px-2.5 py-1 text-[11px] font-semibold text-accent-text hover:bg-accent-primary hover:text-white whitespace-nowrap transition-colors"
+      >
+        <Shield className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span className="hidden sm:inline">{t("app.open_admin")}</span>
+        <span className="sm:hidden">Admin</span>
       </a>
     );
   }
@@ -300,6 +321,7 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
   telemetry = null,
   canAccessAdmin = true,
   apiEnabled = false,
+  branding = null,
 }) => {
   const { t, i18n } = useTranslation();
   const webmail = useOptionalWebmail();
@@ -379,15 +401,23 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
           )}
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-primary text-white shadow-xs">
-              <Mail className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <span className="hidden min-[360px]:inline sm:hidden font-bold tracking-tight text-sm text-text-primary whitespace-nowrap">
-              SparkMail
+            {branding?.logo_data_url ? (
+              <img
+                src={branding.logo_data_url}
+                alt={branding.brand_name || t("app.brand")}
+                className="h-8 w-8 rounded-lg object-cover border border-border-subtle bg-bg-elevated"
+              />
+            ) : (
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-primary text-white shadow-xs">
+                <Mail className="h-4 w-4" aria-hidden="true" />
+              </div>
+            )}
+            <span className="hidden min-[360px]:inline sm:hidden font-bold tracking-tight text-sm text-text-primary whitespace-nowrap truncate max-w-[110px]">
+              {branding?.brand_name?.trim() || "SparkMail"}
             </span>
             <div className="hidden sm:flex items-center gap-1.5">
               <span className="font-bold tracking-tight text-sm text-text-primary whitespace-nowrap">
-                {t("app.brand")}
+                {branding?.brand_name?.trim() || t("app.brand")}
               </span>
               <span className="hidden 2xl:inline-block rounded bg-accent-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent-text border border-accent-primary/30">
                 v1.1.2
@@ -399,6 +429,7 @@ export const Navbar: React.FC<Readonly<NavbarProps>> = ({
             workspaceMode={workspaceMode}
             workspacePlane={workspacePlane}
             canAccessAdmin={canAccessAdmin}
+            adminPanelHref={adminPanelHref}
             onSwitchWorkspace={onSwitchWorkspace}
             t={t}
           />

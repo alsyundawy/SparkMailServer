@@ -9,18 +9,32 @@ import React, {
 } from "react";
 import { CheckCircle2, X } from "lucide-react";
 import {
+  createBriefcaseShareLinkViaApi,
   createCalendarEventViaApi,
   createIdentityViaApi,
+  createMailFolderViaApi,
+  deleteBriefcaseFileViaApi,
+  deleteContactViaApi,
   deleteIdentityViaApi,
+  deleteMailMessageViaApi,
+  deleteTaskOrNoteViaApi,
   fetchClientConfigViaApi,
+  fetchMessagesViaApi,
+  fetchOwnQuarantineViaApi,
   loadRemoteBootstrap,
+  mutateMailMessageViaApi,
+  mutateOwnQuarantineViaApi,
   revokeAppPasswordViaApi,
   revokeOwnSessionViaApi,
   saveAutoresponderViaApi,
   saveClientConfigViaApi,
   saveSieveRulesViaApi,
   sendMailViaApi,
+  toggleTaskCompletedViaApi,
   uploadBriefcaseFileViaApi,
+  upsertContactViaApi,
+  upsertNoteViaApi,
+  upsertTaskViaApi,
 } from "./apiAdapter";
 import { ComposeModal } from "./components/ComposeModal";
 import {
@@ -74,6 +88,7 @@ import type {
   MailTag,
   NoteItem,
   OfflineQueuedAction,
+  OwnQuarantineItem,
   SearchHistoryEntry,
   SenderIdentity,
   ShortcutActionId,
@@ -146,6 +161,11 @@ function persistWorkspacePrefs(prefs: WorkspacePrefs): void {
 
 const STORAGE_KEY_PREFIX = "sparkmail_webmail_state_v3";
 const LEGACY_STORAGE_KEYS = ["webmail_gui_client_state_v2"] as const;
+const SRV_THREAD_PREFIX = "srv-thread-";
+
+function isSyncableServerMsgId(id: string): boolean {
+  return !id.startsWith(SRV_THREAD_PREFIX);
+}
 
 function resolveStorageKey(accountEmail?: string): string {
   return accountEmail
@@ -211,6 +231,57 @@ function mapRemoteSieveRules(
       actionValue: r.action_arg || undefined,
     };
   });
+}
+
+function resolveHydratedMessages(
+  prev: PersistedWebmailState,
+  remote: Awaited<ReturnType<typeof loadRemoteBootstrap>>,
+  idbSnapshot: Partial<PersistedWebmailState> | null | undefined,
+): MailMessage[] {
+  if (remote.live) {
+    const pendingLocal = prev.messages.filter(
+      (m) => m.syncStatus === "pending_offline",
+    );
+    return [...remote.mappedMessages, ...pendingLocal];
+  }
+  if (
+    idbSnapshot?.messages?.length &&
+    idbSnapshot.userProfile?.email === prev.userProfile.email
+  ) {
+    return idbSnapshot.messages;
+  }
+  return prev.messages;
+}
+
+function buildHydratedWebmailState(
+  prev: PersistedWebmailState,
+  remote: Awaited<ReturnType<typeof loadRemoteBootstrap>>,
+  idbSnapshot: Partial<PersistedWebmailState> | null | undefined,
+  clientCfg: MailClientConfigResponse | null,
+): PersistedWebmailState {
+  const mergedMessages = resolveHydratedMessages(prev, remote, idbSnapshot);
+  const pickLiveOrPrev = <T,>(liveVal: T | null, fallback: T): T =>
+    remote.live && liveVal !== null ? liveVal : fallback;
+
+  const baseState: PersistedWebmailState = {
+    ...prev,
+    messages: mergedMessages,
+    customFolders:
+      remote.live && remote.mappedCustomFolders.length > 0
+        ? remote.mappedCustomFolders
+        : prev.customFolders,
+    events: remote.live ? remote.mappedEvents : prev.events,
+    briefcaseFiles: pickLiveOrPrev(
+      remote.mappedBriefcaseFiles,
+      prev.briefcaseFiles,
+    ),
+    contacts: pickLiveOrPrev(remote.mappedContacts, prev.contacts),
+    tasks: pickLiveOrPrev(remote.mappedTasks, prev.tasks),
+    notes: pickLiveOrPrev(remote.mappedNotes, prev.notes),
+  };
+  return clientCfg
+    ? mergeClientConfigIntoPersistedState(baseState, clientCfg)
+    : baseState;
 }
 
 function mergeClientConfigIntoPersistedState(
@@ -347,7 +418,9 @@ function buildAccountIdentityDefaults(account?: MailboxAccount | null): {
         name: displayName,
         email,
         server: runtimeHost || domainPart,
-        providerLabel: "SparkMail Engine",
+        providerLabel: account.cos_name
+          ? `COS: ${account.cos_name}`
+          : "SparkMail Engine",
         unreadBadge: 0,
         color: "#2563EB",
       },
@@ -605,6 +678,15 @@ export interface WebmailContextValue {
     rawContent?: string,
   ) => void;
   readonly deleteBriefcaseFile: (id: string) => void;
+  readonly createBriefcaseShareLink: (
+    id: string,
+    filename: string,
+  ) => Promise<void>;
+  readonly quarantineItems: OwnQuarantineItem[];
+  readonly releaseQuarantineItem: (
+    qid: string,
+    action: "release" | "delete",
+  ) => Promise<void>;
   readonly addNote: (note: Omit<NoteItem, "id" | "updatedAt">) => void;
   readonly updateNote: (id: string, patch: Partial<NoteItem>) => void;
   readonly deleteNote: (id: string) => void;
@@ -668,6 +750,9 @@ export function WebmailProvider({
     null,
   );
   const [isSyncing, setIsSyncing] = useState(false);
+  const [quarantineItems, setQuarantineItems] = useState<OwnQuarantineItem[]>(
+    [],
+  );
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -725,31 +810,12 @@ export function WebmailProvider({
       ) {
         onLocaleChange?.(clientCfg.account.locale);
       }
-      setState((prev) => {
-        let mergedMessages = prev.messages;
-        if (remote.live) {
-          const pendingLocal = prev.messages.filter(
-            (m) => m.syncStatus === "pending_offline",
-          );
-          mergedMessages = [...remote.mappedMessages, ...pendingLocal];
-        } else if (
-          idbSnapshot?.messages?.length &&
-          idbSnapshot.userProfile?.email === prev.userProfile.email
-        ) {
-          mergedMessages = idbSnapshot.messages;
-        } else {
-          // Keep current state when backend & snapshot empty
-        }
-        const mergedEvents = remote.live ? remote.mappedEvents : prev.events;
-        const baseState: PersistedWebmailState = {
-          ...prev,
-          messages: mergedMessages,
-          events: mergedEvents,
-        };
-        return clientCfg
-          ? mergeClientConfigIntoPersistedState(baseState, clientCfg)
-          : baseState;
-      });
+      setState((prev) =>
+        buildHydratedWebmailState(prev, remote, idbSnapshot, clientCfg),
+      );
+      if (remote.live) {
+        setQuarantineItems(remote.quarantineItems);
+      }
     })();
     return () => {
       active = false;
@@ -870,7 +936,24 @@ export function WebmailProvider({
           to: payload.to,
           subject: payload.subject,
           body: payload.body,
-        }).catch(() => undefined);
+        })
+          .then(async () => {
+            const refreshed = await fetchMessagesViaApi(
+              state.userProfile.email,
+            );
+            if (refreshed && refreshed.length > 0) {
+              setState((prev) => ({
+                ...prev,
+                messages: [
+                  ...refreshed,
+                  ...prev.messages.filter(
+                    (m) => m.syncStatus === "pending_offline",
+                  ),
+                ],
+              }));
+            }
+          })
+          .catch(() => undefined);
       }
       showToast(
         isOnline
@@ -946,38 +1029,81 @@ export function WebmailProvider({
         const res = applyDropMessagesToFolder(prev.messages, ids, target);
         return { ...prev, messages: res.messages };
       });
+      if (isOnline) {
+        for (const id of ids) {
+          if (isSyncableServerMsgId(id)) {
+            void mutateMailMessageViaApi(id, { folder: target }).catch(
+              () => undefined,
+            );
+          }
+        }
+      }
       showToast(`Updated ${ids.length} message(s).`);
     },
-    [showToast],
+    [isOnline, showToast],
   );
 
-  const markMessagesRead = useCallback((ids: string[], isRead: boolean) => {
-    const idSet = new Set(ids);
-    setState((prev) => ({
-      ...prev,
-      messages: prev.messages.map((m) =>
-        idSet.has(m.id) ? { ...m, isRead } : m,
-      ),
-    }));
-  }, []);
+  const markMessagesRead = useCallback(
+    (ids: string[], isRead: boolean) => {
+      const idSet = new Set(ids);
+      setState((prev) => ({
+        ...prev,
+        messages: prev.messages.map((m) =>
+          idSet.has(m.id) ? { ...m, isRead } : m,
+        ),
+      }));
+      if (isOnline) {
+        for (const id of ids) {
+          if (isSyncableServerMsgId(id)) {
+            void mutateMailMessageViaApi(id, { is_seen: isRead }).catch(
+              () => undefined,
+            );
+          }
+        }
+      }
+    },
+    [isOnline],
+  );
 
-  const toggleMessageStar = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      messages: prev.messages.map((m) =>
-        m.id === id ? { ...m, isStarred: !m.isStarred } : m,
-      ),
-    }));
-  }, []);
+  const toggleMessageStar = useCallback(
+    (id: string) => {
+      let nextStar = false;
+      setState((prev) => ({
+        ...prev,
+        messages: prev.messages.map((m) => {
+          if (m.id !== id) return m;
+          nextStar = !m.isStarred;
+          return { ...m, isStarred: nextStar };
+        }),
+      }));
+      if (isOnline && isSyncableServerMsgId(id)) {
+        void mutateMailMessageViaApi(id, { is_flagged: nextStar }).catch(
+          () => undefined,
+        );
+      }
+    },
+    [isOnline],
+  );
 
-  const toggleMessageFlag = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      messages: prev.messages.map((m) =>
-        m.id === id ? { ...m, isFlagged: !m.isFlagged } : m,
-      ),
-    }));
-  }, []);
+  const toggleMessageFlag = useCallback(
+    (id: string) => {
+      let nextFlag = false;
+      setState((prev) => ({
+        ...prev,
+        messages: prev.messages.map((m) => {
+          if (m.id !== id) return m;
+          nextFlag = !m.isFlagged;
+          return { ...m, isFlagged: nextFlag };
+        }),
+      }));
+      if (isOnline && isSyncableServerMsgId(id)) {
+        void mutateMailMessageViaApi(id, { is_flagged: nextFlag }).catch(
+          () => undefined,
+        );
+      }
+    },
+    [isOnline],
+  );
 
   const toggleMessageTag = useCallback((id: string, tagId: string) => {
     setState((prev) => ({
@@ -1002,18 +1128,35 @@ export function WebmailProvider({
         ...prev,
         messages: prev.messages.filter((m) => !idSet.has(m.id)),
       }));
+      if (isOnline) {
+        for (const id of ids) {
+          if (isSyncableServerMsgId(id)) {
+            void deleteMailMessageViaApi(id).catch(() => undefined);
+          }
+        }
+      }
       showToast(`Deleted ${ids.length} message(s) permanently.`);
     },
-    [showToast],
+    [isOnline, showToast],
   );
 
   const emptyTrash = useCallback(() => {
+    const trashIds = state.messages
+      .filter((m) => m.folder === "trash")
+      .map((m) => m.id);
     setState((prev) => ({
       ...prev,
       messages: prev.messages.filter((m) => m.folder !== "trash"),
     }));
+    if (isOnline) {
+      for (const id of trashIds) {
+        if (isSyncableServerMsgId(id)) {
+          void deleteMailMessageViaApi(id).catch(() => undefined);
+        }
+      }
+    }
     showToast("Trash emptied.");
-  }, [showToast]);
+  }, [isOnline, state.messages, showToast]);
 
   const confirmReadReceipt = useCallback(
     (id: string) => {
@@ -1084,9 +1227,12 @@ export function WebmailProvider({
           ? prev.customFolders
           : [...prev.customFolders, { id, name: clean }],
       }));
+      if (isOnline) {
+        void createMailFolderViaApi(clean).catch(() => undefined);
+      }
       showToast(`Folder "${clean}" created.`);
     },
-    [showToast],
+    [isOnline, showToast],
   );
 
   const addSmartFolder = useCallback(
@@ -1208,34 +1354,70 @@ export function WebmailProvider({
 
   const addContact = useCallback(
     (contact: Omit<Contact, "id">) => {
+      const tempId = `cnt-${Date.now()}`;
       setState((prev) => ({
         ...prev,
-        contacts: [...prev.contacts, { ...contact, id: `cnt-${Date.now()}` }],
+        contacts: [...prev.contacts, { ...contact, id: tempId }],
       }));
+      if (isOnline) {
+        void upsertContactViaApi(contact)
+          .then((srvId) => {
+            if (srvId && srvId !== tempId) {
+              setState((prev) => ({
+                ...prev,
+                contacts: prev.contacts.map((c) =>
+                  c.id === tempId ? { ...c, id: srvId } : c,
+                ),
+              }));
+            }
+          })
+          .catch(() => undefined);
+      }
       showToast(`Contact "${contact.name}" added.`);
     },
-    [showToast],
+    [isOnline, showToast],
   );
 
-  const updateContact = useCallback((id: string, patch: Partial<Contact>) => {
-    setState((prev) => ({
-      ...prev,
-      contacts: prev.contacts.map((c) =>
-        c.id === id ? { ...c, ...patch } : c,
-      ),
-    }));
-  }, []);
+  const updateContact = useCallback(
+    (id: string, patch: Partial<Contact>) => {
+      let updatedContact: Contact | null = null;
+      setState((prev) => ({
+        ...prev,
+        contacts: prev.contacts.map((c) => {
+          if (c.id !== id) return c;
+          updatedContact = { ...c, ...patch };
+          return updatedContact;
+        }),
+      }));
+      if (isOnline && updatedContact && !id.startsWith("gal-")) {
+        void upsertContactViaApi(updatedContact).catch(() => undefined);
+      }
+    },
+    [isOnline],
+  );
 
   const deleteContacts = useCallback(
     (ids: string[]) => {
-      const idSet = new Set(ids);
+      const removableIds = ids.filter((id) => !id.startsWith("gal-"));
+      if (removableIds.length === 0) {
+        showToast(
+          "Corporate GAL directory contacts are managed by the administrator.",
+        );
+        return;
+      }
+      const idSet = new Set(removableIds);
       setState((prev) => ({
         ...prev,
         contacts: prev.contacts.filter((c) => !idSet.has(c.id)),
       }));
-      showToast(`Removed ${ids.length} contact(s).`);
+      if (isOnline) {
+        for (const id of removableIds) {
+          void deleteContactViaApi(id).catch(() => undefined);
+        }
+      }
+      showToast(`Removed ${removableIds.length} contact(s).`);
     },
-    [showToast],
+    [isOnline, showToast],
   );
 
   const importContacts = useCallback(
@@ -1307,23 +1489,47 @@ export function WebmailProvider({
 
   const addTask = useCallback(
     (task: Omit<TaskItem, "id">) => {
+      const tempId = `tsk-${Date.now()}`;
       setState((prev) => ({
         ...prev,
-        tasks: [{ ...task, id: `tsk-${Date.now()}` }, ...prev.tasks],
+        tasks: [{ ...task, id: tempId }, ...prev.tasks],
       }));
+      if (isOnline) {
+        void upsertTaskViaApi(task)
+          .then((srvId) => {
+            if (srvId && srvId !== tempId) {
+              setState((prev) => ({
+                ...prev,
+                tasks: prev.tasks.map((t) =>
+                  t.id === tempId ? { ...t, id: srvId } : t,
+                ),
+              }));
+            }
+          })
+          .catch(() => undefined);
+      }
       showToast(`Task "${task.title}" added.`);
     },
-    [showToast],
+    [isOnline, showToast],
   );
 
-  const toggleTaskCompleted = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((t) =>
-        t.id === id ? { ...t, completed: !t.completed } : t,
-      ),
-    }));
-  }, []);
+  const toggleTaskCompleted = useCallback(
+    (id: string) => {
+      let nextDone = false;
+      setState((prev) => ({
+        ...prev,
+        tasks: prev.tasks.map((t) => {
+          if (t.id !== id) return t;
+          nextDone = !t.completed;
+          return { ...t, completed: nextDone };
+        }),
+      }));
+      if (isOnline) {
+        void toggleTaskCompletedViaApi(id, nextDone).catch(() => undefined);
+      }
+    },
+    [isOnline],
+  );
 
   const deleteTask = useCallback(
     (id: string) => {
@@ -1331,9 +1537,12 @@ export function WebmailProvider({
         ...prev,
         tasks: prev.tasks.filter((t) => t.id !== id),
       }));
+      if (isOnline) {
+        void deleteTaskOrNoteViaApi(id).catch(() => undefined);
+      }
       showToast("Task deleted.");
     },
-    [showToast],
+    [isOnline, showToast],
   );
 
   const addBriefcaseFile = useCallback(
@@ -1361,39 +1570,92 @@ export function WebmailProvider({
         ...prev,
         briefcaseFiles: prev.briefcaseFiles.filter((f) => f.id !== id),
       }));
+      if (isOnline) {
+        void deleteBriefcaseFileViaApi(id).catch(() => undefined);
+      }
       showToast("Briefcase file deleted.");
     },
-    [showToast],
+    [isOnline, showToast],
+  );
+
+  const createBriefcaseShareLink = useCallback(
+    async (id: string, filename: string) => {
+      const origin =
+        typeof window !== "undefined"
+          ? window.location.origin
+          : "https://localhost";
+      if (!isOnline) {
+        const previewUrl = `${origin}/dav/briefcase/${encodeURIComponent(filename)}`;
+        await navigator.clipboard?.writeText(previewUrl).catch(() => undefined);
+        showToast(`Preview share link copied: ${previewUrl}`);
+        return;
+      }
+      try {
+        const res = await createBriefcaseShareLinkViaApi(id);
+        const link = res?.share_token
+          ? `${origin}/dav/briefcase/${encodeURIComponent(filename)}?token=${encodeURIComponent(res.share_token)}`
+          : `${origin}/dav/briefcase/${encodeURIComponent(filename)}`;
+        await navigator.clipboard?.writeText(link).catch(() => undefined);
+        showToast(
+          `Expiring WebDAV share link copied (${res?.expires_hours ?? 72}h TTL).`,
+        );
+      } catch {
+        showToast("Unable to create share link for this file.");
+      }
+    },
+    [isOnline, showToast],
   );
 
   const addNote = useCallback(
     (note: Omit<NoteItem, "id" | "updatedAt">) => {
+      const tempId = `note-${Date.now()}`;
       setState((prev) => ({
         ...prev,
         notes: [
           {
             ...note,
-            id: `note-${Date.now()}`,
+            id: tempId,
             updatedAt: new Date().toISOString(),
           },
           ...prev.notes,
         ],
       }));
+      if (isOnline) {
+        void upsertNoteViaApi(note)
+          .then((srvId) => {
+            if (srvId && srvId !== tempId) {
+              setState((prev) => ({
+                ...prev,
+                notes: prev.notes.map((n) =>
+                  n.id === tempId ? { ...n, id: srvId } : n,
+                ),
+              }));
+            }
+          })
+          .catch(() => undefined);
+      }
       showToast("Note created.");
     },
-    [showToast],
+    [isOnline, showToast],
   );
 
-  const updateNote = useCallback((id: string, patch: Partial<NoteItem>) => {
-    setState((prev) => ({
-      ...prev,
-      notes: prev.notes.map((n) =>
-        n.id === id
-          ? { ...n, ...patch, updatedAt: new Date().toISOString() }
-          : n,
-      ),
-    }));
-  }, []);
+  const updateNote = useCallback(
+    (id: string, patch: Partial<NoteItem>) => {
+      let updated: NoteItem | null = null;
+      setState((prev) => ({
+        ...prev,
+        notes: prev.notes.map((n) => {
+          if (n.id !== id) return n;
+          updated = { ...n, ...patch, updatedAt: new Date().toISOString() };
+          return updated;
+        }),
+      }));
+      if (isOnline && updated) {
+        void upsertNoteViaApi(updated).catch(() => undefined);
+      }
+    },
+    [isOnline],
+  );
 
   const deleteNote = useCallback(
     (id: string) => {
@@ -1401,9 +1663,12 @@ export function WebmailProvider({
         ...prev,
         notes: prev.notes.filter((n) => n.id !== id),
       }));
+      if (isOnline) {
+        void deleteTaskOrNoteViaApi(id).catch(() => undefined);
+      }
       showToast("Note deleted.");
     },
-    [showToast],
+    [isOnline, showToast],
   );
 
   const addAppPassword = useCallback(
@@ -1619,27 +1884,103 @@ export function WebmailProvider({
     [showToast],
   );
 
+  const releaseQuarantineItem = useCallback(
+    async (qid: string, action: "release" | "delete") => {
+      if (isOnline) {
+        try {
+          await mutateOwnQuarantineViaApi(qid, action);
+        } catch {
+          showToast("Failed to update quarantined message.");
+          return;
+        }
+      }
+      setQuarantineItems((prev) => prev.filter((q) => q.qid !== qid));
+      if (action === "release" && isOnline) {
+        const refreshed = await fetchMessagesViaApi(account?.email).catch(
+          () => null,
+        );
+        if (refreshed) {
+          setState((prev) => ({ ...prev, messages: refreshed }));
+        }
+      }
+      showToast(
+        action === "release"
+          ? `Released ${qid} from Rspamd quarantine to Inbox.`
+          : `Deleted quarantined message ${qid}.`,
+      );
+    },
+    [account?.email, isOnline, showToast],
+  );
+
   const triggerManualSync = useCallback(() => {
     setIsSyncing(true);
-    window.setTimeout(() => {
-      setState((prev) => ({
-        ...prev,
-        syncLogs: [
-          {
-            id: `log-${Date.now()}`,
-            timestamp: new Date().toISOString(),
-            protocol: "IMAP IDLE / CalDAV / CardDAV",
-            status: "berhasil",
-            summary: "Manual cluster sync completed without conflicts",
-            durationMs: 128,
-          },
-          ...prev.syncLogs,
-        ],
-      }));
-      setIsSyncing(false);
-      showToast("Synchronization completed.");
-    }, 350);
-  }, [showToast]);
+    const started = Date.now();
+    void (async () => {
+      try {
+        const [remote, clientCfg, qItems] = await Promise.all([
+          loadRemoteBootstrap(account?.email),
+          fetchClientConfigViaApi(),
+          fetchOwnQuarantineViaApi().catch(() => []),
+        ]);
+        const elapsed = Math.max(12, Date.now() - started);
+        if (remote.live) {
+          setQuarantineItems(
+            qItems.length > 0 ? qItems : remote.quarantineItems,
+          );
+          if (clientCfg?.policy) setEffectivePolicy(clientCfg.policy);
+          if (clientCfg?.server) setServerConfig(clientCfg.server);
+          setState((prev) => {
+            const pendingLocal = prev.messages.filter(
+              (m) => m.syncStatus === "pending_offline",
+            );
+            const nextState: PersistedWebmailState = {
+              ...prev,
+              messages: [...remote.mappedMessages, ...pendingLocal],
+              events: remote.mappedEvents,
+              briefcaseFiles:
+                remote.mappedBriefcaseFiles ?? prev.briefcaseFiles,
+              contacts: remote.mappedContacts ?? prev.contacts,
+              tasks: remote.mappedTasks ?? prev.tasks,
+              notes: remote.mappedNotes ?? prev.notes,
+              syncLogs: [
+                {
+                  id: `log-${Date.now()}`,
+                  timestamp: new Date().toISOString(),
+                  protocol: "SparkMail JMAP / CalDAV / CardDAV / Rspamd",
+                  status: "berhasil",
+                  summary: `Synced ${remote.mappedMessages.length} msg(s), ${remote.mappedContacts?.length ?? prev.contacts.length} contact(s)/GAL`,
+                  durationMs: elapsed,
+                },
+                ...prev.syncLogs,
+              ],
+            };
+            return clientCfg
+              ? mergeClientConfigIntoPersistedState(nextState, clientCfg)
+              : nextState;
+          });
+          showToast("Synchronized with SparkMailServer cleanly.");
+        } else {
+          setState((prev) => ({
+            ...prev,
+            syncLogs: [
+              {
+                id: `log-${Date.now()}`,
+                timestamp: new Date().toISOString(),
+                protocol: "Preview Mode Cache",
+                status: "berhasil",
+                summary: "Preview workspace state refreshed",
+                durationMs: elapsed,
+              },
+              ...prev.syncLogs,
+            ],
+          }));
+          showToast("Workspace refreshed.");
+        }
+      } finally {
+        setIsSyncing(false);
+      }
+    })();
+  }, [account?.email, showToast]);
 
   const toggleShortcutEnabled = useCallback(() => {
     setShortcutConfig((prev) => {
@@ -1762,6 +2103,9 @@ export function WebmailProvider({
       deleteTask,
       addBriefcaseFile,
       deleteBriefcaseFile,
+      createBriefcaseShareLink,
+      quarantineItems,
+      releaseQuarantineItem,
       addNote,
       updateNote,
       deleteNote,
@@ -1837,6 +2181,9 @@ export function WebmailProvider({
       deleteTask,
       addBriefcaseFile,
       deleteBriefcaseFile,
+      createBriefcaseShareLink,
+      quarantineItems,
+      releaseQuarantineItem,
       addNote,
       updateNote,
       deleteNote,

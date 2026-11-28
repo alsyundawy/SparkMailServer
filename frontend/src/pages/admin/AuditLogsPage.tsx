@@ -1,6 +1,15 @@
-import React, { useEffect, useState } from "react";
+/*
+ * AuditLogsPage.tsx
+ *
+ * This file is part of SparkMailServer.
+ * Copyright 2025-2026 Harry Dertin Sutisna Alsyundawy <alsyundawy@gmail.com>
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0-or-later).
+ */
+
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, History } from "lucide-react";
+import { CheckCircle2, Download, History, Search } from "lucide-react";
+import type { WorkspaceRouteProps } from "../../App";
 import type { AuditLogEntry } from "../../types";
 import { apiFetch, APIError } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -54,6 +63,11 @@ const COLS: ReadonlyArray<DataColumn<AuditLogEntry>> = [
     ),
   },
   {
+    key: "source_ip",
+    header: "Source IP",
+    render: (r) => <span className="font-mono text-xs">{r.source_ip}</span>,
+  },
+  {
     key: "entry_hash",
     header: "SHA-256 Chain",
     render: (r) => (
@@ -63,10 +77,6 @@ const COLS: ReadonlyArray<DataColumn<AuditLogEntry>> = [
     ),
   },
 ];
-
-interface AuditLogsPageProps {
-  readonly apiEnabled?: boolean;
-}
 
 interface RawAuditLogRow {
   id: string;
@@ -80,11 +90,12 @@ interface RawAuditLogRow {
   created_at: string;
 }
 
-export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({
+export const AuditLogsPage: React.FC<WorkspaceRouteProps> = ({
   apiEnabled = false,
 }) => {
   const { t } = useTranslation();
   const [logs, setLogs] = useState<ReadonlyArray<AuditLogEntry>>(SAMPLE_LOGS);
+  const [query, setQuery] = useState("");
   const [chainValid, setChainValid] = useState(false);
   const [verifiedCount, setVerifiedCount] = useState(SAMPLE_LOGS.length);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -120,6 +131,19 @@ export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({
     };
   }, [apiEnabled]);
 
+  const filteredLogs = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return logs;
+    return logs.filter(
+      (r) =>
+        r.actor_user_id.toLowerCase().includes(q) ||
+        r.action.toLowerCase().includes(q) ||
+        r.target_resource.toLowerCase().includes(q) ||
+        r.source_ip.toLowerCase().includes(q) ||
+        r.entry_hash.toLowerCase().includes(q),
+    );
+  }, [logs, query]);
+
   const handleVerifyChain = async () => {
     setErrorMsg(null);
     if (apiEnabled) {
@@ -149,20 +173,42 @@ export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({
     setChainValid(true);
   };
 
+  const handleExportJson = () => {
+    const blob = new Blob([JSON.stringify(filteredLogs, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `sparkmail-audit-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-4">
       <PageHeader
         title={t("nav.audit_logs")}
         subtitle="Immutable SHA-256 Hash-Chained Security Audit Ledger"
         actions={
-          <button
-            type="button"
-            onClick={() => void handleVerifyChain()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            {t("admin.verify_audit_chain")}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportJson}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs font-medium text-text-primary hover:border-accent-primary"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleVerifyChain()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {t("admin.verify_audit_chain")}
+            </button>
+          </div>
         }
       />
       {errorMsg ? (
@@ -181,8 +227,25 @@ export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({
       <PanelCard
         title="Cryptographic Audit Trail"
         icon={<History className="h-4 w-4 text-accent-primary" />}
+        actions={
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-text-muted" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter actor, action, IP..."
+              aria-label="Filter audit logs"
+              className="rounded-lg border border-border-subtle bg-bg-elevated pl-8 pr-3 py-1 text-xs text-text-primary outline-none focus:border-accent-primary"
+            />
+          </div>
+        }
       >
-        <DataTable rows={logs} columns={COLS} getRowId={(r) => String(r.id)} />
+        <DataTable
+          rows={filteredLogs}
+          columns={COLS}
+          getRowId={(r) => String(r.id)}
+        />
       </PanelCard>
     </div>
   );

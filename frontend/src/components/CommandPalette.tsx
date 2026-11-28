@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Search, X } from "lucide-react";
+import { ExternalLink, Search, X } from "lucide-react";
 import type { UserRole } from "../types";
 import { canAccessFeature } from "../hooks/useFeatureGate";
 import { useOptionalWebmail } from "../webmail/WebmailContext";
@@ -105,6 +105,27 @@ export const CommandPalette: React.FC<Readonly<CommandPaletteProps>> = ({
         </div>
 
         <div className="p-2 max-h-[min(20rem,55dvh)] overflow-y-auto overscroll-y-contain space-y-1">
+          {workspacePlane === "webmail" && role !== "user" && (
+            <a
+              href={
+                typeof window !== "undefined"
+                  ? `https://${window.location.hostname}:19443/`
+                  : "https://localhost:19443/"
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onClose}
+              className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold text-accent-text hover:bg-bg-elevated transition-colors"
+            >
+              <span className="flex items-center gap-2.5 min-w-0 truncate">
+                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">{t("app.open_admin")}</span>
+              </span>
+              <span className="font-mono text-[10px] uppercase text-text-muted">
+                :19443
+              </span>
+            </a>
+          )}
           {filtered.length === 0 ? (
             <div className="px-4 py-6 text-center text-xs text-text-secondary">
               {t("common.no_commands")}

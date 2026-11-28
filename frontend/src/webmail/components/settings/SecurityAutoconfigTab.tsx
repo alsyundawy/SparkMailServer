@@ -42,10 +42,14 @@ export function SecurityAutoconfigTab() {
 
   const [oooEnabled, setOooEnabled] = useState(syncSettings.outOfOfficeEnabled);
   const [oooStartDate, setOooStartDate] = useState(
-    syncSettings.outOfOfficeStartDate || "2026-12-01",
+    () =>
+      syncSettings.outOfOfficeStartDate ||
+      new Date().toISOString().slice(0, 10),
   );
   const [oooEndDate, setOooEndDate] = useState(
-    syncSettings.outOfOfficeEndDate || "2026-12-07",
+    () =>
+      syncSettings.outOfOfficeEndDate ||
+      new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
   );
   const [oooSubject, setOooSubject] = useState(
     syncSettings.outOfOfficeSubject ?? "Out of Office — Automatic Reply",
@@ -110,11 +114,18 @@ export function SecurityAutoconfigTab() {
     setNewPasswordLabel("");
   };
 
+  const generateBase32Secret = (): string => {
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    const bytes = new Uint8Array(16);
+    globalThis.crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+  };
+
   const handleSetupTotp = async () => {
     const remote = await setupTotpViaApi().catch(() => null);
     const uri =
       remote?.otpauth_uri ||
-      `otpauth://totp/SparkMail:${encodeURIComponent(userProfile.email)}?secret=JBSWY3DPEHPK3PXP&issuer=SparkMailServer`;
+      `otpauth://totp/SparkMail:${encodeURIComponent(userProfile.email)}?secret=${generateBase32Secret()}&issuer=SparkMailServer`;
     setTotpUri(uri);
     ctx.setSyncSettings((prev) => ({ ...prev, twoFactorEnabled: true }));
     ctx.showToast("2FA TOTP enrollment ready.");

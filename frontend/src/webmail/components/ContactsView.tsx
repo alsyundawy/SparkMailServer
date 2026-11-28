@@ -479,6 +479,11 @@ export function ContactsView() {
                             <p className="text-sm font-semibold truncate">
                               {contact.name}
                             </p>
+                            {contact.isGal && (
+                              <span className="rounded bg-blue-100 dark:bg-blue-950 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-blue-700 dark:text-blue-300 shrink-0">
+                                GAL
+                              </span>
+                            )}
                             {contact.isFavorite && (
                               <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500 shrink-0" />
                             )}
@@ -528,28 +533,32 @@ export function ContactsView() {
                     }`}
                   />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingContact(selectedContact);
-                    setModalOpen(true);
-                  }}
-                  className="min-h-[40px] px-3 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-800 inline-flex items-center gap-1.5"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  <span>Edit</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    ctx.deleteContacts([selectedContact.id]);
-                    setMobileShowDetail(false);
-                  }}
-                  aria-label="Delete contact"
-                  className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-red-500"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {!selectedContact.isGal && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingContact(selectedContact);
+                        setModalOpen(true);
+                      }}
+                      className="min-h-[40px] px-3 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-800 inline-flex items-center gap-1.5"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        ctx.deleteContacts([selectedContact.id]);
+                        setMobileShowDetail(false);
+                      }}
+                      aria-label="Delete contact"
+                      className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-red-500"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
