@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Eye, Users } from "lucide-react";
 import type { MailboxAccount } from "../../types";
@@ -8,6 +8,7 @@ import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { DataTable, type DataColumn } from "../../components/ui/DataTable";
 import { AccountXRayDrawer } from "../../components/AccountXRayDrawer";
+import { BulkCSVAndImapSyncPanel } from "../../components/admin/AccountsOpsPanels";
 
 const SAMPLE_ACCOUNTS: ReadonlyArray<MailboxAccount> = [
   {
@@ -63,11 +64,9 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
   const [xrayAccount, setXrayAccount] = useState<MailboxAccount | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!apiEnabled) return undefined;
-    let active = true;
-    void apiFetch<{
-      accounts?: Array<{
+  const mapAccountsResponse = useCallback(
+    (
+      rows: Array<{
         id: string;
         org_id: string;
         domain_id: string;
@@ -76,31 +75,60 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
         role: MailboxAccount["role"];
         status: MailboxAccount["status"];
         quota_override_mb: number;
+        outbound_limit_hour?: number;
+        ratelimit_burst?: number;
+        must_change_password?: boolean;
         litigation_hold: boolean;
-      }>;
+      }>,
+    ): MailboxAccount[] =>
+      rows.map((a) => ({
+        id: a.id,
+        org_id: a.org_id,
+        domain_id: a.domain_id,
+        email: a.email,
+        local_part: a.email.split("@")[0] ?? a.email,
+        display_name: a.display_name,
+        role: a.role,
+        locale: "en",
+        theme: "dark",
+        status: a.status,
+        quota_mb: a.quota_override_mb > 0 ? a.quota_override_mb : 10240,
+        used_mb: 0,
+        outbound_limit_hour: a.outbound_limit_hour ?? 500,
+        ratelimit_burst: a.ratelimit_burst ?? 30,
+        must_change_password: Boolean(a.must_change_password),
+        totp_enabled: true,
+        litigation_hold: a.litigation_hold,
+        created_at: new Date().toISOString(),
+      })),
+    [],
+  );
+
+  const reloadAccounts = useCallback(async () => {
+    if (!apiEnabled) return;
+    try {
+      const res = await apiFetch<{
+        accounts?: Parameters<typeof mapAccountsResponse>[0];
+      }>("/api/v1/admin/accounts");
+      if (Array.isArray(res.accounts)) {
+        setAccounts(mapAccountsResponse(res.accounts));
+      }
+    } catch (err) {
+      setErrorMsg(
+        err instanceof APIError ? err.message : "Failed to load mailboxes",
+      );
+    }
+  }, [apiEnabled, mapAccountsResponse]);
+
+  useEffect(() => {
+    if (!apiEnabled) return undefined;
+    let active = true;
+    void apiFetch<{
+      accounts?: Parameters<typeof mapAccountsResponse>[0];
     }>("/api/v1/admin/accounts")
       .then((res) => {
         if (active && Array.isArray(res.accounts)) {
-          setAccounts(
-            res.accounts.map((a) => ({
-              id: a.id,
-              org_id: a.org_id,
-              domain_id: a.domain_id,
-              email: a.email,
-              local_part: a.email.split("@")[0] ?? a.email,
-              display_name: a.display_name,
-              role: a.role,
-              locale: "en",
-              theme: "dark",
-              status: a.status,
-              quota_mb: a.quota_override_mb > 0 ? a.quota_override_mb : 10240,
-              used_mb: 0,
-              outbound_limit_hour: 500,
-              totp_enabled: true,
-              litigation_hold: a.litigation_hold,
-              created_at: new Date().toISOString(),
-            })),
-          );
+          setAccounts(mapAccountsResponse(res.accounts));
         }
       })
       .catch((err) => {
@@ -113,7 +141,7 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
     return () => {
       active = false;
     };
-  }, [apiEnabled]);
+  }, [apiEnabled, mapAccountsResponse]);
 
   const columns: ReadonlyArray<DataColumn<MailboxAccount>> = [
     {
@@ -177,8 +205,14 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
       >
         <DataTable rows={accounts} columns={columns} getRowId={(r) => r.id} />
       </PanelCard>
+      <BulkCSVAndImapSyncPanel
+        apiEnabled={apiEnabled}
+        accounts={accounts}
+        onReload={() => void reloadAccounts()}
+      />
       <AccountXRayDrawer
         account={xrayAccount}
+        apiEnabled={apiEnabled}
         onClose={() => setXrayAccount(null)}
         onImpersonate={(acc) => {
           onImpersonateAccount?.(acc);

@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/alsyundawy/SparkMailServer/backend/internal/threatintel"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/web/store"
 )
 
@@ -32,6 +33,10 @@ type PolicySettings struct {
 	Enabled            bool     `json:"enabled"`
 	DryRun             bool     `json:"dry_run"`
 	DNSBLZones         []string `json:"dnsbl_zones"`
+	SpamhausDQSKey     string   `json:"spamhaus_dqs_key"`
+	ThreatIntelEnabled bool     `json:"threat_intel_enabled"`
+	ThreatIntelPenalty float64  `json:"threat_intel_penalty"`
+	PostscreenEnabled  bool     `json:"postscreen_enabled"`
 	DeferThreshold     float64  `json:"defer_threshold"`
 	RejectThreshold    float64  `json:"reject_threshold"`
 	GreylistEnabled    bool     `json:"greylist_enabled"`
@@ -73,6 +78,8 @@ func DefaultSettings() PolicySettings {
 		Enabled:            true,
 		DryRun:             false,
 		DNSBLZones:         append([]string(nil), DefaultDNSBLZones...),
+		ThreatIntelPenalty: 5.0,
+		PostscreenEnabled:  true,
 		DeferThreshold:     4.5,
 		RejectThreshold:    8.5,
 		GreylistEnabled:    true,
@@ -111,6 +118,12 @@ func DefaultAmavisPolicy() AmavisPolicy {
 
 // Validate checks bounds for PolicySettings before persistence.
 func (s *PolicySettings) Validate() error {
+	if err := threatintel.ValidateDQSKey(s.SpamhausDQSKey); err != nil {
+		return err
+	}
+	if s.ThreatIntelPenalty < 0 || s.ThreatIntelPenalty > 20 {
+		s.ThreatIntelPenalty = 5.0
+	}
 	if s.DeferThreshold <= 0 {
 		s.DeferThreshold = 4.5
 	}
@@ -152,13 +165,15 @@ func LoadSettings(ctx context.Context, db *store.Store) (PolicySettings, error) 
 	}
 	var zonesJSON string
 	err := db.QueryRow(ctx,
-		`SELECT id, enabled, dry_run, dnsbl_zones_json, defer_threshold, reject_threshold,
+		`SELECT id, enabled, dry_run, dnsbl_zones_json, spamhaus_dqs_key, threat_intel_enabled,
+			threat_intel_penalty, postscreen_enabled, defer_threshold, reject_threshold,
 			greylist_enabled, greylist_delay_sec, greylist_max_age_days, auto_whitelist_hits,
 			ipv4_prefix_len, ipv6_prefix_len, normalize_verp, bypass_sasl_auth,
 			accounting_enabled, max_msgs_per_window, max_bytes_per_window, window_seconds
 		 FROM policyd_settings WHERE id = 'default'`,
 	).Scan(
-		&cfg.ID, &cfg.Enabled, &cfg.DryRun, &zonesJSON, &cfg.DeferThreshold, &cfg.RejectThreshold,
+		&cfg.ID, &cfg.Enabled, &cfg.DryRun, &zonesJSON, &cfg.SpamhausDQSKey, &cfg.ThreatIntelEnabled,
+		&cfg.ThreatIntelPenalty, &cfg.PostscreenEnabled, &cfg.DeferThreshold, &cfg.RejectThreshold,
 		&cfg.GreylistEnabled, &cfg.GreylistDelaySec, &cfg.GreylistMaxAgeDays, &cfg.AutoWhitelistHits,
 		&cfg.IPv4PrefixLen, &cfg.IPv6PrefixLen, &cfg.NormalizeVERP, &cfg.BypassSASLAuth,
 		&cfg.AccountingEnabled, &cfg.MaxMsgsPerWindow, &cfg.MaxBytesPerWindow, &cfg.WindowSeconds,
@@ -189,15 +204,20 @@ func SaveSettings(ctx context.Context, db *store.Store, cfg PolicySettings) erro
 	}
 	_, err = db.Exec(ctx,
 		`INSERT INTO policyd_settings (
-			id, enabled, dry_run, dnsbl_zones_json, defer_threshold, reject_threshold,
+			id, enabled, dry_run, dnsbl_zones_json, spamhaus_dqs_key, threat_intel_enabled,
+			threat_intel_penalty, postscreen_enabled, defer_threshold, reject_threshold,
 			greylist_enabled, greylist_delay_sec, greylist_max_age_days, auto_whitelist_hits,
 			ipv4_prefix_len, ipv6_prefix_len, normalize_verp, bypass_sasl_auth,
 			accounting_enabled, max_msgs_per_window, max_bytes_per_window, window_seconds, updated_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			enabled = excluded.enabled,
 			dry_run = excluded.dry_run,
 			dnsbl_zones_json = excluded.dnsbl_zones_json,
+			spamhaus_dqs_key = excluded.spamhaus_dqs_key,
+			threat_intel_enabled = excluded.threat_intel_enabled,
+			threat_intel_penalty = excluded.threat_intel_penalty,
+			postscreen_enabled = excluded.postscreen_enabled,
 			defer_threshold = excluded.defer_threshold,
 			reject_threshold = excluded.reject_threshold,
 			greylist_enabled = excluded.greylist_enabled,
@@ -213,7 +233,8 @@ func SaveSettings(ctx context.Context, db *store.Store, cfg PolicySettings) erro
 			max_bytes_per_window = excluded.max_bytes_per_window,
 			window_seconds = excluded.window_seconds,
 			updated_at = excluded.updated_at`,
-		cfg.ID, cfg.Enabled, cfg.DryRun, string(zonesRaw), cfg.DeferThreshold, cfg.RejectThreshold,
+		cfg.ID, cfg.Enabled, cfg.DryRun, string(zonesRaw), cfg.SpamhausDQSKey, cfg.ThreatIntelEnabled,
+		cfg.ThreatIntelPenalty, cfg.PostscreenEnabled, cfg.DeferThreshold, cfg.RejectThreshold,
 		cfg.GreylistEnabled, cfg.GreylistDelaySec, cfg.GreylistMaxAgeDays, cfg.AutoWhitelistHits,
 		cfg.IPv4PrefixLen, cfg.IPv6PrefixLen, cfg.NormalizeVERP, cfg.BypassSASLAuth,
 		cfg.AccountingEnabled, cfg.MaxMsgsPerWindow, cfg.MaxBytesPerWindow, cfg.WindowSeconds, time.Now().UTC(),

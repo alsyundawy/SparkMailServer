@@ -3,15 +3,18 @@ import { useTranslation } from "react-i18next";
 import { Lock, ShieldCheck, UserCheck } from "lucide-react";
 import type { MailboxAccount } from "../types";
 import { Modal } from "./ui/Modal";
+import { FolderPrunerAndLimitsPanel } from "./admin/AccountsOpsPanels";
 
 interface AccountXRayDrawerProps {
   readonly account: MailboxAccount | null;
+  readonly apiEnabled?: boolean;
   readonly onClose: () => void;
   readonly onImpersonate?: (account: MailboxAccount) => void;
 }
 
 export const AccountXRayDrawer: React.FC<AccountXRayDrawerProps> = ({
   account,
+  apiEnabled = false,
   onClose,
   onImpersonate,
 }) => {
@@ -80,6 +83,12 @@ export const AccountXRayDrawer: React.FC<AccountXRayDrawerProps> = ({
             {t("auth.login_as_user")}
           </button>
         )}
+
+        <FolderPrunerAndLimitsPanel
+          key={account.id}
+          account={account}
+          apiEnabled={apiEnabled}
+        />
       </div>
     </Modal>
   );

@@ -4,6 +4,24 @@ biff = no
 append_dot_mydomain = no
 compatibility_level = 3.9
 
+# CVE-2023-51764 SMTP Smuggling Explicit Mitigation
+smtpd_forbid_bare_newline = yes
+smtpd_forbid_bare_newline_exclusions = $mynetworks
+
+# Postscreen Frontline Shield (25/tcp)
+postscreen_greet_wait = 2s
+postscreen_greet_action = enforce
+postscreen_bare_newline_enable = yes
+postscreen_bare_newline_action = enforce
+postscreen_pipelining_enable = yes
+postscreen_non_smtp_command_enable = yes
+postscreen_dnsbl_threshold = 3
+postscreen_dnsbl_ttl = 5m
+postscreen_dnsbl_action = enforce
+postscreen_blacklist_action = drop
+postscreen_access_list = permit_mynetworks, cidr:/etc/postfix/postscreen_access.cidr
+postscreen_dnsbl_sites = zen.spamhaus.org=127.0.0.[2..11]*2, bl.spamcop.net*1, b.barracudacentral.org*2, psbl.surriel.com*1
+
 virtual_mailbox_domains = hash:/etc/postfix/virtual_mailbox_domains
 virtual_mailbox_maps = hash:/etc/postfix/virtual_mailbox_maps
 virtual_alias_maps = hash:/etc/postfix/virtual
@@ -25,7 +43,7 @@ smtp_dns_support_level = dnssec
 smtpd_recipient_restrictions = permit_sasl_authenticated, permit_mynetworks, reject_unauth_destination, check_policy_service inet:127.0.0.1:10031
 content_filter = smtp-amavis:[127.0.0.1]:10024
 
-smtpd_milters = inet:127.0.0.1:11332, inet:127.0.0.1:10026
-non_smtpd_milters = inet:127.0.0.1:11332
+smtpd_milters = inet:127.0.0.1:10026, inet:127.0.0.1:11332
+non_smtpd_milters = inet:127.0.0.1:10026, inet:127.0.0.1:11332
 milter_default_action = tempfail
 milter_protocol = 6

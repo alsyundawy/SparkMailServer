@@ -73,6 +73,15 @@ service SystemAgentService {
   rpc WriteServiceConfig(WriteServiceConfigRequest) returns (WriteServiceConfigResponse);
   rpc RollbackServiceConfig(RollbackServiceConfigRequest) returns (OperationResponse);
   rpc ListServiceConfigBackups(ListServiceConfigBackupsRequest) returns (ListServiceConfigBackupsResponse);
+
+  // Enterprise RBL, Postscreen, Unbound RPZ/Hardening, Geo-ACL, Folder Pruner & Extended Ops
+  rpc CheckRBLStatusDetailed(CheckRBLStatusDetailedRequest) returns (CheckRBLStatusDetailedResponse);
+  rpc SyncPostscreenPolicy(SyncPostscreenPolicyRequest) returns (OperationResponse);
+  rpc SyncUnboundHardenedRPZ(SyncUnboundHardenedRPZRequest) returns (SyncUnboundHardenedRPZResponse);
+  rpc InspectOrPruneMailboxFolders(InspectOrPruneMailboxFoldersRequest) returns (InspectOrPruneMailboxFoldersResponse);
+  rpc ManagePostfixQueueBulk(ManagePostfixQueueBulkRequest) returns (ManagePostfixQueueBulkResponse);
+  rpc SyncGeoFirewall(SyncGeoFirewallRequest) returns (OperationResponse);
+  rpc SyncSecurityRulesAndVerify(SyncSecurityRulesAndVerifyRequest) returns (SyncSecurityRulesAndVerifyResponse);
 }
 
 message OperationResponse {
@@ -642,4 +651,107 @@ message ListServiceConfigBackupsResponse {
   bool success = 1;
   string message = 2;
   repeated ConfigBackupEntry backups = 3;
+}
+
+message CheckRBLStatusDetailedRequest {
+  string server_ip = 1;
+  string dqs_key = 2;
+  repeated string zones = 3;
+}
+
+message RBLZoneDetailedResult {
+  string provider = 1;
+  string effective_zone = 2;
+  bool listed = 3;
+  bool is_error_code = 4;
+  repeated string return_codes = 5;
+  string detail = 6;
+  int64 latency_ms = 7;
+}
+
+message CheckRBLStatusDetailedResponse {
+  bool success = 1;
+  string server_ip = 2;
+  bool clean = 3;
+  int32 error_count = 4;
+  repeated RBLZoneDetailedResult results = 5;
+}
+
+message SyncPostscreenPolicyRequest {
+  bool enabled = 1;
+  string spamhaus_dqs_key = 2;
+  string access_cidr_content = 3;
+}
+
+message SyncUnboundHardenedRPZRequest {
+  bool rpz_enabled = 1;
+  bool respip_enabled = 2;
+  bool dns_cookies_enabled = 3;
+  bool aggressive_nsec = 4;
+  bool auto_tune_threads = 5;
+  repeated string blocked_domains = 6;
+  int64 previous_soa_serial = 7;
+}
+
+message SyncUnboundHardenedRPZResponse {
+  bool success = 1;
+  string message = 2;
+  int64 soa_serial = 3;
+  int32 rule_count = 4;
+  int32 threads = 5;
+  int32 slabs = 6;
+}
+
+message InspectOrPruneMailboxFoldersRequest {
+  string email = 1;
+  string mode = 2; // "inspect" or "prune"
+  string folder = 3;
+  string older_than = 4; // e.g. "365d", "30d"
+}
+
+message MailboxFolderUsageItem {
+  string folder = 1;
+  uint64 message_count = 2;
+  uint64 size_bytes = 3;
+}
+
+message InspectOrPruneMailboxFoldersResponse {
+  bool success = 1;
+  string message = 2;
+  repeated MailboxFolderUsageItem folders = 3;
+}
+
+message ManagePostfixQueueBulkRequest {
+  string action = 1; // "flush", "hold_all", "release_all", "delete_by_sender", "delete_by_domain"
+  string filter_value = 2;
+}
+
+message ManagePostfixQueueBulkResponse {
+  bool success = 1;
+  string message = 2;
+  int32 affected_count = 3;
+}
+
+message SyncGeoFirewallRequest {
+  string target_scope = 1; // "admin_panel" | "ssh" | "postscreen"
+  string action = 2; // "allow" | "deny"
+  repeated string cidrs = 3;
+}
+
+message SyncSecurityRulesAndVerifyRequest {
+  string action = 1; // "sync_rspamd_id", "sync_clamav_unofficial", "sync_certbot_hook", "verify_restic", "restore_mailbox", "collect_extended_posture"
+  bool enabled = 2;
+  bool clamav_sanesecurity = 3;
+  bool clamav_urlhaus = 4;
+  string repo_url = 5;
+  string repo_password = 6;
+  string snapshot_id = 7;
+  string mailbox_email = 8;
+  string certbot_services = 9;
+}
+
+message SyncSecurityRulesAndVerifyResponse {
+  bool success = 1;
+  string message = 2;
+  string json_detail = 3;
 }

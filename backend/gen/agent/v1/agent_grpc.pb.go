@@ -30,49 +30,56 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SystemAgentService_ProvisionMailDomain_FullMethodName      = "/sparkmail.agent.v1.SystemAgentService/ProvisionMailDomain"
-	SystemAgentService_DeleteMailDomain_FullMethodName         = "/sparkmail.agent.v1.SystemAgentService/DeleteMailDomain"
-	SystemAgentService_SyncMailbox_FullMethodName              = "/sparkmail.agent.v1.SystemAgentService/SyncMailbox"
-	SystemAgentService_DeleteMailbox_FullMethodName            = "/sparkmail.agent.v1.SystemAgentService/DeleteMailbox"
-	SystemAgentService_SyncMailAlias_FullMethodName            = "/sparkmail.agent.v1.SystemAgentService/SyncMailAlias"
-	SystemAgentService_SyncMailDomainPolicy_FullMethodName     = "/sparkmail.agent.v1.SystemAgentService/SyncMailDomainPolicy"
-	SystemAgentService_SyncTransportMaps_FullMethodName        = "/sparkmail.agent.v1.SystemAgentService/SyncTransportMaps"
-	SystemAgentService_GetMailboxQuotaUsage_FullMethodName     = "/sparkmail.agent.v1.SystemAgentService/GetMailboxQuotaUsage"
-	SystemAgentService_ManageAutoresponder_FullMethodName      = "/sparkmail.agent.v1.SystemAgentService/ManageAutoresponder"
-	SystemAgentService_CompileAndInstallSieve_FullMethodName   = "/sparkmail.agent.v1.SystemAgentService/CompileAndInstallSieve"
-	SystemAgentService_GetRspamdStats_FullMethodName           = "/sparkmail.agent.v1.SystemAgentService/GetRspamdStats"
-	SystemAgentService_ManageRspamdList_FullMethodName         = "/sparkmail.agent.v1.SystemAgentService/ManageRspamdList"
-	SystemAgentService_ManageRspamdQuarantine_FullMethodName   = "/sparkmail.agent.v1.SystemAgentService/ManageRspamdQuarantine"
-	SystemAgentService_SyncAmavisConfig_FullMethodName         = "/sparkmail.agent.v1.SystemAgentService/SyncAmavisConfig"
-	SystemAgentService_ManagePostfixQueue_FullMethodName       = "/sparkmail.agent.v1.SystemAgentService/ManagePostfixQueue"
-	SystemAgentService_CheckRBLStatus_FullMethodName           = "/sparkmail.agent.v1.SystemAgentService/CheckRBLStatus"
-	SystemAgentService_SyncDNSZone_FullMethodName              = "/sparkmail.agent.v1.SystemAgentService/SyncDNSZone"
-	SystemAgentService_RegisterDNSClusterNode_FullMethodName   = "/sparkmail.agent.v1.SystemAgentService/RegisterDNSClusterNode"
-	SystemAgentService_SyncDNSZoneToCluster_FullMethodName     = "/sparkmail.agent.v1.SystemAgentService/SyncDNSZoneToCluster"
-	SystemAgentService_GetDNSClusterStatus_FullMethodName      = "/sparkmail.agent.v1.SystemAgentService/GetDNSClusterStatus"
-	SystemAgentService_SyncVirtualHost_FullMethodName          = "/sparkmail.agent.v1.SystemAgentService/SyncVirtualHost"
-	SystemAgentService_IssueSSLCertificate_FullMethodName      = "/sparkmail.agent.v1.SystemAgentService/IssueSSLCertificate"
-	SystemAgentService_CreateDatabase_FullMethodName           = "/sparkmail.agent.v1.SystemAgentService/CreateDatabase"
-	SystemAgentService_DeleteDatabase_FullMethodName           = "/sparkmail.agent.v1.SystemAgentService/DeleteDatabase"
-	SystemAgentService_ApplyFirewallRule_FullMethodName        = "/sparkmail.agent.v1.SystemAgentService/ApplyFirewallRule"
-	SystemAgentService_RehydrateFirewallBans_FullMethodName    = "/sparkmail.agent.v1.SystemAgentService/RehydrateFirewallBans"
-	SystemAgentService_ListCrowdSecDecisions_FullMethodName    = "/sparkmail.agent.v1.SystemAgentService/ListCrowdSecDecisions"
-	SystemAgentService_DeleteCrowdSecDecision_FullMethodName   = "/sparkmail.agent.v1.SystemAgentService/DeleteCrowdSecDecision"
-	SystemAgentService_SyncWAFRulesPolicy_FullMethodName       = "/sparkmail.agent.v1.SystemAgentService/SyncWAFRulesPolicy"
-	SystemAgentService_CreateBackup_FullMethodName             = "/sparkmail.agent.v1.SystemAgentService/CreateBackup"
-	SystemAgentService_RestoreBackup_FullMethodName            = "/sparkmail.agent.v1.SystemAgentService/RestoreBackup"
-	SystemAgentService_TestRestoreBackup_FullMethodName        = "/sparkmail.agent.v1.SystemAgentService/TestRestoreBackup"
-	SystemAgentService_ListResticSnapshots_FullMethodName      = "/sparkmail.agent.v1.SystemAgentService/ListResticSnapshots"
-	SystemAgentService_GetSystemTelemetry_FullMethodName       = "/sparkmail.agent.v1.SystemAgentService/GetSystemTelemetry"
-	SystemAgentService_GetDetailedTelemetry_FullMethodName     = "/sparkmail.agent.v1.SystemAgentService/GetDetailedTelemetry"
-	SystemAgentService_ManageServiceUnit_FullMethodName        = "/sparkmail.agent.v1.SystemAgentService/ManageServiceUnit"
-	SystemAgentService_RunDiagnosticTool_FullMethodName        = "/sparkmail.agent.v1.SystemAgentService/RunDiagnosticTool"
-	SystemAgentService_GetSecurityPostureFacts_FullMethodName  = "/sparkmail.agent.v1.SystemAgentService/GetSecurityPostureFacts"
-	SystemAgentService_OpenTerminal_FullMethodName             = "/sparkmail.agent.v1.SystemAgentService/OpenTerminal"
-	SystemAgentService_ReadServiceConfig_FullMethodName        = "/sparkmail.agent.v1.SystemAgentService/ReadServiceConfig"
-	SystemAgentService_WriteServiceConfig_FullMethodName       = "/sparkmail.agent.v1.SystemAgentService/WriteServiceConfig"
-	SystemAgentService_RollbackServiceConfig_FullMethodName    = "/sparkmail.agent.v1.SystemAgentService/RollbackServiceConfig"
-	SystemAgentService_ListServiceConfigBackups_FullMethodName = "/sparkmail.agent.v1.SystemAgentService/ListServiceConfigBackups"
+	SystemAgentService_ProvisionMailDomain_FullMethodName          = "/sparkmail.agent.v1.SystemAgentService/ProvisionMailDomain"
+	SystemAgentService_DeleteMailDomain_FullMethodName             = "/sparkmail.agent.v1.SystemAgentService/DeleteMailDomain"
+	SystemAgentService_SyncMailbox_FullMethodName                  = "/sparkmail.agent.v1.SystemAgentService/SyncMailbox"
+	SystemAgentService_DeleteMailbox_FullMethodName                = "/sparkmail.agent.v1.SystemAgentService/DeleteMailbox"
+	SystemAgentService_SyncMailAlias_FullMethodName                = "/sparkmail.agent.v1.SystemAgentService/SyncMailAlias"
+	SystemAgentService_SyncMailDomainPolicy_FullMethodName         = "/sparkmail.agent.v1.SystemAgentService/SyncMailDomainPolicy"
+	SystemAgentService_SyncTransportMaps_FullMethodName            = "/sparkmail.agent.v1.SystemAgentService/SyncTransportMaps"
+	SystemAgentService_GetMailboxQuotaUsage_FullMethodName         = "/sparkmail.agent.v1.SystemAgentService/GetMailboxQuotaUsage"
+	SystemAgentService_ManageAutoresponder_FullMethodName          = "/sparkmail.agent.v1.SystemAgentService/ManageAutoresponder"
+	SystemAgentService_CompileAndInstallSieve_FullMethodName       = "/sparkmail.agent.v1.SystemAgentService/CompileAndInstallSieve"
+	SystemAgentService_GetRspamdStats_FullMethodName               = "/sparkmail.agent.v1.SystemAgentService/GetRspamdStats"
+	SystemAgentService_ManageRspamdList_FullMethodName             = "/sparkmail.agent.v1.SystemAgentService/ManageRspamdList"
+	SystemAgentService_ManageRspamdQuarantine_FullMethodName       = "/sparkmail.agent.v1.SystemAgentService/ManageRspamdQuarantine"
+	SystemAgentService_SyncAmavisConfig_FullMethodName             = "/sparkmail.agent.v1.SystemAgentService/SyncAmavisConfig"
+	SystemAgentService_ManagePostfixQueue_FullMethodName           = "/sparkmail.agent.v1.SystemAgentService/ManagePostfixQueue"
+	SystemAgentService_CheckRBLStatus_FullMethodName               = "/sparkmail.agent.v1.SystemAgentService/CheckRBLStatus"
+	SystemAgentService_SyncDNSZone_FullMethodName                  = "/sparkmail.agent.v1.SystemAgentService/SyncDNSZone"
+	SystemAgentService_RegisterDNSClusterNode_FullMethodName       = "/sparkmail.agent.v1.SystemAgentService/RegisterDNSClusterNode"
+	SystemAgentService_SyncDNSZoneToCluster_FullMethodName         = "/sparkmail.agent.v1.SystemAgentService/SyncDNSZoneToCluster"
+	SystemAgentService_GetDNSClusterStatus_FullMethodName          = "/sparkmail.agent.v1.SystemAgentService/GetDNSClusterStatus"
+	SystemAgentService_SyncVirtualHost_FullMethodName              = "/sparkmail.agent.v1.SystemAgentService/SyncVirtualHost"
+	SystemAgentService_IssueSSLCertificate_FullMethodName          = "/sparkmail.agent.v1.SystemAgentService/IssueSSLCertificate"
+	SystemAgentService_CreateDatabase_FullMethodName               = "/sparkmail.agent.v1.SystemAgentService/CreateDatabase"
+	SystemAgentService_DeleteDatabase_FullMethodName               = "/sparkmail.agent.v1.SystemAgentService/DeleteDatabase"
+	SystemAgentService_ApplyFirewallRule_FullMethodName            = "/sparkmail.agent.v1.SystemAgentService/ApplyFirewallRule"
+	SystemAgentService_RehydrateFirewallBans_FullMethodName        = "/sparkmail.agent.v1.SystemAgentService/RehydrateFirewallBans"
+	SystemAgentService_ListCrowdSecDecisions_FullMethodName        = "/sparkmail.agent.v1.SystemAgentService/ListCrowdSecDecisions"
+	SystemAgentService_DeleteCrowdSecDecision_FullMethodName       = "/sparkmail.agent.v1.SystemAgentService/DeleteCrowdSecDecision"
+	SystemAgentService_SyncWAFRulesPolicy_FullMethodName           = "/sparkmail.agent.v1.SystemAgentService/SyncWAFRulesPolicy"
+	SystemAgentService_CreateBackup_FullMethodName                 = "/sparkmail.agent.v1.SystemAgentService/CreateBackup"
+	SystemAgentService_RestoreBackup_FullMethodName                = "/sparkmail.agent.v1.SystemAgentService/RestoreBackup"
+	SystemAgentService_TestRestoreBackup_FullMethodName            = "/sparkmail.agent.v1.SystemAgentService/TestRestoreBackup"
+	SystemAgentService_ListResticSnapshots_FullMethodName          = "/sparkmail.agent.v1.SystemAgentService/ListResticSnapshots"
+	SystemAgentService_GetSystemTelemetry_FullMethodName           = "/sparkmail.agent.v1.SystemAgentService/GetSystemTelemetry"
+	SystemAgentService_GetDetailedTelemetry_FullMethodName         = "/sparkmail.agent.v1.SystemAgentService/GetDetailedTelemetry"
+	SystemAgentService_ManageServiceUnit_FullMethodName            = "/sparkmail.agent.v1.SystemAgentService/ManageServiceUnit"
+	SystemAgentService_RunDiagnosticTool_FullMethodName            = "/sparkmail.agent.v1.SystemAgentService/RunDiagnosticTool"
+	SystemAgentService_GetSecurityPostureFacts_FullMethodName      = "/sparkmail.agent.v1.SystemAgentService/GetSecurityPostureFacts"
+	SystemAgentService_OpenTerminal_FullMethodName                 = "/sparkmail.agent.v1.SystemAgentService/OpenTerminal"
+	SystemAgentService_ReadServiceConfig_FullMethodName            = "/sparkmail.agent.v1.SystemAgentService/ReadServiceConfig"
+	SystemAgentService_WriteServiceConfig_FullMethodName           = "/sparkmail.agent.v1.SystemAgentService/WriteServiceConfig"
+	SystemAgentService_RollbackServiceConfig_FullMethodName        = "/sparkmail.agent.v1.SystemAgentService/RollbackServiceConfig"
+	SystemAgentService_ListServiceConfigBackups_FullMethodName     = "/sparkmail.agent.v1.SystemAgentService/ListServiceConfigBackups"
+	SystemAgentService_CheckRBLStatusDetailed_FullMethodName       = "/sparkmail.agent.v1.SystemAgentService/CheckRBLStatusDetailed"
+	SystemAgentService_SyncPostscreenPolicy_FullMethodName         = "/sparkmail.agent.v1.SystemAgentService/SyncPostscreenPolicy"
+	SystemAgentService_SyncUnboundHardenedRPZ_FullMethodName       = "/sparkmail.agent.v1.SystemAgentService/SyncUnboundHardenedRPZ"
+	SystemAgentService_InspectOrPruneMailboxFolders_FullMethodName = "/sparkmail.agent.v1.SystemAgentService/InspectOrPruneMailboxFolders"
+	SystemAgentService_ManagePostfixQueueBulk_FullMethodName       = "/sparkmail.agent.v1.SystemAgentService/ManagePostfixQueueBulk"
+	SystemAgentService_SyncGeoFirewall_FullMethodName              = "/sparkmail.agent.v1.SystemAgentService/SyncGeoFirewall"
+	SystemAgentService_SyncSecurityRulesAndVerify_FullMethodName   = "/sparkmail.agent.v1.SystemAgentService/SyncSecurityRulesAndVerify"
 )
 
 // SystemAgentServiceClient is the client API for SystemAgentService service.
@@ -129,6 +136,14 @@ type SystemAgentServiceClient interface {
 	WriteServiceConfig(ctx context.Context, in *WriteServiceConfigRequest, opts ...grpc.CallOption) (*WriteServiceConfigResponse, error)
 	RollbackServiceConfig(ctx context.Context, in *RollbackServiceConfigRequest, opts ...grpc.CallOption) (*OperationResponse, error)
 	ListServiceConfigBackups(ctx context.Context, in *ListServiceConfigBackupsRequest, opts ...grpc.CallOption) (*ListServiceConfigBackupsResponse, error)
+	// Enterprise RBL, Postscreen, Unbound RPZ/Hardening, Geo-ACL, Folder Pruner & Extended Ops
+	CheckRBLStatusDetailed(ctx context.Context, in *CheckRBLStatusDetailedRequest, opts ...grpc.CallOption) (*CheckRBLStatusDetailedResponse, error)
+	SyncPostscreenPolicy(ctx context.Context, in *SyncPostscreenPolicyRequest, opts ...grpc.CallOption) (*OperationResponse, error)
+	SyncUnboundHardenedRPZ(ctx context.Context, in *SyncUnboundHardenedRPZRequest, opts ...grpc.CallOption) (*SyncUnboundHardenedRPZResponse, error)
+	InspectOrPruneMailboxFolders(ctx context.Context, in *InspectOrPruneMailboxFoldersRequest, opts ...grpc.CallOption) (*InspectOrPruneMailboxFoldersResponse, error)
+	ManagePostfixQueueBulk(ctx context.Context, in *ManagePostfixQueueBulkRequest, opts ...grpc.CallOption) (*ManagePostfixQueueBulkResponse, error)
+	SyncGeoFirewall(ctx context.Context, in *SyncGeoFirewallRequest, opts ...grpc.CallOption) (*OperationResponse, error)
+	SyncSecurityRulesAndVerify(ctx context.Context, in *SyncSecurityRulesAndVerifyRequest, opts ...grpc.CallOption) (*SyncSecurityRulesAndVerifyResponse, error)
 }
 
 type systemAgentServiceClient struct {
@@ -572,6 +587,76 @@ func (c *systemAgentServiceClient) ListServiceConfigBackups(ctx context.Context,
 	return out, nil
 }
 
+func (c *systemAgentServiceClient) CheckRBLStatusDetailed(ctx context.Context, in *CheckRBLStatusDetailedRequest, opts ...grpc.CallOption) (*CheckRBLStatusDetailedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CheckRBLStatusDetailedResponse)
+	err := c.cc.Invoke(ctx, SystemAgentService_CheckRBLStatusDetailed_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemAgentServiceClient) SyncPostscreenPolicy(ctx context.Context, in *SyncPostscreenPolicyRequest, opts ...grpc.CallOption) (*OperationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OperationResponse)
+	err := c.cc.Invoke(ctx, SystemAgentService_SyncPostscreenPolicy_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemAgentServiceClient) SyncUnboundHardenedRPZ(ctx context.Context, in *SyncUnboundHardenedRPZRequest, opts ...grpc.CallOption) (*SyncUnboundHardenedRPZResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SyncUnboundHardenedRPZResponse)
+	err := c.cc.Invoke(ctx, SystemAgentService_SyncUnboundHardenedRPZ_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemAgentServiceClient) InspectOrPruneMailboxFolders(ctx context.Context, in *InspectOrPruneMailboxFoldersRequest, opts ...grpc.CallOption) (*InspectOrPruneMailboxFoldersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InspectOrPruneMailboxFoldersResponse)
+	err := c.cc.Invoke(ctx, SystemAgentService_InspectOrPruneMailboxFolders_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemAgentServiceClient) ManagePostfixQueueBulk(ctx context.Context, in *ManagePostfixQueueBulkRequest, opts ...grpc.CallOption) (*ManagePostfixQueueBulkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ManagePostfixQueueBulkResponse)
+	err := c.cc.Invoke(ctx, SystemAgentService_ManagePostfixQueueBulk_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemAgentServiceClient) SyncGeoFirewall(ctx context.Context, in *SyncGeoFirewallRequest, opts ...grpc.CallOption) (*OperationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OperationResponse)
+	err := c.cc.Invoke(ctx, SystemAgentService_SyncGeoFirewall_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemAgentServiceClient) SyncSecurityRulesAndVerify(ctx context.Context, in *SyncSecurityRulesAndVerifyRequest, opts ...grpc.CallOption) (*SyncSecurityRulesAndVerifyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SyncSecurityRulesAndVerifyResponse)
+	err := c.cc.Invoke(ctx, SystemAgentService_SyncSecurityRulesAndVerify_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SystemAgentServiceServer is the server API for SystemAgentService service.
 // All implementations must embed UnimplementedSystemAgentServiceServer
 // for forward compatibility.
@@ -626,6 +711,14 @@ type SystemAgentServiceServer interface {
 	WriteServiceConfig(context.Context, *WriteServiceConfigRequest) (*WriteServiceConfigResponse, error)
 	RollbackServiceConfig(context.Context, *RollbackServiceConfigRequest) (*OperationResponse, error)
 	ListServiceConfigBackups(context.Context, *ListServiceConfigBackupsRequest) (*ListServiceConfigBackupsResponse, error)
+	// Enterprise RBL, Postscreen, Unbound RPZ/Hardening, Geo-ACL, Folder Pruner & Extended Ops
+	CheckRBLStatusDetailed(context.Context, *CheckRBLStatusDetailedRequest) (*CheckRBLStatusDetailedResponse, error)
+	SyncPostscreenPolicy(context.Context, *SyncPostscreenPolicyRequest) (*OperationResponse, error)
+	SyncUnboundHardenedRPZ(context.Context, *SyncUnboundHardenedRPZRequest) (*SyncUnboundHardenedRPZResponse, error)
+	InspectOrPruneMailboxFolders(context.Context, *InspectOrPruneMailboxFoldersRequest) (*InspectOrPruneMailboxFoldersResponse, error)
+	ManagePostfixQueueBulk(context.Context, *ManagePostfixQueueBulkRequest) (*ManagePostfixQueueBulkResponse, error)
+	SyncGeoFirewall(context.Context, *SyncGeoFirewallRequest) (*OperationResponse, error)
+	SyncSecurityRulesAndVerify(context.Context, *SyncSecurityRulesAndVerifyRequest) (*SyncSecurityRulesAndVerifyResponse, error)
 	mustEmbedUnimplementedSystemAgentServiceServer()
 }
 
@@ -764,6 +857,27 @@ func (UnimplementedSystemAgentServiceServer) RollbackServiceConfig(context.Conte
 }
 func (UnimplementedSystemAgentServiceServer) ListServiceConfigBackups(context.Context, *ListServiceConfigBackupsRequest) (*ListServiceConfigBackupsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListServiceConfigBackups not implemented")
+}
+func (UnimplementedSystemAgentServiceServer) CheckRBLStatusDetailed(context.Context, *CheckRBLStatusDetailedRequest) (*CheckRBLStatusDetailedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CheckRBLStatusDetailed not implemented")
+}
+func (UnimplementedSystemAgentServiceServer) SyncPostscreenPolicy(context.Context, *SyncPostscreenPolicyRequest) (*OperationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SyncPostscreenPolicy not implemented")
+}
+func (UnimplementedSystemAgentServiceServer) SyncUnboundHardenedRPZ(context.Context, *SyncUnboundHardenedRPZRequest) (*SyncUnboundHardenedRPZResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SyncUnboundHardenedRPZ not implemented")
+}
+func (UnimplementedSystemAgentServiceServer) InspectOrPruneMailboxFolders(context.Context, *InspectOrPruneMailboxFoldersRequest) (*InspectOrPruneMailboxFoldersResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method InspectOrPruneMailboxFolders not implemented")
+}
+func (UnimplementedSystemAgentServiceServer) ManagePostfixQueueBulk(context.Context, *ManagePostfixQueueBulkRequest) (*ManagePostfixQueueBulkResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ManagePostfixQueueBulk not implemented")
+}
+func (UnimplementedSystemAgentServiceServer) SyncGeoFirewall(context.Context, *SyncGeoFirewallRequest) (*OperationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SyncGeoFirewall not implemented")
+}
+func (UnimplementedSystemAgentServiceServer) SyncSecurityRulesAndVerify(context.Context, *SyncSecurityRulesAndVerifyRequest) (*SyncSecurityRulesAndVerifyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SyncSecurityRulesAndVerify not implemented")
 }
 func (UnimplementedSystemAgentServiceServer) mustEmbedUnimplementedSystemAgentServiceServer() {}
 func (UnimplementedSystemAgentServiceServer) testEmbeddedByValue()                            {}
@@ -1549,6 +1663,132 @@ func _SystemAgentService_ListServiceConfigBackups_Handler(srv interface{}, ctx c
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SystemAgentService_CheckRBLStatusDetailed_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CheckRBLStatusDetailedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemAgentServiceServer).CheckRBLStatusDetailed(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SystemAgentService_CheckRBLStatusDetailed_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemAgentServiceServer).CheckRBLStatusDetailed(ctx, req.(*CheckRBLStatusDetailedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SystemAgentService_SyncPostscreenPolicy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SyncPostscreenPolicyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemAgentServiceServer).SyncPostscreenPolicy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SystemAgentService_SyncPostscreenPolicy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemAgentServiceServer).SyncPostscreenPolicy(ctx, req.(*SyncPostscreenPolicyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SystemAgentService_SyncUnboundHardenedRPZ_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SyncUnboundHardenedRPZRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemAgentServiceServer).SyncUnboundHardenedRPZ(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SystemAgentService_SyncUnboundHardenedRPZ_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemAgentServiceServer).SyncUnboundHardenedRPZ(ctx, req.(*SyncUnboundHardenedRPZRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SystemAgentService_InspectOrPruneMailboxFolders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InspectOrPruneMailboxFoldersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemAgentServiceServer).InspectOrPruneMailboxFolders(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SystemAgentService_InspectOrPruneMailboxFolders_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemAgentServiceServer).InspectOrPruneMailboxFolders(ctx, req.(*InspectOrPruneMailboxFoldersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SystemAgentService_ManagePostfixQueueBulk_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ManagePostfixQueueBulkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemAgentServiceServer).ManagePostfixQueueBulk(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SystemAgentService_ManagePostfixQueueBulk_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemAgentServiceServer).ManagePostfixQueueBulk(ctx, req.(*ManagePostfixQueueBulkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SystemAgentService_SyncGeoFirewall_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SyncGeoFirewallRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemAgentServiceServer).SyncGeoFirewall(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SystemAgentService_SyncGeoFirewall_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemAgentServiceServer).SyncGeoFirewall(ctx, req.(*SyncGeoFirewallRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SystemAgentService_SyncSecurityRulesAndVerify_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SyncSecurityRulesAndVerifyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemAgentServiceServer).SyncSecurityRulesAndVerify(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SystemAgentService_SyncSecurityRulesAndVerify_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemAgentServiceServer).SyncSecurityRulesAndVerify(ctx, req.(*SyncSecurityRulesAndVerifyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SystemAgentService_ServiceDesc is the grpc.ServiceDesc for SystemAgentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1723,6 +1963,34 @@ var SystemAgentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListServiceConfigBackups",
 			Handler:    _SystemAgentService_ListServiceConfigBackups_Handler,
+		},
+		{
+			MethodName: "CheckRBLStatusDetailed",
+			Handler:    _SystemAgentService_CheckRBLStatusDetailed_Handler,
+		},
+		{
+			MethodName: "SyncPostscreenPolicy",
+			Handler:    _SystemAgentService_SyncPostscreenPolicy_Handler,
+		},
+		{
+			MethodName: "SyncUnboundHardenedRPZ",
+			Handler:    _SystemAgentService_SyncUnboundHardenedRPZ_Handler,
+		},
+		{
+			MethodName: "InspectOrPruneMailboxFolders",
+			Handler:    _SystemAgentService_InspectOrPruneMailboxFolders_Handler,
+		},
+		{
+			MethodName: "ManagePostfixQueueBulk",
+			Handler:    _SystemAgentService_ManagePostfixQueueBulk_Handler,
+		},
+		{
+			MethodName: "SyncGeoFirewall",
+			Handler:    _SystemAgentService_SyncGeoFirewall_Handler,
+		},
+		{
+			MethodName: "SyncSecurityRulesAndVerify",
+			Handler:    _SystemAgentService_SyncSecurityRulesAndVerify_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

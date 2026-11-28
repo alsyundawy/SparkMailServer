@@ -33,6 +33,7 @@ export const QuarantineAdminPage: React.FC<QuarantineAdminPageProps> = ({
   const { t } = useTranslation();
   const [items, setItems] = useState(INITIAL_Q);
   const [confirmQID, setConfirmQID] = useState<string | null>(null);
+  const [digestMsg, setDigestMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -132,12 +133,53 @@ export const QuarantineAdminPage: React.FC<QuarantineAdminPageProps> = ({
     },
   ];
 
+  const sendDigestNow = async () => {
+    setErrorMsg(null);
+    setDigestMsg(null);
+    if (!apiEnabled) {
+      setDigestMsg(
+        "Generated signed 48h quarantine release digest for held messages (preview mode).",
+      );
+      return;
+    }
+    try {
+      const res = await apiFetch<{ generated?: number }>(
+        "/api/v1/admin/quarantine/digest",
+        { method: "POST", body: JSON.stringify({}) },
+      );
+      setDigestMsg(
+        `Generated signed 48h quarantine digest across ${res.generated ?? 0} held message(s).`,
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof APIError
+          ? err.message
+          : "Failed to generate quarantine digest",
+      );
+    }
+  };
+
   return (
     <div className="space-y-4">
       <PageHeader
         title={t("nav.quarantine")}
         subtitle="Rspamd 4.3 Quarantine Inspector with Loop-Free 127.0.0.1:10025 Release"
+        actions={
+          <button
+            type="button"
+            onClick={() => void sendDigestNow()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs font-medium text-text-primary hover:border-accent-primary"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-accent-primary" />
+            {t("admin.quarantine_digest")}
+          </button>
+        }
       />
+      {digestMsg ? (
+        <div className="rounded-lg border border-status-success/35 bg-status-success/10 px-3 py-2 text-xs text-status-success font-medium">
+          {digestMsg}
+        </div>
+      ) : null}
       {errorMsg ? (
         <div
           role="alert"

@@ -18,6 +18,7 @@ import (
 	"github.com/alsyundawy/SparkMailServer/backend/internal/core"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/dav"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/eas"
+	"github.com/alsyundawy/SparkMailServer/backend/internal/gateway"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/mail/jmap"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/search"
 	"github.com/alsyundawy/SparkMailServer/backend/internal/storage/blob"
@@ -39,6 +40,7 @@ type Server struct {
 	CAS                *blob.ContentAddressedStore
 	EAS                *eas.Bridge
 	SSEHub             *jmap.EventHub
+	ThreatSvc          *gateway.ThreatService
 	RateLimiter        *ipRateLimiter
 	StaticHandler      http.Handler
 	StaticWebHandler   http.Handler
@@ -68,6 +70,7 @@ func NewServer(
 		CAS:           cas,
 		EAS:           eas.NewBridge(db),
 		SSEHub:        jmapSrv.PushHub,
+		ThreatSvc:     gateway.NewThreatService(),
 		RateLimiter:   newIPRateLimiter(120),
 	}
 }

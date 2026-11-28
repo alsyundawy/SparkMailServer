@@ -65,61 +65,16 @@ func sanitizeUnboundToken(v string) string {
 	}, strings.TrimSpace(v))
 }
 
-// RenderUnboundConfig builds a hardened sparkmail-dnscache (Unbound >= 1.26.2) validating resolver configuration.
+// RenderUnboundConfig builds a hardened sparkmail-dnscache (Unbound >= 1.26.2, v2.7.6 profile) validating resolver configuration.
 func RenderUnboundConfig(listenAddrs, forwardAddrs []string) string {
-	if len(listenAddrs) == 0 {
-		listenAddrs = []string{"127.0.0.1", "::1"}
-	}
-	var b strings.Builder
-	b.WriteString("# Managed by SparkMailServer sparkmail-dnscache (Unbound >= 1.26.2)\n")
-	b.WriteString("server:\n")
-	b.WriteString("  verbosity: 1\n")
-	for _, addr := range listenAddrs {
-		if clean := sanitizeUnboundToken(addr); clean != "" {
-			fmt.Fprintf(&b, "  interface: %s\n", clean)
-		}
-	}
-	b.WriteString("  port: 53\n")
-	b.WriteString("  do-ip4: yes\n")
-	b.WriteString("  do-ip6: yes\n")
-	b.WriteString("  do-udp: yes\n")
-	b.WriteString("  do-tcp: yes\n")
-	b.WriteString("  access-control: 127.0.0.0/8 allow\n")
-	b.WriteString("  access-control: ::1/128 allow\n")
-	b.WriteString("  hide-identity: yes\n")
-	b.WriteString("  hide-version: yes\n")
-	b.WriteString("  harden-glue: yes\n")
-	b.WriteString("  harden-dnssec-stripped: yes\n")
-	b.WriteString("  harden-referral-path: yes\n")
-	b.WriteString("  qname-minimisation: yes\n")
-	b.WriteString("  use-caps-for-id: no\n")
-	b.WriteString("  auto-trust-anchor-file: \"/var/lib/unbound/root.key\"\n")
-	b.WriteString("  prefetch: yes\n")
-	b.WriteString("  prefetch-key: yes\n")
-	b.WriteString("  msg-cache-size: 64m\n")
-	b.WriteString("  rrset-cache-size: 128m\n")
-	b.WriteString("  cache-min-ttl: 60\n")
-	b.WriteString("  cache-max-ttl: 86400\n")
-	b.WriteString("  username: \"unbound\"\n")
-	b.WriteString("  chroot: \"\"\n")
-	b.WriteString("  directory: \"/etc/sparkmail/unbound\"\n")
-	b.WriteString("  pidfile: \"/run/sparkmail-dnscache/unbound.pid\"\n\n")
-	b.WriteString("remote-control:\n")
-	b.WriteString("  control-enable: yes\n")
-	b.WriteString("  control-interface: 127.0.0.1\n")
-	b.WriteString("  control-port: 8953\n")
-	b.WriteString("  control-use-cert: no\n\n")
-	b.WriteString("include-toplevel: \"/etc/sparkmail/unbound/local.d/*.conf\"\n")
-
-	if len(forwardAddrs) > 0 {
-		b.WriteString("\nforward-zone:\n  name: \".\"\n")
-		for _, fwd := range forwardAddrs {
-			if clean := sanitizeUnboundToken(fwd); clean != "" {
-				fmt.Fprintf(&b, "  forward-addr: %s\n", clean)
-			}
-		}
-	}
-	return b.String()
+	return RenderUnboundHardenedConfig(UnboundHardenedOptions{
+		ListenAddrs:       listenAddrs,
+		ForwardAddrs:      forwardAddrs,
+		RespipEnabled:     true,
+		DNSCookiesEnabled: true,
+		AggressiveNSEC:    true,
+		AutoTuneThreads:   true,
+	})
 }
 
 // BuildUnboundLocalData converts normalized DNS records into safe Unbound local-data overrides.

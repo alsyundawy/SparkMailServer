@@ -7,6 +7,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { DataTable, type DataColumn } from "../../components/ui/DataTable";
+import { DomainOpsPanels } from "../../components/admin/DomainOpsPanels";
 
 const INITIAL_DOMAINS: MailDomainItem[] = [
   {
@@ -61,6 +62,8 @@ const COLUMNS: ReadonlyArray<DataColumn<MailDomainItem>> = [
   },
 ];
 
+const DOMAINS_API_ENDPOINT = "/api/v1/admin/mail-domains";
+
 interface DomainsPageProps {
   readonly apiEnabled?: boolean;
 }
@@ -77,7 +80,7 @@ export const DomainsPage: React.FC<DomainsPageProps> = ({
   useEffect(() => {
     if (!apiEnabled) return undefined;
     let active = true;
-    void apiFetch<{ domains?: MailDomainItem[] }>("/api/v1/admin/mail-domains")
+    void apiFetch<{ domains?: MailDomainItem[] }>(DOMAINS_API_ENDPOINT)
       .then((res) => {
         if (active && Array.isArray(res.domains)) {
           setDomains(res.domains);
@@ -103,7 +106,7 @@ export const DomainsPage: React.FC<DomainsPageProps> = ({
     if (apiEnabled) {
       try {
         const res = await apiFetch<{ domain: MailDomainItem }>(
-          "/api/v1/admin/mail-domains",
+          DOMAINS_API_ENDPOINT,
           {
             method: "POST",
             body: JSON.stringify({
@@ -202,6 +205,18 @@ export const DomainsPage: React.FC<DomainsPageProps> = ({
       >
         <DataTable rows={domains} columns={COLUMNS} getRowId={(r) => r.id} />
       </PanelCard>
+      <DomainOpsPanels
+        apiEnabled={apiEnabled}
+        domains={domains}
+        onUpdated={() => {
+          if (!apiEnabled) return;
+          void apiFetch<{ domains?: MailDomainItem[] }>(DOMAINS_API_ENDPOINT)
+            .then((res) => {
+              if (Array.isArray(res.domains)) setDomains(res.domains);
+            })
+            .catch(() => undefined);
+        }}
+      />
     </div>
   );
 };

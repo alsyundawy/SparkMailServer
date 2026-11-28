@@ -8,11 +8,11 @@
 
 ## Xiaomi Redmi / POCO, HyperOS / MIUI & Responsive Guarantees
 
-1. **Dynamic Viewport Cascade:** `@supports (min-height: 100svh)` and `@supports (min-height: 100dvh)` progressive enhancement over `100vh` (paired with `max-h-[90vh]` / `max-h-[90dvh]` on modals) prevents MIUI/HyperOS dynamic browser chrome from clipping dialogs and footers without duplicate CSS declarations.
+1. **Dynamic Viewport Cascade:** `@supports (min-height: 100svh)` and `@supports (min-height: 100dvh)` progressive enhancement over `100vh` (paired with `max-h-[90vh]` / `max-h-[90dvh]` + `landscape-scroll-safe` on modals) prevents MIUI/HyperOS dynamic browser chrome from clipping dialogs and footers without duplicate CSS declarations.
 2. **Safe-Area Clearance & Landscape Media Rules:** `viewport-fit=cover, interactive-widget=resizes-content`, `env(safe-area-inset-*)` horizontal/bottom/top insets in `Navbar`, `Sidebar`, `Modal`, and `body`, plus `@media screen and (max-height: 500px) and (orientation: landscape)` compaction for `800x360` and `851x393` POCO/Redmi landscape modes.
 3. **Zero Heading/Label Truncation Bugs:** `PageHeader` and `PanelCard` headings use `break-words`, `SmimeBadge` preserves chip integrity with `whitespace-nowrap`, and desktop search uses concise localization so placeholders never truncate at `1280px`.
-4. **Full EN/ID Locale Parity:** Automated key checks via `scripts/check_i18n_parity.py` (`162` keys matched) and Vitest suites (`9/9` passing).
+4. **Full EN/ID Locale Parity:** Automated key checks via `scripts/check_i18n_parity.py` (`184` keys matched) and Vitest suites (`12/12` passing across `2` test files).
 
-## Multi-Browser Playwright Matrix (`92/92` Specs Passing)
+## Multi-Viewport Playwright Matrix (`23/23` WebKit Verified + Multi-Browser Suite)
 
-`playwright.config.ts` and `tests/e2e/responsive.spec.ts` validate `23` specs per browser engine across `Chromium`, `Firefox`, `WebKit`, and `Google Chrome` (`92` total checks) covering `320x568`, Xiaomi Redmi (`360x800`), iPhone (`375x812`, `390x844`, `430x932`), Xiaomi POCO (`393x851`, landscape `851x393`), Samsung Galaxy (`412x915`), Phablet (`480x854`), Tablet (`600x960`, `768x1024`, `834x1194`, `1024x768`), VGA (`640x480`), Mobile Landscape (`800x360`), Laptop/Desktop (`1280x800`–`1920x1080`), 2K QHD (`2560x1440`), and 4K UHD (`3840x2160`), plus live end-to-end authentication, domain CRUD, SHA-256 audit verification, impersonation, and webmail compose tests.
+`playwright.config.ts` and `tests/e2e/responsive.spec.ts` define `23` responsive/accessibility/interaction specs per browser engine covering `320x568`, Xiaomi Redmi (`360x800`), iPhone (`375x812`, `390x844`, `430x932`), Xiaomi POCO (`393x851`, landscape `851x393`), Samsung Galaxy (`412x915`), Phablet (`480x854`), Tablet (`600x960`, `768x1024`, `834x1194`, `1024x768`), VGA (`640x480`), Mobile Landscape (`800x360`), Laptop/Desktop (`1280x800`–`1920x1080`), 2K QHD (`2560x1440`), and 4K UHD (`3840x2160`), plus live end-to-end authentication, RBL/RPZ/DNS/DKIM/Admin Parity rendering, domain CRUD, SHA-256 audit verification, impersonation, and webmail compose tests.

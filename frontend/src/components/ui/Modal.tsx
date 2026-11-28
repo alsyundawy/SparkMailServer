@@ -118,7 +118,7 @@ export function Modal({
     : "fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-4";
   const boxClass = isDrawer
     ? `relative w-full ${maxWidthClass} h-full max-h-screen max-h-dvh bg-bg-surface border-l border-border-subtle shadow-2xl overflow-y-auto overscroll-contain overflow-x-hidden p-4 sm:p-6 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-text-primary outline-none ${panelClassName}`
-    : `relative w-full ${maxWidthClass} max-h-[90vh] max-h-[90dvh] overflow-y-auto overscroll-contain overflow-x-hidden rounded-2xl border border-border-subtle bg-bg-surface p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl text-text-primary outline-none ${panelClassName}`;
+    : `relative w-full ${maxWidthClass} max-h-[90vh] max-h-[90dvh] landscape-scroll-safe overflow-y-auto overscroll-contain overflow-x-hidden rounded-2xl border border-border-subtle bg-bg-surface p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl text-text-primary outline-none ${panelClassName}`;
 
   return (
     <div

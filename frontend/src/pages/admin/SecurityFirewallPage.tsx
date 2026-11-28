@@ -4,6 +4,7 @@ import { ShieldCheck } from "lucide-react";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
+import { RblPostscreenRpzPanels } from "../../components/admin/RblPostscreenRpzPanels";
 
 const PROTECTED_PORTS = [
   {
@@ -45,14 +46,21 @@ const PROTECTED_PORTS = [
   },
 ];
 
-export const SecurityFirewallPage: React.FC = () => {
+interface SecurityFirewallPageProps {
+  readonly apiEnabled?: boolean;
+}
+
+export const SecurityFirewallPage: React.FC<SecurityFirewallPageProps> = ({
+  apiEnabled = false,
+}) => {
   const { t } = useTranslation();
   return (
     <div className="space-y-4">
       <PageHeader
         title={t("nav.security_firewall")}
-        subtitle="CrowdSec Engine, nftables/firewalld Dynamic Bans, Port 4190 & Coraza WAF"
+        subtitle="CrowdSec Engine, nftables/firewalld Dynamic Bans, Postscreen, Unbound RPZ & Coraza WAF"
       />
+      <RblPostscreenRpzPanels apiEnabled={apiEnabled} />
       <PanelCard
         title="Exposed Service & Firewall Matrix"
         icon={<ShieldCheck className="h-4 w-4 text-accent-primary" />}

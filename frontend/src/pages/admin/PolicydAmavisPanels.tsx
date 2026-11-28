@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Play, Save, Shield, SlidersHorizontal } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Activity, Play, Save, Shield, SlidersHorizontal } from "lucide-react";
 import type {
   AmavisPolicyConfig,
   PolicydEventItem,
@@ -8,6 +9,8 @@ import type {
 import { apiFetch, APIError } from "../../lib/api";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
+
+const ANTISPAM_ANALYTICS_ENDPOINT = "/api/v1/admin/gateway/antispam-analytics";
 
 const DEFAULT_POLICYD: PolicydSettings = {
   id: "default",
@@ -59,7 +62,14 @@ interface PolicydAmavisPanelsProps {
 export const PolicydAmavisPanels: React.FC<PolicydAmavisPanelsProps> = ({
   apiEnabled,
 }) => {
-  const [policyd, setPolicyd] = useState<PolicydSettings>(DEFAULT_POLICYD);
+  const { t } = useTranslation();
+  const [policyd, setPolicyd] = useState<PolicydSettings>({
+    ...DEFAULT_POLICYD,
+    spamhaus_dqs_key: "",
+    threat_intel_enabled: true,
+    threat_intel_penalty: 5.0,
+    postscreen_enabled: true,
+  });
   const [events, setEvents] = useState<ReadonlyArray<PolicydEventItem>>([]);
   const [summary, setSummary] = useState({
     total_events: 0,
@@ -68,6 +78,23 @@ export const PolicydAmavisPanels: React.FC<PolicydAmavisPanelsProps> = ({
     greylist_tuples: 0,
   });
   const [amavis, setAmavis] = useState<AmavisPolicyConfig>(DEFAULT_AMAVIS);
+  const [rspamdStats, setRspamdStats] = useState({
+    scanned: 0,
+    spam_count: 0,
+    ham_count: 0,
+    learned: 0,
+  });
+  const [secPrefs, setSecPrefs] = useState({
+    rspamd_id_rules_enabled: false,
+    clamav_unofficial_enabled: false,
+    clamav_sanesecurity: true,
+    clamav_urlhaus: true,
+    quarantine_digest_hour: 8,
+    queue_alert_threshold: 250,
+    certbot_reload_services: "nginx,postfix,dovecot",
+    sync_certbot_hook: false,
+  });
+  const [bayesQid, setBayesQid] = useState("");
   const [simIp, setSimIp] = useState("198.51.100.42");
   const [simSender, setSimSender] = useState("bounce+123@newsletter.example");
   const [simRecip, setSimRecip] = useState("mailadmin@sparkmail.local");
@@ -85,13 +112,19 @@ export const PolicydAmavisPanels: React.FC<PolicydAmavisPanelsProps> = ({
         summary?: typeof summary;
       }>("/api/v1/admin/gateway/policyd"),
       apiFetch<{ policy?: AmavisPolicyConfig }>("/api/v1/admin/gateway/amavis"),
+      apiFetch<{
+        stats?: typeof rspamdStats;
+        prefs?: typeof secPrefs;
+      }>(ANTISPAM_ANALYTICS_ENDPOINT),
     ])
-      .then(([pRes, aRes]) => {
+      .then(([pRes, aRes, rRes]) => {
         if (!active) return;
         if (pRes.settings) setPolicyd(pRes.settings);
         if (Array.isArray(pRes.events)) setEvents(pRes.events);
         if (pRes.summary) setSummary(pRes.summary);
         if (aRes.policy) setAmavis(aRes.policy);
+        if (rRes.stats) setRspamdStats(rRes.stats);
+        if (rRes.prefs) setSecPrefs((prev) => ({ ...prev, ...rRes.prefs }));
       })
       .catch(() => undefined);
     return () => {
@@ -174,6 +207,40 @@ export const PolicydAmavisPanels: React.FC<PolicydAmavisPanelsProps> = ({
       }
     }
     setNotice("sparkmail-amavis (amavisd-new 2.15.0) policy synced cleanly.");
+  };
+
+  const handleSyncSecurityFeeds = async () => {
+    setErrMsg(null);
+    if (apiEnabled) {
+      try {
+        await apiFetch("/api/v1/admin/gateway/security-prefs", {
+          method: "PUT",
+          body: JSON.stringify(secPrefs),
+        });
+      } catch (err) {
+        setErrMsg(
+          err instanceof APIError
+            ? err.message
+            : "Failed syncing regional & AV rules",
+        );
+        return;
+      }
+    }
+    setNotice("Regional phishing ruleset & ClamAV feeds synced cleanly.");
+  };
+
+  const handleLearnBayes = async (action: "learn_spam" | "learn_ham") => {
+    const qid = bayesQid.trim();
+    if (!qid) return;
+    if (apiEnabled) {
+      await apiFetch(ANTISPAM_ANALYTICS_ENDPOINT, {
+        method: "POST",
+        body: JSON.stringify({ action, qid }),
+      });
+    }
+    setNotice(
+      `Trained Rspamd Bayes ${action === "learn_spam" ? "Spam" : "Ham"} on QID ${qid}.`,
+    );
   };
 
   return (
@@ -364,6 +431,74 @@ export const PolicydAmavisPanels: React.FC<PolicydAmavisPanelsProps> = ({
               className="w-full rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono text-xs text-text-primary"
             />
           </div>
+          <div>
+            <label
+              htmlFor="pd-dqs-key"
+              className="block text-[11px] text-text-muted mb-1"
+            >
+              Spamhaus DQS Key
+            </label>
+            <input
+              id="pd-dqs-key"
+              type="password"
+              value={policyd.spamhaus_dqs_key ?? ""}
+              onChange={(e) =>
+                setPolicyd((p) => ({
+                  ...p,
+                  spamhaus_dqs_key: e.target.value,
+                }))
+              }
+              placeholder="Optional Data Query Service key"
+              className="w-full rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono text-xs text-text-primary"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="pd-ti-penalty"
+              className="block text-[11px] text-text-muted mb-1"
+            >
+              Threat-Intel RPZ Penalty
+            </label>
+            <input
+              id="pd-ti-penalty"
+              type="number"
+              step="0.5"
+              value={policyd.threat_intel_penalty ?? 5}
+              onChange={(e) =>
+                setPolicyd((p) => ({
+                  ...p,
+                  threat_intel_penalty: Number(e.target.value),
+                }))
+              }
+              className="w-full rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono text-xs text-text-primary"
+            />
+          </div>
+          <label className="flex items-center gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 self-end">
+            <input
+              type="checkbox"
+              checked={policyd.threat_intel_enabled ?? true}
+              onChange={(e) =>
+                setPolicyd((p) => ({
+                  ...p,
+                  threat_intel_enabled: e.target.checked,
+                }))
+              }
+            />
+            <span>Enable RPZ Threat-Intel</span>
+          </label>
+          <label className="flex items-center gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 self-end">
+            <input
+              type="checkbox"
+              checked={policyd.postscreen_enabled ?? true}
+              onChange={(e) =>
+                setPolicyd((p) => ({
+                  ...p,
+                  postscreen_enabled: e.target.checked,
+                }))
+              }
+            />
+            <span>Enable Postscreen Pre-Screen</span>
+          </label>
         </div>
 
         <div className="mt-4 border-t border-border-subtle pt-3">
@@ -566,6 +701,131 @@ export const PolicydAmavisPanels: React.FC<PolicydAmavisPanelsProps> = ({
               }
               className="w-full rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono text-xs text-text-primary"
             />
+          </div>
+        </div>
+      </PanelCard>
+
+      <PanelCard
+        title={t("admin.antispam_analytics")}
+        subtitle="Rspamd 4.3 Live Telemetry, Bayes Learning, Indonesian Regional Phishing & ClamAV Unofficial Feeds"
+        icon={<Activity className="h-4 w-4 text-accent-primary" />}
+        actions={
+          <button
+            type="button"
+            onClick={() => void handleSyncSecurityFeeds()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
+          >
+            <Save className="h-3.5 w-3.5" />
+            Sync Security Feeds
+          </button>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="rounded-lg border border-border-subtle bg-bg-elevated p-2">
+              <div className="text-[11px] text-text-muted">Scanned</div>
+              <div className="font-mono font-semibold">
+                {rspamdStats.scanned}
+              </div>
+            </div>
+            <div className="rounded-lg border border-border-subtle bg-bg-elevated p-2">
+              <div className="text-[11px] text-text-muted">Ham</div>
+              <div className="font-mono font-semibold text-status-success">
+                {rspamdStats.ham_count}
+              </div>
+            </div>
+            <div className="rounded-lg border border-border-subtle bg-bg-elevated p-2">
+              <div className="text-[11px] text-text-muted">Spam</div>
+              <div className="font-mono font-semibold text-status-danger">
+                {rspamdStats.spam_count}
+              </div>
+            </div>
+            <div className="rounded-lg border border-border-subtle bg-bg-elevated p-2">
+              <div className="text-[11px] text-text-muted">Bayes Learned</div>
+              <div className="font-mono font-semibold">
+                {rspamdStats.learned}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="flex items-center gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2">
+              <input
+                type="checkbox"
+                checked={secPrefs.rspamd_id_rules_enabled}
+                onChange={(e) =>
+                  setSecPrefs((s) => ({
+                    ...s,
+                    rspamd_id_rules_enabled: e.target.checked,
+                  }))
+                }
+              />
+              <span>Indonesian Phishing Rules</span>
+            </label>
+            <label className="flex items-center gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2">
+              <input
+                type="checkbox"
+                checked={secPrefs.clamav_unofficial_enabled}
+                onChange={(e) =>
+                  setSecPrefs((s) => ({
+                    ...s,
+                    clamav_unofficial_enabled: e.target.checked,
+                  }))
+                }
+              />
+              <span>ClamAV Unofficial Sigs</span>
+            </label>
+            <label className="flex items-center gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2">
+              <input
+                type="checkbox"
+                checked={secPrefs.clamav_sanesecurity}
+                onChange={(e) =>
+                  setSecPrefs((s) => ({
+                    ...s,
+                    clamav_sanesecurity: e.target.checked,
+                  }))
+                }
+              />
+              <span>SaneSecurity Feeds</span>
+            </label>
+            <label className="flex items-center gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2">
+              <input
+                type="checkbox"
+                checked={secPrefs.clamav_urlhaus}
+                onChange={(e) =>
+                  setSecPrefs((s) => ({
+                    ...s,
+                    clamav_urlhaus: e.target.checked,
+                  }))
+                }
+              />
+              <span>URLhaus Malware Feed</span>
+            </label>
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              type="text"
+              value={bayesQid}
+              onChange={(e) => setBayesQid(e.target.value)}
+              placeholder="Quarantine QID for Bayes training..."
+              aria-label="Quarantine QID for Bayes training"
+              className="flex-1 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono"
+            />
+            <button
+              type="button"
+              onClick={() => void handleLearnBayes("learn_spam")}
+              className="rounded-lg border border-border-subtle px-3 py-1.5 font-medium hover:border-status-danger"
+            >
+              {t("admin.learn_spam")}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleLearnBayes("learn_ham")}
+              className="rounded-lg border border-border-subtle px-3 py-1.5 font-medium hover:border-status-success"
+            >
+              {t("admin.learn_ham")}
+            </button>
           </div>
         </div>
       </PanelCard>

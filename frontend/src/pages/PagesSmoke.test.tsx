@@ -8,9 +8,16 @@ import { QuarantineAdminPage } from "./admin/QuarantineAdminPage";
 import { AccountsPage } from "./admin/AccountsPage";
 import { AuditLogsPage } from "./admin/AuditLogsPage";
 import { SecurityPosturePage } from "./admin/SecurityPosturePage";
+import { SecurityFirewallPage } from "./admin/SecurityFirewallPage";
 import { GatewayRulesPage } from "./admin/GatewayRulesPage";
+import { DistributionListsPage } from "./admin/DistributionListsPage";
+import { TrackingCenterPage } from "./admin/TrackingCenterPage";
+import { QueuePage } from "./admin/QueuePage";
+import { BackupsPage } from "./admin/BackupsPage";
+import { DmarcReportsPage } from "./admin/DmarcReportsPage";
 import { MailWorkspacePage } from "./webmail/MailWorkspacePage";
 import { LoginScreen } from "../components/LoginScreen";
+import { ForcePasswordResetModal } from "../components/admin/AccountsOpsPanels";
 
 describe("SparkMailServer Pages & XSS Neutralization", () => {
   it("renders Admin Bento Overview & clean RBL banner", () => {
@@ -33,7 +40,9 @@ describe("SparkMailServer Pages & XSS Neutralization", () => {
     const form = input.closest("form");
     if (!form) throw new Error("Expected domain form");
     fireEvent.submit(form);
-    expect(screen.getByText("tenant.example.org")).toBeTruthy();
+    expect(
+      screen.getAllByText("tenant.example.org").length,
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it("requires confirmation modal before releasing quarantine", () => {
@@ -112,5 +121,77 @@ describe("SparkMailServer Pages & XSS Neutralization", () => {
       screen.getByText(/sparkmail-policyd Unified Policy Engine/i),
     ).toBeTruthy();
     expect(screen.getByText(/Amavisd-New Content Filter/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Rspamd Live Analytics & Regional Feeds/i),
+    ).toBeTruthy();
+  });
+
+  it("renders Wave 1-3 Enterprise RBL, RPZ, DNS Deliverability, Force Password Reset & Admin Parity panels", () => {
+    render(
+      <I18nextProvider i18n={i18n}>
+        <AdminOverviewPage
+          metrics={{
+            domains_total: 1,
+            accounts_total: 2,
+            active_sessions: 1,
+            queue_depth: 0,
+            quarantined_count: 1,
+            spam_blocked_24h: 10,
+            cpu_percent: 5,
+            ram_used_mb: 512,
+            ram_total_mb: 4096,
+            waf_blocked_24h: 2,
+            crowdsec_active_bans: 1,
+            rbl_listed_provider: "zen.spamhaus.org",
+            rbl_status: {
+              server_ip: "198.51.100.25",
+              clean: false,
+              last_checked: "2026-11-28T06:00:00Z",
+            },
+          }}
+        />
+        <SecurityFirewallPage />
+        <DomainsPage />
+        <DistributionListsPage />
+        <TrackingCenterPage />
+        <QueuePage />
+        <BackupsPage />
+        <DmarcReportsPage />
+        <ForcePasswordResetModal open onCompleted={() => undefined} />
+      </I18nextProvider>,
+    );
+    expect(
+      screen.getByText(/Alert: Server IP listed on zen\.spamhaus\.org/i),
+    ).toBeTruthy();
+    expect(screen.getByText(/Live Server Public IP RBL Monitor/i)).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Postscreen \(25\/tcp\)/i }),
+    );
+    expect(
+      screen.getByText(/Postfix Postscreen Shield \(25\/tcp\)/i),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Unbound RPZ & 54-Feed/i }),
+    );
+    expect(
+      screen.getByText(/Unbound v2\.7\.6 RPZ & 54-Feed Threat Intel/i),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Run Live DNS Check/i }),
+    );
+    expect(
+      screen.getByText(/8-Step Live DNS & FCrDNS Deliverability/i),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Zero-Downtime Dual-Selector DKIM Rollover/i),
+    ).toBeTruthy();
+    expect(screen.getByText(/6-Hop MTA & Policy Pipeline Trace/i)).toBeTruthy();
+    expect(screen.getByText(/Outbound Bounce Suppression List/i)).toBeTruthy();
+    expect(screen.getByText(/Bulk Queue Intervention/i)).toBeTruthy();
+    expect(screen.getByText(/Mailbox-Level Snapshot Recovery/i)).toBeTruthy();
+    expect(
+      screen.getByText(/SMTP TLS Reporting \(TLSRPT RFC 8460\)/i),
+    ).toBeTruthy();
+    expect(screen.getByText(/Password Update Required/i)).toBeTruthy();
   });
 });

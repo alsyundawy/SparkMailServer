@@ -103,6 +103,9 @@ export const AdminOverviewPage: React.FC<AdminOverviewPageProps> = ({
   rblListedProvider = null,
 }) => {
   const { t } = useTranslation();
+  const effectiveListed =
+    rblListedProvider ?? metrics?.rbl_listed_provider ?? null;
+  const rblStatus = metrics?.rbl_status;
 
   return (
     <div className="space-y-4">
@@ -111,15 +114,29 @@ export const AdminOverviewPage: React.FC<AdminOverviewPageProps> = ({
         subtitle={t("admin.service_health_subtitle")}
       />
 
-      {rblListedProvider ? (
-        <div className="flex items-center gap-2 rounded-xl border border-status-danger/40 bg-status-danger/10 px-4 py-3 text-xs text-status-danger font-medium">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>{t("admin.rbl_listed", { provider: rblListedProvider })}</span>
+      {effectiveListed ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-status-danger/40 bg-status-danger/10 px-4 py-3 text-xs text-status-danger font-medium">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>{t("admin.rbl_listed", { provider: effectiveListed })}</span>
+          </div>
+          {rblStatus && (
+            <span className="font-mono text-[11px] opacity-85">
+              {rblStatus.server_ip} · {rblStatus.last_checked}
+            </span>
+          )}
         </div>
       ) : (
-        <div className="flex items-center gap-2 rounded-xl border border-status-success/35 bg-status-success/10 px-4 py-3 text-xs text-status-success font-medium">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{t("admin.rbl_clean")}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-status-success/35 bg-status-success/10 px-4 py-3 text-xs text-status-success font-medium">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{t("admin.rbl_clean")}</span>
+          </div>
+          {rblStatus && (
+            <span className="font-mono text-[11px] opacity-85">
+              {rblStatus.server_ip} · {rblStatus.last_checked}
+            </span>
+          )}
         </div>
       )}
 
