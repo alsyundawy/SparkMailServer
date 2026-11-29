@@ -8,7 +8,7 @@
 #
 # Licensed under the GNU General Public License v3.0 (GPL-3.0-or-later).
 
-SHELL := /usr/local/bin/bash
+SHELL := $(firstword $(wildcard /usr/local/bin/bash /bin/bash /usr/bin/bash))
 export PATH := $(shell go env GOPATH)/bin:$(PATH)
 .DEFAULT_GOAL := help
 
