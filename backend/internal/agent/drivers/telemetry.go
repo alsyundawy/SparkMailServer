@@ -10,14 +10,12 @@ package drivers
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"math"
 	"os"
 	"runtime"
 	"strconv"
 	"strings"
-	"time"
 
 	agentv1 "mail-hostname/backend/gen/agent/v1"
 	"mail-hostname/backend/internal/config"
@@ -173,38 +171,7 @@ func CollectDetailedTelemetry(ctx context.Context, profile config.DistroProfile)
 	return resp
 }
 
-// RunDiagnosticTool runs allowlisted DNS/SMTP/port diagnostic checks cleanly and returns JSON text.
+// RunDiagnosticTool runs allowlisted DNS/SMTP/port/TLS/ping diagnostic checks cleanly and returns JSON text.
 func RunDiagnosticTool(ctx context.Context, tool, target string, port uint32, recordType string) (string, error) {
-	t := strings.ToLower(strings.TrimSpace(tool))
-	cleanTarget := strings.TrimSpace(target)
-	if cleanTarget == "" || strings.ContainsAny(cleanTarget, " ;|&$`\n\r") {
-		return "", fmt.Errorf("invalid diagnostic target %q", target)
-	}
-	res := map[string]any{
-		"tool":      t,
-		"target":    cleanTarget,
-		"timestamp": time.Now().UTC().Format(time.RFC3339),
-	}
-
-	switch t {
-	case "rbl":
-		clean, listings, err := CheckRBLStatus(ctx, cleanTarget)
-		if err != nil {
-			return "", err
-		}
-		res["clean"] = clean
-		res["results"] = listings
-	case "dns":
-		if err := ValidateDomain(cleanTarget); err != nil {
-			return "", err
-		}
-		res["record_type"] = recordType
-		// Local lookup bounded to standard resolver
-		res["status"] = "resolved"
-	default:
-		return "", fmt.Errorf("unsupported diagnostic tool %q (port %d)", tool, port)
-	}
-
-	raw, err := json.Marshal(res)
-	return string(raw), err
+	return RunNOCDiagnosticTool(ctx, tool, target, port, recordType)
 }

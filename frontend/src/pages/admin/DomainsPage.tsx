@@ -8,6 +8,7 @@ import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { DataTable, type DataColumn } from "../../components/ui/DataTable";
 import { DomainOpsPanels } from "../../components/admin/DomainOpsPanels";
+import { MailDomainToolsPanels } from "../../components/admin/MailDomainToolsPanels";
 
 const INITIAL_DOMAINS: MailDomainItem[] = [
   {
@@ -74,6 +75,7 @@ export const DomainsPage: React.FC<DomainsPageProps> = ({
   const { t } = useTranslation();
   const [domains, setDomains] = useState<MailDomainItem[]>(INITIAL_DOMAINS);
   const [newDom, setNewDom] = useState("");
+  const [selectedToolsDomainId, setSelectedToolsDomainId] = useState<string>("");
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -146,11 +148,31 @@ export const DomainsPage: React.FC<DomainsPageProps> = ({
         actions={
           <button
             type="button"
-            onClick={() =>
-              setStatusNote(
-                "Unbound (sparkmail-dnscache) records, SPF, DKIM, DMARC & MTA-STS synchronized cleanly.",
+            onClick={() => {
+              if (!apiEnabled) {
+                setStatusNote(
+                  "Unbound (sparkmail-dnscache) records, SPF, DKIM, DMARC & MTA-STS synchronized cleanly.",
+                );
+                return;
+              }
+              setErrorMsg(null);
+              void apiFetch<{ zones_synced?: number }>(
+                "/api/v1/admin/dns/zones/sync-all",
+                { method: "POST", body: JSON.stringify({}) },
               )
-            }
+                .then((res) =>
+                  setStatusNote(
+                    `Synchronized ${res.zones_synced ?? 0} mail DNS zone(s) to Unbound (sparkmail-dnscache).`,
+                  ),
+                )
+                .catch((err) =>
+                  setErrorMsg(
+                    err instanceof APIError
+                      ? err.message
+                      : "Failed syncing mail DNS zones",
+                  ),
+                );
+            }}
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
           >
             <ShieldCheck className="h-3.5 w-3.5" />
@@ -205,6 +227,47 @@ export const DomainsPage: React.FC<DomainsPageProps> = ({
       >
         <DataTable rows={domains} columns={COLUMNS} getRowId={(r) => r.id} />
       </PanelCard>
+      {domains.length > 0 && (
+        <div className="space-y-3">
+          {domains.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-subtle bg-bg-card px-4 py-2.5 text-xs">
+              <label htmlFor="dom-tools-selector" className="font-semibold text-text-secondary">
+                Manage Policy / TLS / Mail DNS for:
+              </label>
+              <select
+                id="dom-tools-selector"
+                value={selectedToolsDomainId || domains[0].id}
+                onChange={(e) => setSelectedToolsDomainId(e.target.value)}
+                className="min-h-[30px] rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-text-primary"
+              >
+                {domains.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.domain_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <MailDomainToolsPanels
+            key={
+              (domains.find((d) => d.id === selectedToolsDomainId) ?? domains[0])
+                .id
+            }
+            domain={
+              domains.find((d) => d.id === selectedToolsDomainId) ?? domains[0]
+            }
+            apiEnabled={apiEnabled}
+            onUpdated={() => {
+              if (!apiEnabled) return;
+              void apiFetch<{ domains?: MailDomainItem[] }>(DOMAINS_API_ENDPOINT)
+                .then((res) => {
+                  if (Array.isArray(res.domains)) setDomains(res.domains);
+                })
+                .catch(() => undefined);
+            }}
+          />
+        </div>
+      )}
       <DomainOpsPanels
         apiEnabled={apiEnabled}
         domains={domains}

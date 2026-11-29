@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Eye, Pencil, Users, X } from "lucide-react";
+import { Eye, MailOpen, Pencil, Users, X } from "lucide-react";
 import type { CosProfile, MailboxAccount } from "../../types";
 import { apiFetch, APIError } from "../../lib/api";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -9,6 +9,7 @@ import { StatusBadge } from "../../components/ui/StatusBadge";
 import { DataTable, type DataColumn } from "../../components/ui/DataTable";
 import { AccountXRayDrawer } from "../../components/AccountXRayDrawer";
 import { BulkCSVAndImapSyncPanel } from "../../components/admin/AccountsOpsPanels";
+import { AdminViewMailModal } from "../../components/admin/AdminViewMailModal";
 
 const SAMPLE_ACCOUNTS: ReadonlyArray<MailboxAccount> = [
   {
@@ -62,6 +63,9 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
   const [accounts, setAccounts] =
     useState<ReadonlyArray<MailboxAccount>>(SAMPLE_ACCOUNTS);
   const [xrayAccount, setXrayAccount] = useState<MailboxAccount | null>(null);
+  const [viewMailAccount, setViewMailAccount] = useState<MailboxAccount | null>(
+    null,
+  );
   const [editingAccount, setEditingAccount] = useState<MailboxAccount | null>(
     null,
   );
@@ -188,6 +192,15 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => setViewMailAccount(r)}
+            className="inline-flex items-center gap-1 rounded-md border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary"
+            title={t("admin.view_mail_title", "Zimbra View Mail (Read-Only)")}
+          >
+            <MailOpen className="h-3 w-3" />
+            {t("admin.view_mail_short", "View Mail")}
+          </button>
+          <button
+            type="button"
             onClick={() => setXrayAccount(r)}
             className="inline-flex items-center gap-1 rounded-md border border-border-subtle px-2 py-1 text-xs hover:border-accent-primary"
             title="Account X-Ray"
@@ -229,10 +242,19 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
         account={xrayAccount}
         apiEnabled={apiEnabled}
         onClose={() => setXrayAccount(null)}
+        onViewMail={(acc) => {
+          setXrayAccount(null);
+          setViewMailAccount(acc);
+        }}
         onImpersonate={(acc) => {
           onImpersonateAccount?.(acc);
           setXrayAccount(null);
         }}
+      />
+      <AdminViewMailModal
+        account={viewMailAccount}
+        apiEnabled={apiEnabled}
+        onClose={() => setViewMailAccount(null)}
       />
       {editingAccount ? (
         <EditMailboxModal

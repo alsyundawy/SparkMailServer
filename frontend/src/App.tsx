@@ -24,6 +24,7 @@ import {
   isLiveBackendExpected,
   probeLiveBackend,
   purgeOfflineClientCaches,
+  setAuthSession,
   setCsrfToken,
 } from "./lib/api";
 import { Navbar } from "./components/Navbar";
@@ -67,6 +68,7 @@ const ROUTE_COMPONENTS: Record<
   quarantine: lazy(() => import("./pages/admin/QuarantineAdminPage")),
   tracking: lazy(() => import("./pages/admin/TrackingCenterPage")),
   telemetry: lazy(() => import("./pages/admin/TelemetryStatsPage")),
+  "noc-sla": lazy(() => import("./pages/admin/NocSlaPage")),
   queue: lazy(() => import("./pages/admin/QueuePage")),
   mta: lazy(() => import("./pages/admin/mta/MtaConfigPage")),
   "mta-milter": lazy(() => import("./pages/admin/mta/MtaConfigPage")),
@@ -121,6 +123,97 @@ const DEFAULT_ACCOUNT: MailboxAccount = {
   litigation_hold: false,
   created_at: "2026-11-27T00:00:00Z",
 };
+
+async function redeemViewMailHashToken(): Promise<{
+  token: string;
+  csrf_token: string;
+  impersonated_email: string;
+  user: MailboxAccount;
+} | null> {
+  if (
+    typeof window === "undefined" ||
+    !window.location.hash.includes("view_mail_token=")
+  ) {
+    return null;
+  }
+  const hashParams = new URLSearchParams(
+    window.location.hash.replace(/^#/, ""),
+  );
+  const viewMailToken = hashParams.get("view_mail_token")?.trim();
+  window.history.replaceState(
+    null,
+    "",
+    `${window.location.pathname}${window.location.search}`,
+  );
+  if (!viewMailToken) {
+    return null;
+  }
+  return apiFetch<{
+    token: string;
+    csrf_token: string;
+    impersonated_email: string;
+    user: MailboxAccount;
+  }>("/api/v1/auth/view-mail-exchange", {
+    method: "POST",
+    body: JSON.stringify({ token: viewMailToken }),
+  });
+}
+
+interface SessionBootstrapUser {
+  id: string;
+  org_id: string;
+  domain_id: string;
+  cos_id?: string;
+  cos_name?: string;
+  email: string;
+  display_name: string;
+  role: MailboxAccount["role"];
+  locale: MailboxAccount["locale"];
+  theme: MailboxAccount["theme"];
+  quota_mb?: number;
+  used_mb?: number;
+  totp_enabled?: boolean;
+  effective_policy?: EffectiveMailboxPolicy;
+  impersonator_id?: string;
+  must_change_password?: boolean;
+}
+
+function applySessionUser(
+  me: SessionBootstrapUser,
+  setDarkMode: (dark: boolean) => void,
+  i18nChangeLang: (lng: string) => Promise<unknown>,
+  setAccount: React.Dispatch<React.SetStateAction<MailboxAccount>>,
+): void {
+  if (me.theme === "light") {
+    setDarkMode(false);
+  } else if (me.theme === "dark") {
+    setDarkMode(true);
+  } else {
+    // Keep current theme when account default is system
+  }
+  if (me.locale === "id" || me.locale === "en") {
+    void i18nChangeLang(me.locale);
+  }
+  setAccount((prev) => ({
+    ...prev,
+    id: me.id,
+    org_id: me.org_id || prev.org_id,
+    domain_id: me.domain_id || prev.domain_id,
+    cos_id: me.cos_id ?? prev.cos_id,
+    cos_name: me.cos_name ?? prev.cos_name,
+    email: me.email,
+    local_part: me.email.split("@")[0] ?? prev.local_part,
+    display_name: me.display_name || me.email,
+    role: me.role,
+    locale: me.locale === "id" ? "id" : "en",
+    theme: me.theme || prev.theme,
+    quota_mb: me.quota_mb ?? prev.quota_mb,
+    used_mb: me.used_mb ?? prev.used_mb,
+    totp_enabled: me.totp_enabled ?? prev.totp_enabled,
+    effective_policy: me.effective_policy ?? prev.effective_policy,
+    must_change_password: Boolean(me.must_change_password),
+  }));
+}
 
 export function App(): React.ReactElement {
   const { t, i18n } = useTranslation();
@@ -189,27 +282,28 @@ export function App(): React.ReactElement {
         return;
       }
       try {
+        const exchanged = await redeemViewMailHashToken();
+        if (exchanged) {
+          if (!active) return;
+          setAuthSession(exchanged.token, exchanged.csrf_token);
+          setApiEnabled(true);
+          setImpersonatedEmail(
+            exchanged.impersonated_email || exchanged.user.email,
+          );
+          setWorkspaceMode("webmail");
+          setCurrentTab("webmail");
+          setAccount((prev) => ({
+            ...prev,
+            ...exchanged.user,
+            local_part: exchanged.user.email?.split("@")[0] ?? prev.local_part,
+          }));
+          setAuthStatus("authenticated");
+          return;
+        }
         const sess = await apiFetch<{
           authenticated: boolean;
           csrf_token?: string;
-          user?: {
-            id: string;
-            org_id: string;
-            domain_id: string;
-            cos_id?: string;
-            cos_name?: string;
-            email: string;
-            display_name: string;
-            role: MailboxAccount["role"];
-            locale: MailboxAccount["locale"];
-            theme: MailboxAccount["theme"];
-            quota_mb?: number;
-            used_mb?: number;
-            totp_enabled?: boolean;
-            effective_policy?: EffectiveMailboxPolicy;
-            impersonator_id?: string;
-            must_change_password?: boolean;
-          };
+          user?: SessionBootstrapUser;
         }>("/api/v1/auth/session");
         if (!active) return;
         setApiEnabled(true);
@@ -217,39 +311,15 @@ export function App(): React.ReactElement {
           setAuthStatus("unauthenticated");
           return;
         }
-        const me = sess.user;
         if (sess.csrf_token && !hasAuthSession()) {
           setCsrfToken(sess.csrf_token);
         }
-        if (me.theme === "light") {
-          setDarkMode(false);
-        } else if (me.theme === "dark") {
-          setDarkMode(true);
-        } else {
-          // Keep current theme when account default is system
-        }
-        if (me.locale === "id" || me.locale === "en") {
-          void i18n.changeLanguage(me.locale);
-        }
-        setAccount((prev) => ({
-          ...prev,
-          id: me.id,
-          org_id: me.org_id || prev.org_id,
-          domain_id: me.domain_id || prev.domain_id,
-          cos_id: me.cos_id ?? prev.cos_id,
-          cos_name: me.cos_name ?? prev.cos_name,
-          email: me.email,
-          local_part: me.email.split("@")[0] ?? prev.local_part,
-          display_name: me.display_name || me.email,
-          role: me.role,
-          locale: me.locale === "id" ? "id" : "en",
-          theme: me.theme || prev.theme,
-          quota_mb: me.quota_mb ?? prev.quota_mb,
-          used_mb: me.used_mb ?? prev.used_mb,
-          totp_enabled: me.totp_enabled ?? prev.totp_enabled,
-          effective_policy: me.effective_policy ?? prev.effective_policy,
-          must_change_password: Boolean(me.must_change_password),
-        }));
+        applySessionUser(
+          sess.user,
+          setDarkMode,
+          (lng) => i18n.changeLanguage(lng),
+          setAccount,
+        );
         setAuthStatus("authenticated");
       } catch {
         if (active) {

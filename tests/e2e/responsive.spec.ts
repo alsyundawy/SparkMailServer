@@ -230,6 +230,60 @@ test.describe("SparkMailServer Cross-Device & Xiaomi Redmi/POCO Responsive Matri
     await expect(page.getByText(/Impersonating/i)).toBeVisible();
     await page.getByRole("button", { name: /Exit Impersonation/i }).click();
 
+    // Verify Zimbra Read-Only Admin View Mail Modal
+    await page
+      .getByRole("button", { name: /^Mailboxes/i })
+      .first()
+      .click();
+    await page.getByRole("button", { name: /View Mail/i }).first().click();
+    await expect(page.getByText(/Strictly read-only/i)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Open in Webmail \(:443\)/i }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // Verify NOC & SLA Command Center + Diagnostics Probe
+    await page
+      .getByRole("button", { name: /NOC & SLA Center/i })
+      .first()
+      .click();
+    await expect(page.getByText(/30d SLA Availability/i).first()).toBeVisible();
+    await assertNoHorizontalOverflow(page, "desktop noc-sla");
+    await page.getByRole("tab", { name: /NOC Diagnostic Toolkit/i }).click();
+    await page.getByRole("button", { name: /Execute Probe/i }).click();
+    await expect(page.getByText(/Probe Result:/i)).toBeVisible();
+
+    // Verify Portable Migration Bundle & Destinations panel on Backups page
+    await page
+      .getByRole("button", { name: /Restic 3-2-1 Backups/i })
+      .first()
+      .click();
+    await expect(page.getByText(/Full-Server Migration Bundle/i)).toBeVisible();
+    await assertNoHorizontalOverflow(page, "desktop backups-migration");
+    await page
+      .getByRole("button", { name: /Inspect \/ Restore/i })
+      .first()
+      .click();
+    await expect(
+      page.getByText(/Preflight Migration Verification & Restore/i),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // Verify Mail-Only Domain Policy, ACME TLS & 1-Click Auto-DNS panel
+    await page
+      .getByRole("button", { name: /Domains & DNS\/ACME Wizard/i })
+      .first()
+      .click();
+    await expect(
+      page.getByText(/Mail Policy & 4-Tier Rspamd Scoring/i),
+    ).toBeVisible();
+    await assertNoHorizontalOverflow(page, "desktop domains-tools");
+    await page
+      .getByRole("button", { name: /1-Click Auto-DNS/i })
+      .first()
+      .click();
+    await expect(page.getByText(/BIND Zone Export/i)).toBeVisible();
+
     // Verify WebTerminal 3 snippet tabs (SparkMailServer, SysAdmin, Networking) and staging
     await page
       .getByRole("button", { name: /Root PTY Terminal/i })

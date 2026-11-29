@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Lock, ShieldCheck, UserCheck } from "lucide-react";
+import { Lock, MailOpen, ShieldCheck, UserCheck } from "lucide-react";
 import type { MailboxAccount } from "../types";
 import { Modal } from "./ui/Modal";
 import { FolderPrunerAndLimitsPanel } from "./admin/AccountsOpsPanels";
@@ -10,6 +10,7 @@ interface AccountXRayDrawerProps {
   readonly apiEnabled?: boolean;
   readonly onClose: () => void;
   readonly onImpersonate?: (account: MailboxAccount) => void;
+  readonly onViewMail?: (account: MailboxAccount) => void;
 }
 
 export const AccountXRayDrawer: React.FC<AccountXRayDrawerProps> = ({
@@ -17,6 +18,7 @@ export const AccountXRayDrawer: React.FC<AccountXRayDrawerProps> = ({
   apiEnabled = false,
   onClose,
   onImpersonate,
+  onViewMail,
 }) => {
   const { t } = useTranslation();
   if (!account) {
@@ -72,6 +74,17 @@ export const AccountXRayDrawer: React.FC<AccountXRayDrawerProps> = ({
             {account.litigation_hold ? "ENFORCED" : "OFF"}
           </span>
         </div>
+
+        {onViewMail && (
+          <button
+            type="button"
+            onClick={() => onViewMail(account)}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-border-subtle bg-bg-elevated hover:border-accent-primary px-4 py-2.5 text-xs font-semibold text-text-primary transition-colors"
+          >
+            <MailOpen className="h-4 w-4 text-accent-text" aria-hidden="true" />
+            {t("admin.view_mail_action", "View Mail (Zimbra Read-Only)")}
+          </button>
+        )}
 
         {onImpersonate && account.role !== "global_admin" && (
           <button

@@ -95,6 +95,7 @@
     "quarantine": "Karantina & Anti-Spam",
     "tracking": "Pusat Pelacakan Pesan",
     "telemetry": "Telemetri & Statistik",
+    "noc_sla": "Pusat Kendali NOC & SLA",
     "queue": "Antrean Email Postfix",
     "mta_settings": "Konfigurasi MTA",
     "mta_milter": "Server Milter",
@@ -180,7 +181,47 @@
     "ip_pools": "Rute Pool IP Keluar",
     "quarantine_digest": "Kirim Ringkasan Karantina",
     "force_password_title": "Wajib Ubah Kata Sandi",
-    "force_password_desc": "Kebijakan administrator mewajibkan Anda mengganti kata sandi sementara sebelum melanjutkan."
+    "force_password_desc": "Kebijakan administrator mewajibkan Anda mengganti kata sandi sementara sebelum melanjutkan.",
+    "view_mail_title": "Lihat Email Zimbra (Inspektor Baca-Saja)",
+    "view_mail_action": "Lihat Email (Zimbra Baca-Saja)",
+    "view_mail_short": "Lihat Email",
+    "view_mail_notice": "Ketat baca-saja: status belum dibaca pesan tetap terjaga dan setiap kueri dicatat ke rantai audit SHA-256.",
+    "view_mail_open_webmail": "Buka di Webmail (:443)"
+  },
+  "noc": {
+    "title": "Pusat Kendali NOC & SLA",
+    "subtitle": "Ketersediaan SLA 30-hari langsung, anggaran kesalahan bulanan, pelacak insiden MTTR, dan diagnostik jaringan/email anti-SSRF.",
+    "probe_now": "Jalankan Probe Langsung",
+    "probe_completed": "Probe SLA langsung selesai dan tersimpan.",
+    "kpi_availability_30d": "Ketersediaan SLA 30h",
+    "kpi_error_budget": "Sisa Error Budget Bulanan",
+    "kpi_mttr": "MTTR (30h) & Insiden",
+    "kpi_daemons": "Daemon & Rata-rata RTT",
+    "tab_sla": "SLA & Error Budget",
+    "tab_tools": "Perangkat Diagnostik NOC",
+    "tab_daemons": "13 Daemon & Latensi",
+    "tab_incidents": "Insiden & MTTR",
+    "slo_matrix_title": "Matriks Target SLO & Konsumsi Error Budget",
+    "slo_matrix_sub": "Ketersediaan bergulir 24j / 30h yang diukur oleh sparkmail-worker & probe daemon.",
+    "error_budget_bar": "Konsumsi Anggaran Kesalahan Bulanan 30-Hari",
+    "recent_probes": "Sampel Probe Terbaru",
+    "tools_title": "Perangkat Diagnostik Jaringan & Deliverability NOC",
+    "tools_sub": "Probe langsung terproteksi SSRF ke server publik: DNS, SPF/DMARC/MTA-STS/BIMI, SMTP STARTTLS, sertifikat TLS, Port, Ping & Path.",
+    "daemons_title": "Matriks Daemon Email & Keamanan",
+    "daemons_sub": "Status systemd langsung, PID, penggunaan memori, dan mulai ulang layanan terkontrol.",
+    "log_incident": "Catat Insiden atau Jendela Pemeliharaan",
+    "incident_history": "Buku Besar Insiden & Pemeliharaan"
+  },
+  "backups": {
+    "mig_title": "Bundel Migrasi Server Penuh (Ekspor & Pemulihan Terverifikasi)",
+    "mig_sub": "Ekspor status SQL/JSON portabel (hash {ARGON2ID}, kunci DKIM, blob CAS, konfigurasi email & DNS) ke arsip .tar.gz terverifikasi SHA-256.",
+    "destinations_title": "Tujuan Penyimpanan Cadangan (Lokal / S3 / SFTP)",
+    "schedules_title": "Jadwal Cadangan Otomatis"
+  },
+  "domains": {
+    "policy_title": "Kebijakan Email & Skor Rspamd 4-Tingkat",
+    "acme_autodns_title": "TLS Email (ACME) & Sinkronisasi Auto-DNS 1-Klik",
+    "dns_manager_title": "Pengelola Zona & Rekord DNS Email (Unbound Lokal + Ekspor)"
   },
   "webmail": {
     "compose": "Tulis Email",

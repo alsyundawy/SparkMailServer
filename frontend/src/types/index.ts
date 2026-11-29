@@ -179,6 +179,14 @@ export interface MailDomainItem {
   antispam_enabled: boolean;
   greylisting_enabled: boolean;
   arc_enabled: boolean;
+  spam_greylist_score?: number;
+  spam_header_score?: number;
+  spam_quarantine_score?: number;
+  spam_reject_score?: number;
+  ssl_enabled?: boolean;
+  ssl_challenge_type?: "http-01" | "dns-01";
+  ssl_wildcard?: boolean;
+  ssl_last_issued_at?: string;
   status: "active" | "suspended";
   created_at: string;
 }
@@ -624,4 +632,211 @@ export interface BrandingSettings {
   accent_color: string;
   support_url: string;
   logo_data_url: string;
+}
+
+export interface NocSlaSummary {
+  target_slo_pct: number;
+  availability_24h_pct: number;
+  availability_7d_pct: number;
+  availability_30d_pct: number;
+  probes_24h: number;
+  avg_latency_ms: number;
+  active_daemons: number;
+  total_daemons: number;
+  open_incidents: number;
+  resolved_incidents_30d: number;
+  mttr_minutes: number;
+  error_budget_total_min: number;
+  error_budget_consumed_min: number;
+  error_budget_remaining_min: number;
+  error_budget_remaining_pct: number;
+  computed_at: string;
+}
+
+export interface NocSlaTargetItem {
+  id: string;
+  service_name: string;
+  display_name: string;
+  check_kind: string;
+  target_endpoint: string;
+  target_slo_pct: number;
+  latency_budget_ms: number;
+  enabled: boolean;
+  uptime_24h_pct: number;
+  uptime_30d_pct: number;
+  probes_30d: number;
+  avg_latency_ms: number;
+  live_state: string;
+}
+
+export interface NocProbeItem {
+  id: string;
+  service_name: string;
+  probe_kind: string;
+  target: string;
+  healthy: boolean;
+  latency_ms: number;
+  status_detail: string;
+  checked_at: string;
+}
+
+export interface NocIncidentItem {
+  id: string;
+  service_name: string;
+  title: string;
+  severity: "warning" | "major" | "critical" | "maintenance";
+  status: "open" | "acknowledged" | "resolved" | "maintenance";
+  root_cause: string;
+  resolution_note: string;
+  started_at: string;
+  resolved_at: string;
+  duration_min: number;
+  created_by: string;
+}
+
+export interface NocServiceDaemonItem {
+  unit: string;
+  display_name: string;
+  active_state: string;
+  sub_state: string;
+  main_pid: number;
+  memory_bytes: number;
+}
+
+export interface AdminViewMailboxFolder {
+  id: string;
+  name: string;
+  role: string;
+  total_count: number;
+  unread_count: number;
+}
+
+export interface AdminViewMailMessage {
+  id: string;
+  mailbox_id: string;
+  folder: string;
+  folder_name: string;
+  thread_id: string;
+  rfc_message_id: string;
+  from_addr: string;
+  to_addrs: string[];
+  cc_addrs: string[];
+  subject: string;
+  snippet: string;
+  body_text: string;
+  size_bytes: number;
+  has_attachment: boolean;
+  attachments?: Array<{
+    id: string;
+    filename: string;
+    content_type: string;
+    size_bytes: number;
+  }>;
+  is_seen: boolean;
+  is_flagged: boolean;
+  is_draft: boolean;
+  smime_status: string;
+  received_at: string;
+}
+
+export interface AdminViewMailboxResponse {
+  read_only: boolean;
+  account: {
+    id: string;
+    email: string;
+    display_name: string;
+    role: UserRole;
+    status: string;
+    quota_mb: number;
+  };
+  folders: AdminViewMailboxFolder[];
+  messages: AdminViewMailMessage[];
+}
+
+export interface AdminViewMailTokenResponse {
+  token: string;
+  expires_at: string;
+  target_email: string;
+  hash_param: string;
+}
+
+export interface MigrationBundleItem {
+  id: string;
+  filename: string;
+  size_bytes: number;
+  sha256: string;
+  db_dialect: string;
+  include_blobs: boolean;
+  include_configs: boolean;
+  accounts_count: number;
+  domains_count: number;
+  status: string;
+  created_by: string;
+  created_at: string;
+}
+
+export interface MigrationBundleInspection {
+  valid: boolean;
+  checksum_verified: boolean;
+  format_version: string;
+  sparkmail_version: string;
+  created_at: string;
+  source_hostname: string;
+  db_dialect: string;
+  domains_count: number;
+  accounts_count: number;
+  messages_count: number;
+  files_count: number;
+  uncompressed_size: number;
+  warnings?: string[];
+}
+
+export interface BackupDestinationItem {
+  id: string;
+  name: string;
+  kind: "local" | "s3" | "sftp";
+  endpoint: string;
+  bucket: string;
+  region: string;
+  path_prefix: string;
+  is_default: boolean;
+  enabled: boolean;
+  created_at: string;
+}
+
+export interface BackupScheduleItem {
+  id: string;
+  name: string;
+  destination_id: string;
+  destination_name: string;
+  cron_expr: string;
+  retention_days: number;
+  include_blobs: boolean;
+  include_configs: boolean;
+  enabled: boolean;
+  last_status: string;
+  last_run_at: string;
+  created_at: string;
+}
+
+export interface MailDnsRecordItem {
+  id: string;
+  name: string;
+  record_type: string;
+  content: string;
+  ttl: number;
+  priority: number;
+  managed: boolean;
+  updated_at: string;
+}
+
+export interface MailDnsZoneItem {
+  id: string;
+  domain_id: string;
+  zone_name: string;
+  primary_ns: string;
+  admin_email: string;
+  dnssec_enabled: boolean;
+  last_synced_at: string;
+  records: MailDnsRecordItem[];
 }
