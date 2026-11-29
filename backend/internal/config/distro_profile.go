@@ -13,7 +13,7 @@ const (
 	FamilyEL     DistroFamily = "el"
 )
 
-// DistroProfile captures OS-specific unit names, paths, firewall, and MAC engines across all 6 target distros.
+// DistroProfile captures OS-specific unit names, paths, firewall, and MAC engines across all 9 target distros.
 type DistroProfile struct {
 	Key              string
 	ID               string
@@ -35,6 +35,15 @@ type DistroProfile struct {
 }
 
 var knownProfiles = map[string]DistroProfile{
+	"debian-11": {
+		Key: "debian-11", ID: "debian", VersionID: "11", Family: FamilyDebian,
+		PackageFormat: "deb", FirewallEngine: "nftables", MACEngine: "apparmor",
+		NginxConfDir: "/etc/nginx/conf.d", NginxSitesDir: "/etc/nginx/sites-enabled",
+		RedisServiceUnit: "redis-server", MariaDBConfPath: "/etc/mysql/mariadb.conf.d/50-server.cnf",
+		UnboundConfPath: "/etc/sparkmail/unbound/unbound.conf", PostfixMainCF: "/etc/postfix/main.cf",
+		DovecotDropIn: "/etc/dovecot/conf.d/99-sparkmail.conf", RspamdLocalDir: "/etc/rspamd/local.d",
+		StagingTmpDir: "/var/sparkmail/tmp", NeedsThirdparty: true,
+	},
 	"debian-12": {
 		Key: "debian-12", ID: "debian", VersionID: "12", Family: FamilyDebian,
 		PackageFormat: "deb", FirewallEngine: "nftables", MACEngine: "apparmor",
@@ -53,6 +62,15 @@ var knownProfiles = map[string]DistroProfile{
 		DovecotDropIn: "/etc/dovecot/conf.d/99-sparkmail.conf", RspamdLocalDir: "/etc/rspamd/local.d",
 		StagingTmpDir: "/var/sparkmail/tmp", NeedsThirdparty: false,
 	},
+	"ubuntu-22.04": {
+		Key: "ubuntu-22.04", ID: "ubuntu", VersionID: "22.04", Family: FamilyDebian,
+		PackageFormat: "deb", FirewallEngine: "nftables", MACEngine: "apparmor",
+		NginxConfDir: "/etc/nginx/conf.d", NginxSitesDir: "/etc/nginx/sites-enabled",
+		RedisServiceUnit: "redis-server", MariaDBConfPath: "/etc/mysql/mariadb.conf.d/50-server.cnf",
+		UnboundConfPath: "/etc/sparkmail/unbound/unbound.conf", PostfixMainCF: "/etc/postfix/main.cf",
+		DovecotDropIn: "/etc/dovecot/conf.d/99-sparkmail.conf", RspamdLocalDir: "/etc/rspamd/local.d",
+		StagingTmpDir: "/var/sparkmail/tmp", NeedsThirdparty: true,
+	},
 	"ubuntu-24.04": {
 		Key: "ubuntu-24.04", ID: "ubuntu", VersionID: "24.04", Family: FamilyDebian,
 		PackageFormat: "deb", FirewallEngine: "nftables", MACEngine: "apparmor",
@@ -70,6 +88,15 @@ var knownProfiles = map[string]DistroProfile{
 		UnboundConfPath: "/etc/sparkmail/unbound/unbound.conf", PostfixMainCF: "/etc/postfix/main.cf",
 		DovecotDropIn: "/etc/dovecot/conf.d/99-sparkmail.conf", RspamdLocalDir: "/etc/rspamd/local.d",
 		StagingTmpDir: "/var/sparkmail/tmp", NeedsThirdparty: false,
+	},
+	"el-8": {
+		Key: "el-8", ID: "rocky", VersionID: "8", Family: FamilyEL,
+		PackageFormat: "rpm", FirewallEngine: "firewalld", MACEngine: "selinux",
+		NginxConfDir: "/etc/nginx/conf.d", NginxSitesDir: "/etc/nginx/conf.d",
+		RedisServiceUnit: "redis", MariaDBConfPath: "/etc/my.cnf.d/mariadb-server.cnf",
+		UnboundConfPath: "/etc/sparkmail/unbound/unbound.conf", PostfixMainCF: "/etc/postfix/main.cf",
+		DovecotDropIn: "/etc/dovecot/conf.d/99-sparkmail.conf", RspamdLocalDir: "/etc/rspamd/local.d",
+		StagingTmpDir: "/var/sparkmail/tmp", NeedsThirdparty: true,
 	},
 	"el-9": {
 		Key: "el-9", ID: "rocky", VersionID: "9", Family: FamilyEL,
@@ -91,7 +118,7 @@ var knownProfiles = map[string]DistroProfile{
 	},
 }
 
-// ResolveDistroProfile resolves canonical paths and service units for Debian 12/13, Ubuntu 24.04/26.04, and EL9/EL10.
+// ResolveDistroProfile resolves canonical paths and service units for Debian 11/12/13, Ubuntu 22.04/24.04/26.04, and EL8/EL9/EL10.
 func ResolveDistroProfile(distroID, versionID string) DistroProfile {
 	id := strings.ToLower(strings.TrimSpace(distroID))
 	ver := strings.TrimSpace(versionID)
@@ -99,22 +126,34 @@ func ResolveDistroProfile(distroID, versionID string) DistroProfile {
 
 	switch id {
 	case "debian":
-		if major == "12" {
+		switch major {
+		case "11":
+			return knownProfiles["debian-11"]
+		case "12":
 			return knownProfiles["debian-12"]
+		default:
+			return knownProfiles["debian-13"]
 		}
-		return knownProfiles["debian-13"]
 	case "ubuntu":
-		if strings.HasPrefix(ver, "24.") {
+		switch {
+		case strings.HasPrefix(ver, "22."):
+			return knownProfiles["ubuntu-22.04"]
+		case strings.HasPrefix(ver, "24."):
 			return knownProfiles["ubuntu-24.04"]
+		default:
+			return knownProfiles["ubuntu-26.04"]
 		}
-		return knownProfiles["ubuntu-26.04"]
 	case "rhel", "rocky", "almalinux", "centos":
-		if major == "9" {
-			p := knownProfiles["el-9"]
-			p.ID = id
-			return p
+		var key string
+		switch major {
+		case "8":
+			key = "el-8"
+		case "9":
+			key = "el-9"
+		default:
+			key = "el-10"
 		}
-		p := knownProfiles["el-10"]
+		p := knownProfiles[key]
 		p.ID = id
 		return p
 	default:

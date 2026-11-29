@@ -1,5 +1,5 @@
 #!/usr/sbin/nft -f
-# SparkMailServer Baseline nftables Ruleset (Debian 12/13, Ubuntu 24.04/26.04)
+# SparkMailServer Baseline nftables Ruleset (Debian 11/12/13, Ubuntu 22.04/24.04/26.04)
 
 table inet sparkmail
 flush table inet sparkmail

@@ -1,6 +1,6 @@
 # SparkMailServer Enterprise Firewall & Network Port Matrix (Zimbra-Parity Reference)
 
-> Comprehensive inbound, loopback-only IPC, and outbound firewall architecture reference for **SparkMailServer v1.1.3** across Debian `12/13` (`nftables` / `UFW`), Ubuntu `24.04/26.04`, and RHEL / Rocky / AlmaLinux `9/10` (`firewalld`).
+> Comprehensive inbound, loopback-only IPC, and outbound firewall architecture reference for **SparkMailServer v1.1.3** across Debian `11/12/13` (`nftables` / `UFW`), Ubuntu `22.04/24.04/26.04`, and RHEL / Rocky / AlmaLinux `8/9/10` (`firewalld`).
 
 ## 1. Security Design: Anti-Mainstream Admin Console Port (`:19443`)
 
@@ -71,7 +71,7 @@ These sockets MUST remain bound exclusively to `127.0.0.1` / `[::1]` or protecte
 
 ## 5. Firewall Implementation Snippets
 
-### 5.1 Debian 12/13 & Ubuntu 24.04/26.04 (`nftables` — Shipped in `installer/nftables/sparkmail.nft`)
+### 5.1 Debian 11/12/13 & Ubuntu 22.04/24.04/26.04 (`nftables` — Shipped in `installer/nftables/sparkmail.nft`)
 
 ```nft
 # Apply syntax validation first before reloading live tables:
@@ -86,7 +86,7 @@ sudo nft -c -f /etc/nftables.conf && sudo nft -f /etc/nftables.conf
 
 > **Note:** Always verify active SSH ports (`ss -tulnp | grep sshd`) before enabling any `policy drop` input chain. `installer/nftables/sparkmail.nft` explicitly includes both `22` and hardened bastion SSH `1688`.
 
-### 5.2 Enterprise Linux 9/10 (`firewalld` — Shipped in `installer/firewalld/sparkmail.xml`)
+### 5.2 Enterprise Linux 8/9/10 (`firewalld` — Shipped in `installer/firewalld/sparkmail.xml`)
 
 ```bash
 sudo install -m 0644 installer/firewalld/sparkmail.xml /etc/firewalld/services/sparkmail.xml

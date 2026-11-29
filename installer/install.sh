@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SparkMailServer Multi-Distro Hardened Installer
-# Supports: Debian 12/13, Ubuntu 24.04/26.04, RHEL/AlmaLinux/Rocky Linux 9/10
+# Supports: Debian 11/12/13, Ubuntu 22.04/24.04/26.04, RHEL/AlmaLinux/Rocky Linux 8/9/10
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 set -euo pipefail
@@ -56,22 +56,32 @@ install_distro_packages() {
   case "${DISTRO_ID}" in
     debian | ubuntu)
       export DEBIAN_FRONTEND=noninteractive
-      apt-get update -qq
+      apt-get update -qq -o Acquire::Retries=5
       apt-get purge -y pdns-server >/dev/null 2>&1 || true
-      apt-get install -y --no-install-recommends \
+      apt-get install -y --no-install-recommends -o Acquire::Retries=5 \
         postfix postfix-lmdb dovecot-core dovecot-imapd dovecot-lmtpd dovecot-sieve \
         dovecot-managesieved rspamd clamav-daemon redis-server \
-        nginx certbot restic nftables crowdsec sqlite3 jq curl openssl ca-certificates
+        nginx certbot restic nftables sqlite3 jq curl openssl ca-certificates
+      if apt-cache show crowdsec >/dev/null 2>&1; then
+        apt-get install -y --no-install-recommends -o Acquire::Retries=5 crowdsec || true
+      fi
       ;;
     rocky | almalinux | rhel)
       local cache_pkg="redis"
       if [[ ${DISTRO_VER} -ge 10 ]]; then
         cache_pkg="valkey"
       fi
+      dnf install -y epel-release >/dev/null 2>&1 || true
+      if [[ ${DISTRO_VER} -eq 8 ]]; then
+        dnf -y module enable redis:6 >/dev/null 2>&1 || true
+      fi
       dnf remove -y pdns >/dev/null 2>&1 || true
       dnf install -y \
         postfix dovecot dovecot-pigeonhole rspamd clamd "${cache_pkg}" \
-        nginx certbot restic firewalld crowdsec sqlite jq curl openssl ca-certificates
+        nginx certbot restic firewalld sqlite jq curl openssl ca-certificates
+      if dnf list available crowdsec >/dev/null 2>&1; then
+        dnf install -y crowdsec || true
+      fi
       ;;
     *)
       echo "ERROR: Unsupported Linux distribution '${DISTRO_ID}'." >&2
@@ -381,6 +391,10 @@ EOF
     sed -i -e 's|User=clamav|User=clamscan|' -e 's|Group=clamav|Group=clamscan|' -e 's|/usr/sbin/clamd --foreground=true|/usr/sbin/clamd -c /etc/clamd.d/scan.conf --foreground=yes|' /etc/systemd/system/sparkmail-antivirus.service
     if [[ ${DISTRO_VER} -ge 10 ]]; then
       sed -i -e 's|User=redis|User=valkey|' -e 's|Group=redis|Group=valkey|' -e 's|/usr/bin/redis-server /etc/redis/redis.conf|/usr/bin/valkey-server /etc/valkey/valkey.conf|' /etc/systemd/system/sparkmail-cache.service
+    fi
+    if [[ ${DISTRO_VER} -le 8 ]]; then
+      # RHEL/Rocky/AlmaLinux 8 ships systemd 239 (predating ProtectHostname/Logs/Clock/Proc).
+      sed -i -E '/^(ProtectProc|ProtectClock|ProtectHostname|ProtectKernelLogs)=/d' /etc/systemd/system/sparkmail-*.service
     fi
   fi
 

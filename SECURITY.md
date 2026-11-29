@@ -9,7 +9,7 @@ If you discover a security vulnerability, **please do not open a public GitHub i
 Please include:
 
 - A concise description of the vulnerability, affected subsystem, and potential impact.
-- Target OS distribution (`Debian 12/13`, `Ubuntu 24.04/26.04`, `EL9/EL10`) and version/commit SHA.
+- Target OS distribution (`Debian 11/12/13`, `Ubuntu 22.04/24.04/26.04`, `EL8/EL9/EL10`) and version/commit SHA.
 - Minimal sanitized reproduction steps (no real customer emails, passwords, or private DKIM keys).
 
 ## Supported Versions

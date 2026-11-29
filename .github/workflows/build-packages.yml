@@ -20,23 +20,27 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - distro: debian-11
+            image: debian:bullseye
           - distro: debian-12
             image: debian:bookworm
           - distro: debian-13
             image: debian:trixie
+          - distro: ubuntu-22.04
+            image: ubuntu:jammy
           - distro: ubuntu-24.04
-            image: ubuntu:24.04
+            image: ubuntu:noble
           - distro: ubuntu-26.04
-            image: ubuntu:26.04
+            image: ubuntu:resolute
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version: "1.27"
           cache-dependency-path: backend/go.sum
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.1.0
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Verify Official Upstream Source Matrix
@@ -56,11 +60,12 @@ jobs:
             sudo apt-get install -y --no-install-recommends -o Acquire::Retries=5 dpkg-dev
           fi
           bash scripts/build_deb.sh --version "${PKG_VER}" --arch amd64 --output dist/packages
+          dpkg-deb -I dist/packages/*.deb
           if command -v lintian >/dev/null 2>&1; then
             lintian --fail-on error dist/packages/*.deb || true
           fi
       - name: Upload .deb Package Artifact (${{ matrix.distro }})
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: deb-${{ matrix.distro }}
           path: dist/packages/*.deb
@@ -73,19 +78,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - distro: el8
+            goamd64: v1
           - distro: el9
             goamd64: v2
           - distro: el10
             goamd64: v3
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version: "1.27"
           cache-dependency-path: backend/go.sum
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.1.0
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Verify Official Upstream Source Matrix (RPM Job)
@@ -112,8 +119,9 @@ jobs:
             done
           fi
           bash scripts/build_rpm.sh --version "${PKG_VER}" --dist ${{ matrix.distro }} --output dist/packages
+          rpm -qip dist/packages/*.rpm
       - name: Upload .rpm Package Artifact (${{ matrix.distro }})
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: rpm-${{ matrix.distro }}
           path: dist/packages/*.rpm

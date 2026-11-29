@@ -1,4 +1,4 @@
-# AppArmor profile for unprivileged sparkmail-web daemon (Debian 12/13 & Ubuntu 24.04/26.04)
+# AppArmor profile for unprivileged sparkmail-web daemon (Debian 11/12/13 & Ubuntu 22.04/24.04/26.04)
 #include <tunables/global>
 
 /usr/local/bin/sparkmail-web {
