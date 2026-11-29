@@ -10,7 +10,6 @@
     "**/node_modules": true,
     "frontend/dist": true,
     "dist": true,
-    "backend/gen": true,
     ".trunk": true,
     "playwright-report": true,
     "test-results": true,
@@ -30,7 +29,6 @@
     "**/.git/subtree-cache/**": true,
     "**/node_modules/**": true,
     "**/dist/**": true,
-    "backend/gen/**": true,
     "**/.trunk/**": true,
     "**/playwright-report/**": true,
     "**/test-results/**": true
