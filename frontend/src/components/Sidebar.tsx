@@ -21,6 +21,7 @@ import {
   ListChecks,
   Mail,
   Palette,
+  Radar,
   Route,
   Server,
   Settings,
@@ -55,6 +56,13 @@ export const NAV_ITEMS: ReadonlyArray<NavItemDef> = [
     labelKey: "nav.overview",
     icon: LayoutDashboard,
     feature: "overview",
+    mode: "admin",
+  },
+  {
+    id: "noc-sla",
+    labelKey: "nav.noc_sla",
+    icon: Radar,
+    feature: "noc_sla",
     mode: "admin",
   },
   {

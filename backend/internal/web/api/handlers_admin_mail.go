@@ -9,10 +9,12 @@
 package api
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -31,7 +33,9 @@ func (s *Server) handleListDomains(w http.ResponseWriter, r *http.Request) {
 			disclaimer_enabled, disclaimer_html, disclaimer_text, disclaimer_exclusions_json,
 			bimi_enabled, bimi_svg_url, bimi_vmc_url,
 			quarantine_digest_enabled, quarantine_digest_freq,
-			antispam_enabled, greylisting_enabled, arc_enabled, status
+			outbound_limit_hour, antispam_enabled, greylisting_enabled, arc_enabled,
+			spam_greylist_score, spam_header_score, spam_quarantine_score, spam_reject_score,
+			ssl_enabled, ssl_challenge_type, ssl_wildcard, ssl_last_issued_at, status
 		 FROM domains ORDER BY domain_name ASC`,
 	)
 	if err != nil {
@@ -41,17 +45,26 @@ func (s *Server) handleListDomains(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = rows.Close() }()
 	allowed := make([]map[string]any, 0)
 	for rows.Next() {
-		var id, orgID, domName, sel, stagedSel, rsaPub, edPub, mta, catchall, rmode, rnext, outIP, dHTML, dText, dExcl, bSVG, bVMC, qFreq, status string
-		var discEn, bimiEn, qDigEn, antispam, grey, arc bool
+		var id, orgID, domName, sel, stagedSel, rsaPub, edPub, mta, catchall, rmode, rnext, outIP, dHTML, dText, dExcl, bSVG, bVMC, qFreq, sslChallenge, status string
+		var discEn, bimiEn, qDigEn, antispam, grey, arc, sslEn, sslWildcard bool
+		var outLimit int
+		var scGrey, scHdr, scQuar, scRej float64
+		var sslIssued sql.NullTime
 		if sErr := rows.Scan(&id, &orgID, &domName, &sel, &stagedSel, &rsaPub, &edPub,
 			&mta, &catchall, &rmode, &rnext, &outIP,
 			&discEn, &dHTML, &dText, &dExcl,
 			&bimiEn, &bSVG, &bVMC,
 			&qDigEn, &qFreq,
-			&antispam, &grey, &arc, &status); sErr == nil {
+			&outLimit, &antispam, &grey, &arc,
+			&scGrey, &scHdr, &scQuar, &scRej,
+			&sslEn, &sslChallenge, &sslWildcard, &sslIssued, &status); sErr == nil {
 			if actor.CanReadDomain(orgID, id) {
 				var excl []string
 				_ = json.Unmarshal([]byte(dExcl), &excl)
+				sslLast := ""
+				if sslIssued.Valid {
+					sslLast = sslIssued.Time.UTC().Format(time.RFC3339)
+				}
 				allowed = append(allowed, map[string]any{
 					"id": id, "org_id": orgID, "domain_name": domName,
 					"dkim_selector": sel, "staged_dkim_selector": stagedSel,
@@ -61,7 +74,12 @@ func (s *Server) handleListDomains(w http.ResponseWriter, r *http.Request) {
 					"disclaimer_enabled": discEn, "disclaimer_html": dHTML, "disclaimer_text": dText, "disclaimer_exclusions": excl,
 					"bimi_enabled": bimiEn, "bimi_svg_url": bSVG, "bimi_vmc_url": bVMC,
 					"quarantine_digest_enabled": qDigEn, "quarantine_digest_freq": qFreq,
-					"antispam_enabled": antispam, "greylisting_enabled": grey, "arc_enabled": arc, "status": status,
+					"outbound_limit_hour": outLimit,
+					"antispam_enabled":    antispam, "greylisting_enabled": grey, "arc_enabled": arc,
+					"spam_greylist_score": scGrey, "spam_header_score": scHdr,
+					"spam_quarantine_score": scQuar, "spam_reject_score": scRej,
+					"ssl_enabled": sslEn, "ssl_challenge_type": sslChallenge,
+					"ssl_wildcard": sslWildcard, "ssl_last_issued_at": sslLast, "status": status,
 				})
 			}
 		}

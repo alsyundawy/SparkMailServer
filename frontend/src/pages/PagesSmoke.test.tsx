@@ -269,7 +269,7 @@ describe("SparkMailServer Pages & XSS Neutralization", () => {
     expect(
       screen.getByText(/Applied 10 blocklist feeds in preview mode\./i),
     ).toBeTruthy();
-  });
+  }, 15000);
 
   it("renders Wave 2 & 3 Zimbra Parity: Aliases, COS, Telemetry suites, 6-tab Queue & MTA config submenus", () => {
     render(

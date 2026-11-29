@@ -143,6 +143,13 @@ func NewDefaultManager(db *store.Store, cas *blob.ContentAddressedStore, logger 
 					return SampleMTAStats(ctx, db)
 				},
 			},
+			{
+				Name:     "noc_sla_probe",
+				Interval: 1 * time.Minute,
+				Run: func(ctx context.Context) error {
+					return SampleNOCSLAProbes(ctx, db)
+				},
+			},
 		},
 	}
 }

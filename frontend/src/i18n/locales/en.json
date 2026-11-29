@@ -95,6 +95,7 @@
     "quarantine": "Quarantine & Anti-Spam",
     "tracking": "Message Tracking Center",
     "telemetry": "Telemetry & Statistics",
+    "noc_sla": "NOC & SLA Center",
     "queue": "Postfix Mail Queue",
     "mta_settings": "MTA Configuration",
     "mta_milter": "Milter Server",
@@ -180,7 +181,47 @@
     "ip_pools": "Outbound IP Pool Routing",
     "quarantine_digest": "Send Quarantine Digest",
     "force_password_title": "Password Update Required",
-    "force_password_desc": "Administrator policy requires changing your temporary password before continuing."
+    "force_password_desc": "Administrator policy requires changing your temporary password before continuing.",
+    "view_mail_title": "Zimbra View Mail (Read-Only Inspector)",
+    "view_mail_action": "View Mail (Zimbra Read-Only)",
+    "view_mail_short": "View Mail",
+    "view_mail_notice": "Strictly read-only: message unread states are preserved and every query logs an immutable SHA-256 audit entry.",
+    "view_mail_open_webmail": "Open in Webmail (:443)"
+  },
+  "noc": {
+    "title": "NOC & SLA Command Center",
+    "subtitle": "Live 30-day mailplane SLA availability, monthly error budget, MTTR incident tracker, and SSRF-safe network/mail diagnostics.",
+    "probe_now": "Run Live Probe",
+    "probe_completed": "Live SLA probe completed and persisted.",
+    "kpi_availability_30d": "30d SLA Availability",
+    "kpi_error_budget": "Monthly Error Budget",
+    "kpi_mttr": "MTTR (30d) & Incidents",
+    "kpi_daemons": "Daemons & Avg Probe RTT",
+    "tab_sla": "SLA & Error Budget",
+    "tab_tools": "NOC Diagnostic Toolkit",
+    "tab_daemons": "13 Daemons & Latency",
+    "tab_incidents": "Incidents & MTTR",
+    "slo_matrix_title": "Service Level Objectives & Error Budget Breakdown",
+    "slo_matrix_sub": "Rolling 24h / 30d availability measured from sparkmail-worker loopback & daemon probes.",
+    "error_budget_bar": "30-Day Monthly Error Budget Consumption",
+    "recent_probes": "Recent Probe Samples",
+    "tools_title": "NOC Network & Mail Deliverability Toolkit",
+    "tools_sub": "SSRF-guarded live probes against public mail servers: DNS, SPF/DMARC/MTA-STS/BIMI, SMTP STARTTLS, TLS cert chain, Port banner, Ping & Path Matrix.",
+    "daemons_title": "Mail & Security Daemon Matrix",
+    "daemons_sub": "Live systemd service states, PIDs, resident memory footprint, and controlled restarts.",
+    "log_incident": "Log Incident or Maintenance Window",
+    "incident_history": "Incident & Maintenance Ledger"
+  },
+  "backups": {
+    "mig_title": "Full-Server Migration Bundle (Export & Verified Restore)",
+    "mig_sub": "Export portable cross-engine SQL/JSON state ({ARGON2ID} hashes, DKIM keys, CAS blobs, mail & DNS configs) into a SHA-256 verified .tar.gz archive for seamless server migration.",
+    "destinations_title": "Backup Storage Destinations (Local / S3 / SFTP)",
+    "schedules_title": "Automated Backup Schedules"
+  },
+  "domains": {
+    "policy_title": "Mail Policy & 4-Tier Rspamd Scoring",
+    "acme_autodns_title": "Mail TLS (ACME) & 1-Click Auto-DNS Sync",
+    "dns_manager_title": "Mail DNS Zone & Record Manager (Unbound Local + Export)"
   },
   "webmail": {
     "compose": "Compose",

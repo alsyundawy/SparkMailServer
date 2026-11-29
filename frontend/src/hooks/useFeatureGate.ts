@@ -12,6 +12,7 @@ export type FeatureKey =
   | "quarantine"
   | "tracking"
   | "telemetry"
+  | "noc_sla"
   | "queue"
   | "mta"
   | "security_firewall"
@@ -51,6 +52,7 @@ const AUDITOR_ALLOWED = new Set<FeatureKey>([
   "tracking",
   "audit_logs",
   "security_posture",
+  "noc_sla",
   "dmarc_reports",
   "archiving_ediscovery",
 ]);

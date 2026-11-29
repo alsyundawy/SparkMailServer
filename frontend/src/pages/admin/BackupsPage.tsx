@@ -17,6 +17,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { DataTable, type DataColumn } from "../../components/ui/DataTable";
+import { MigrationBackupPanels } from "../../components/admin/MigrationBackupPanels";
 
 const DEFAULT_RESTIC_REPO = "/var/backups/sparkmail-restic";
 const BACKUP_OPS_ENDPOINT = "/api/v1/admin/backups/ops";
@@ -413,6 +414,7 @@ export const BackupsPage: React.FC<WorkspaceRouteProps> = ({
           </button>
         </form>
       </PanelCard>
+      <MigrationBackupPanels apiEnabled={apiEnabled} />
     </div>
   );
 };
