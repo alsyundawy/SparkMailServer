@@ -1,6 +1,6 @@
 # SparkMailServer — Operator & User Guide (English / Bahasa Indonesia)
 
-> Bilingual quick-start and operational handbook for administrators, helpdesk teams, auditors, and webmail users (`v1.1.2`).
+> Bilingual quick-start and operational handbook for administrators, helpdesk teams, auditors, and webmail users (`v1.1.3`).
 
 ---
 
