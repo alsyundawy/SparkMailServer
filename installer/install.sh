@@ -321,7 +321,8 @@ done
 EOF
   chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/sparkmail-reload.sh
 
-  install -d -m 0750 /etc/nginx/coraza /etc/nginx/coraza/profiles
+  install -d -m 0755 /etc/nginx/coraza /etc/nginx/coraza/profiles
+  chmod 0755 /etc/nginx/coraza /etc/nginx/coraza/profiles
   for prof in owasp-crs sparkmail-webmail sparkmail-admin; do
     if [[ ! -f "/etc/nginx/coraza/profiles/${prof}.conf" ]]; then
       printf '# SparkMailServer Coraza profile baseline (%s)\n' "${prof}" >"/etc/nginx/coraza/profiles/${prof}.conf"
@@ -392,7 +393,8 @@ EOF
     /usr/local/bin/sparkmail-cli prov sync-mail-maps >/dev/null 2>&1 || true
   fi
   systemctl enable --now sparkmail-dnscache sparkmail-cache sparkmail-mta sparkmail-store sparkmail-antispam sparkmail-proxy || true
-  systemctl reload-or-restart sparkmail-dnscache sparkmail-mta sparkmail-proxy 2>/dev/null || true
+  systemctl reload-or-restart sparkmail-dnscache sparkmail-mta 2>/dev/null || true
+  systemctl restart sparkmail-proxy 2>/dev/null || true
   systemctl enable --now sparkmail-antivirus sparkmail-amavis sparkmail-policyd 2>/dev/null || true
   if [[ -x /usr/local/bin/sparkmail-agent && -x /usr/local/bin/sparkmail-web ]]; then
     systemctl enable --now sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas sparkmail-policyd || true

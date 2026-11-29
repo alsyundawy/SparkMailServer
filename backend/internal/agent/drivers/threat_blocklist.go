@@ -245,7 +245,7 @@ func SyncThreatIPBlocklistsWithPaths(
 		}
 	}
 
-	if err := os.MkdirAll(corazaDir, 0750); err != nil {
+	if err := ensureCorazaReadableDir(corazaDir); err != nil {
 		return nil, err
 	}
 	threatDataPath := filepath.Join(corazaDir, "threat-ips.data")

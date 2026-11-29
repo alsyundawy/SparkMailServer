@@ -106,9 +106,16 @@ const (
 	corazaThreatIPDataPath   = "/etc/nginx/coraza/threat-ips.data"
 )
 
+func ensureCorazaReadableDir(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil { // #nosec G301 -- unprivileged Nginx workers (www-data/nginx) read Coraza WAF rulesets post-fork
+		return err
+	}
+	return os.Chmod(dir, 0o755) // #nosec G302 -- ensure upgraded 0750 directories become readable by Nginx workers
+}
+
 func ensureCorazaProfileFiles(corazaDir string, activeProfiles []string) []string {
 	profilesDir := filepath.Join(corazaDir, "profiles")
-	_ = os.MkdirAll(profilesDir, 0750)
+	_ = ensureCorazaReadableDir(profilesDir)
 	var includes []string
 	seen := make(map[string]struct{}, len(activeProfiles))
 	for _, p := range activeProfiles {
@@ -151,7 +158,9 @@ func SyncWAFRulesPolicy(ctx context.Context, wafMode string, activeProfiles []st
 	} else if strings.EqualFold(wafMode, "off") {
 		mode = "SecRuleEngine Off"
 	}
-	_ = os.MkdirAll(corazaRulesDir, 0750)
+	if err := ensureCorazaReadableDir(corazaRulesDir); err != nil {
+		return err
+	}
 	profilePaths := ensureCorazaProfileFiles(corazaRulesDir, activeProfiles)
 	includeThreat := false
 	if _, err := os.Stat(corazaThreatIPConfPath); err == nil {
