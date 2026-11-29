@@ -32,10 +32,10 @@ mkdir -p "${OUT_DIR}" "${PKG_STAGE}/DEBIAN" "${PKG_STAGE}/usr/local/bin" "${PKG_
 
 cp "${ROOT_DIR}/packaging/deb/control" "${PKG_STAGE}/DEBIAN/control"
 for bin in sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas-bridge sparkmail-policyd sparkmail-cli; do
-  if [[ -d "${ROOT_DIR}/backend" ]]; then
-    (cd "${ROOT_DIR}/backend" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o "${PKG_STAGE}/usr/local/bin/${bin}" "./cmd/${bin}")
-  elif [[ -x "${ROOT_DIR}/dist/bin/${bin}" ]]; then
+  if [[ -x "${ROOT_DIR}/dist/bin/${bin}" ]]; then
     install -m 0755 "${ROOT_DIR}/dist/bin/${bin}" "${PKG_STAGE}/usr/local/bin/${bin}"
+  elif [[ -d "${ROOT_DIR}/backend" ]]; then
+    (cd "${ROOT_DIR}/backend" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o "${PKG_STAGE}/usr/local/bin/${bin}" "./cmd/${bin}")
   fi
 done
 install -m 0755 "${ROOT_DIR}/scripts/sparkmail-ctl" "${PKG_STAGE}/usr/local/bin/sparkmail-ctl"
