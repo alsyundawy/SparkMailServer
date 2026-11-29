@@ -70,11 +70,13 @@ jobs:
       - name: Cross-Compile Static Linux Binaries
         working-directory: backend
         run: |
+          mkdir -p ../dist/bin
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o ../dist/bin/sparkmail-agent ./cmd/sparkmail-agent
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o ../dist/bin/sparkmail-web ./cmd/sparkmail-web
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o ../dist/bin/sparkmail-cli ./cmd/sparkmail-cli
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o ../dist/bin/sparkmail-worker ./cmd/sparkmail-worker
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o ../dist/bin/sparkmail-eas-bridge ./cmd/sparkmail-eas-bridge
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o ../dist/bin/sparkmail-policyd ./cmd/sparkmail-policyd
 
   frontend-test-and-build:
     name: React 19 Frontend Lint, Vitest & Build
