@@ -9,6 +9,7 @@ import {
   fetchThreadCommentsViaApi,
   postThreadCommentViaApi,
 } from "../../apiAdapter";
+import { useOptionalWebmail } from "../../WebmailContext";
 
 interface MailInternalNotesPanelProps {
   readonly threadId: string;
@@ -17,15 +18,17 @@ interface MailInternalNotesPanelProps {
 
 export function MailInternalNotesPanel({
   threadId,
-  sharedInboxId = "team-inbox",
+  sharedInboxId,
 }: MailInternalNotesPanelProps) {
   const { t } = useTranslation();
+  const webmail = useOptionalWebmail();
+  const effectiveInboxId = sharedInboxId || "team-inbox";
   const [notesByThread, setNotesByThread] = useState<
     Record<string, SharedCommentItem[]>
   >({});
   const [draftComment, setDraftComment] = useState("");
   const { peers, connected } = useWebSocketPresence(
-    sharedInboxId,
+    effectiveInboxId,
     threadId,
     "viewing",
     isLiveBackendExpected(),
@@ -52,8 +55,8 @@ export function MailInternalNotesPanel({
     if (!clean) return;
     const optimistic: SharedCommentItem = {
       id: `note-${Date.now()}`,
-      author_name: "Mailbox Operator",
-      author_email: "operator@localhost",
+      author_name: webmail?.state.userProfile.name || "Mailbox User",
+      author_email: webmail?.state.userProfile.email || "",
       body: clean,
       mentions: [],
       created_at: new Date().toISOString(),
@@ -65,11 +68,13 @@ export function MailInternalNotesPanel({
     setDraftComment("");
     void postThreadCommentViaApi({
       threadId,
-      sharedInboxId,
+      sharedInboxId: effectiveInboxId,
       body: clean,
       mentions: [],
     }).catch(() => undefined);
   };
+
+  const showSharedBar = Boolean(sharedInboxId) || notes.length > 0;
 
   return (
     <section
@@ -77,7 +82,9 @@ export function MailInternalNotesPanel({
       aria-label="Private Internal Notes"
       className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3"
     >
-      <SharedDraftBar version={2} reviewStatus="pending_review" />
+      {showSharedBar && (
+        <SharedDraftBar version={2} reviewStatus="pending_review" />
+      )}
 
       <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/30 p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">

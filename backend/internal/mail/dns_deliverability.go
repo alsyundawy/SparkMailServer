@@ -212,7 +212,7 @@ func RunDeliverabilityAudit(ctx context.Context, r DNSAuditResolver, in Delivera
 	checks = append(checks, DeliverabilityCheckItem{
 		Step: "spf", RecordType: "TXT", RecordName: dom,
 		Status: statusForBool(spfOK, "fail"), OK: spfOK,
-		Expected: "v=spf1 mx a:" + mailHost + " ~all", Observed: fallbackStr(spfVal, "missing"),
+		Expected: "v=spf1 mx a:" + mailHost + " ~all", Observed: fallbackStr(spfVal),
 		FixHint: "Publish TXT v=spf1 record authorizing " + mailHost,
 	})
 
@@ -224,7 +224,7 @@ func RunDeliverabilityAudit(ctx context.Context, r DNSAuditResolver, in Delivera
 	dkimStep := DeliverabilityCheckItem{
 		Step: "dkim", RecordType: "TXT", RecordName: dkimName,
 		Status: statusForBool(dkimOK, "fail"), OK: dkimOK,
-		Expected: "v=DKIM1; k=rsa; p=...", Observed: fallbackStr(dkimVal, "missing"),
+		Expected: "v=DKIM1; k=rsa; p=...", Observed: fallbackStr(dkimVal),
 		FixHint: "Publish TXT DKIM public key at " + dkimName,
 	}
 	if staged := strings.TrimSpace(in.StagedSelector); staged != "" && staged != selector {
@@ -249,7 +249,7 @@ func RunDeliverabilityAudit(ctx context.Context, r DNSAuditResolver, in Delivera
 		Step: "dmarc", RecordType: "TXT", RecordName: dmarcName,
 		Status: statusForBool(dmarcOK, "fail"), OK: dmarcOK,
 		Expected: "v=DMARC1; p=quarantine; rua=mailto:dmarc@" + dom + "; adkim=r; aspf=r",
-		Observed: fallbackStr(dmarcVal, "missing"),
+		Observed: fallbackStr(dmarcVal),
 		FixHint:  "Publish TXT _dmarc." + dom + " policy",
 	})
 
@@ -261,7 +261,7 @@ func RunDeliverabilityAudit(ctx context.Context, r DNSAuditResolver, in Delivera
 	checks = append(checks, DeliverabilityCheckItem{
 		Step: "mta_sts", RecordType: "TXT", RecordName: stsName,
 		Status: statusForBool(stsOK, "warn"), OK: stsOK,
-		Expected: "v=STSv1; id=2026112801", Observed: fallbackStr(stsVal, "missing"),
+		Expected: "v=STSv1; id=2026112801", Observed: fallbackStr(stsVal),
 		FixHint: "Publish TXT _mta-sts." + dom + " alongside HTTPS mta-sts." + dom + "/.well-known/mta-sts.txt",
 	})
 
@@ -273,7 +273,7 @@ func RunDeliverabilityAudit(ctx context.Context, r DNSAuditResolver, in Delivera
 	checks = append(checks, DeliverabilityCheckItem{
 		Step: "tlsrpt", RecordType: "TXT", RecordName: tlsName,
 		Status: statusForBool(tlsOK, "warn"), OK: tlsOK,
-		Expected: "v=TLSRPTv1; rua=mailto:tlsrpt@" + dom, Observed: fallbackStr(tlsVal, "missing"),
+		Expected: "v=TLSRPTv1; rua=mailto:tlsrpt@" + dom, Observed: fallbackStr(tlsVal),
 		FixHint: "Publish TXT _smtp._tls." + dom + " to receive RFC 8460 TLS failure reports",
 	})
 
@@ -294,7 +294,7 @@ func RunDeliverabilityAudit(ctx context.Context, r DNSAuditResolver, in Delivera
 	checks = append(checks, DeliverabilityCheckItem{
 		Step: "bimi", RecordType: "TXT", RecordName: bimiName,
 		Status: bimiStatus, OK: bimiOK,
-		Expected: bimiExpected, Observed: fallbackStr(bimiVal, "missing"),
+		Expected: bimiExpected, Observed: fallbackStr(bimiVal),
 		FixHint: "Upload SVG Tiny PS brand icon + VMC certificate and publish TXT default._bimi." + dom,
 	})
 
@@ -373,9 +373,9 @@ func statusForBool(ok bool, failStatus string) string {
 	return failStatus
 }
 
-func fallbackStr(v, def string) string {
+func fallbackStr(v string) string {
 	if strings.TrimSpace(v) == "" {
-		return def
+		return "missing"
 	}
 	return v
 }

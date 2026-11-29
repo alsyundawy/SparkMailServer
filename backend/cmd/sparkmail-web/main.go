@@ -98,6 +98,36 @@ func newHTTPServer(addr string, handler http.Handler) *http.Server {
 	}
 }
 
+type httpListenerSpec struct {
+	role string
+	srv  *http.Server
+}
+
+func startHTTPListeners(listeners []httpListenerSpec, dialect store.Dialect, logger *slog.Logger) <-chan error {
+	errCh := make(chan error, len(listeners))
+	for _, l := range listeners {
+		go func(spec httpListenerSpec) {
+			logger.Info("sparkmail-web listening", "role", spec.role, "addr", spec.srv.Addr, "dialect", dialect)
+			if lErr := spec.srv.ListenAndServe(); lErr != nil && !errors.Is(lErr, http.ErrServerClosed) {
+				errCh <- fmt.Errorf("%s listener (%s) failed: %w", spec.role, spec.srv.Addr, lErr)
+			}
+		}(l)
+	}
+	return errCh
+}
+
+func shutdownHTTPListeners(listeners []httpListenerSpec, timeout time.Duration) error {
+	shutCtx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	var firstErr error
+	for _, l := range listeners {
+		if sErr := l.srv.Shutdown(shutCtx); sErr != nil && firstErr == nil {
+			firstErr = sErr
+		}
+	}
+	return firstErr
+}
+
 func runWebServer(cfgPath, staticDir, masterKeyPath string, logger *slog.Logger) error {
 	cfg, err := config.LoadFromFile(cfgPath)
 	if err != nil {
@@ -135,51 +165,26 @@ func runWebServer(cfgPath, staticDir, masterKeyPath string, logger *slog.Logger)
 	apiSrv.StaticWebHandler = newSPAHandler(staticDir, "webmail")
 	apiSrv.StaticAdminHandler = newSPAHandler(staticDir, "admin")
 
-	type listenerSpec struct {
-		role string
-		srv  *http.Server
-	}
-	listeners := []listenerSpec{
+	listeners := []httpListenerSpec{
 		{role: "webmail", srv: newHTTPServer(cfg.ListenWebAddr, apiSrv.WebHandler())},
 	}
 	if cfg.ListenAdminAddr != "" && cfg.ListenAdminAddr != cfg.ListenWebAddr {
-		listeners = append(listeners, listenerSpec{
+		listeners = append(listeners, httpListenerSpec{
 			role: "admin",
 			srv:  newHTTPServer(cfg.ListenAdminAddr, apiSrv.AdminHandler()),
 		})
 	}
 
-	errCh := make(chan error, len(listeners))
-	for _, l := range listeners {
-		go func(spec listenerSpec) {
-			logger.Info("sparkmail-web listening", "role", spec.role, "addr", spec.srv.Addr, "dialect", db.Dialect)
-			if lErr := spec.srv.ListenAndServe(); lErr != nil && !errors.Is(lErr, http.ErrServerClosed) {
-				errCh <- fmt.Errorf("%s listener (%s) failed: %w", spec.role, spec.srv.Addr, lErr)
-			}
-		}(l)
-	}
-
+	errCh := startHTTPListeners(listeners, db.Dialect, logger)
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
 	select {
 	case lErr := <-errCh:
-		shutCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		for _, l := range listeners {
-			_ = l.srv.Shutdown(shutCtx)
-		}
+		_ = shutdownHTTPListeners(listeners, 5*time.Second)
 		return lErr
 	case <-sigCh:
 		logger.Info("gracefully shutting down sparkmail-web listeners")
-		shutCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		var firstErr error
-		for _, l := range listeners {
-			if sErr := l.srv.Shutdown(shutCtx); sErr != nil && firstErr == nil {
-				firstErr = sErr
-			}
-		}
-		return firstErr
+		return shutdownHTTPListeners(listeners, 15*time.Second)
 	}
 }
 

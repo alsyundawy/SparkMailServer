@@ -53,6 +53,46 @@ func ValidateCIDROrIP(raw string) (string, error) {
 	return ip.String(), nil
 }
 
+func buildFirewalldRuleArgs(act, target, proto string, port uint32) (string, []string) {
+	family := "ipv4"
+	if strings.Contains(target, ":") {
+		family = "ipv6"
+	}
+	ruleAction := "reject"
+	if act == "allow" {
+		ruleAction = "accept"
+	}
+	richRule := fmt.Sprintf("rule family=\"%s\" source address=\"%s\"", family, target)
+	if port > 0 && proto != "any" {
+		richRule += fmt.Sprintf(" port port=\"%d\" protocol=\"%s\"", port, proto)
+	}
+	richRule += " " + ruleAction
+	flag := "--add-rich-rule=" + richRule
+	if act == "remove" {
+		flag = "--remove-rich-rule=" + richRule
+	}
+	return firewallCmdBin, []string{"--permanent", flag}
+}
+
+func buildNftablesRuleArgs(act, target string) (string, []string) {
+	isV6 := strings.Contains(target, ":")
+	setName := "sparkmail_blacklist_v4"
+	if act == "allow" {
+		if isV6 {
+			setName = "sparkmail_whitelist_v6"
+		} else {
+			setName = "sparkmail_whitelist_v4"
+		}
+	} else if isV6 {
+		setName = "sparkmail_blacklist_v6"
+	}
+	op := "add"
+	if act == "remove" {
+		op = "delete"
+	}
+	return nftBin, []string{op, "element", "inet", "sparkmail", setName, "{", target, "}"}
+}
+
 // BuildFirewallRuleArgs constructs deterministic nftables or firewalld arguments cleanly.
 func BuildFirewallRuleArgs(profile config.DistroProfile, action, cidrOrIP, protocol string, port uint32) (string, []string, error) {
 	target, err := ValidateCIDROrIP(cidrOrIP)
@@ -72,42 +112,11 @@ func BuildFirewallRuleArgs(profile config.DistroProfile, action, cidrOrIP, proto
 
 	act := strings.ToLower(strings.TrimSpace(action))
 	if profile.FirewallEngine == "firewalld" {
-		family := "ipv4"
-		if strings.Contains(target, ":") {
-			family = "ipv6"
-		}
-		ruleAction := "reject"
-		if act == "allow" {
-			ruleAction = "accept"
-		}
-		richRule := fmt.Sprintf("rule family=\"%s\" source address=\"%s\"", family, target)
-		if port > 0 && proto != "any" {
-			richRule += fmt.Sprintf(" port port=\"%d\" protocol=\"%s\"", port, proto)
-		}
-		richRule += " " + ruleAction
-		flag := "--add-rich-rule=" + richRule
-		if act == "remove" {
-			flag = "--remove-rich-rule=" + richRule
-		}
-		return firewallCmdBin, []string{"--permanent", flag}, nil
+		bin, args := buildFirewalldRuleArgs(act, target, proto, port)
+		return bin, args, nil
 	}
-
-	setName := "sparkmail_blacklist_v4"
-	if strings.Contains(target, ":") {
-		setName = "sparkmail_blacklist_v6"
-	}
-	if act == "allow" {
-		if strings.Contains(target, ":") {
-			setName = "sparkmail_whitelist_v6"
-		} else {
-			setName = "sparkmail_whitelist_v4"
-		}
-	}
-	op := "add"
-	if act == "remove" {
-		op = "delete"
-	}
-	return nftBin, []string{op, "element", "inet", "sparkmail", setName, "{", target, "}"}, nil
+	bin, args := buildNftablesRuleArgs(act, target)
+	return bin, args, nil
 }
 
 // ApplyFirewallRule applies or deletes an IP/CIDR allow/deny rule on nftables or firewalld.

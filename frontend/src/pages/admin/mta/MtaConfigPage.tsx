@@ -364,7 +364,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
               onClick={() => setActiveTab(tab.key as MtaTabKey)}
               className={`px-3 py-2 text-xs font-medium border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
                 isActive
-                  ? "border-accent-primary text-accent-primary"
+                  ? "border-accent-primary text-accent-text"
                   : "border-transparent text-text-secondary hover:text-text-primary"
               }`}
             >
@@ -429,7 +429,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
                       onChange={(e) =>
                         updateSetting("milter_enabled", e.target.checked)
                       }
-                      className="h-4 w-4 rounded border-border-subtle text-accent-primary focus:ring-accent-primary cursor-pointer"
+                      className="min-h-6 min-w-6 h-6 w-6 shrink-0 rounded border-border-subtle accent-accent-primary focus:ring-accent-primary cursor-pointer"
                     />
                     <label
                       htmlFor="enable-milter-checkbox"
@@ -499,7 +499,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
                       onChange={(e) =>
                         updateSetting("add_x_originating_ip", e.target.checked)
                       }
-                      className="h-4 w-4 rounded border-border-subtle text-accent-primary focus:ring-accent-primary cursor-pointer"
+                      className="min-h-6 min-w-6 h-6 w-6 shrink-0 rounded border-border-subtle accent-accent-primary focus:ring-accent-primary cursor-pointer"
                     />
                     <label
                       htmlFor="x-orig-ip-checkbox"
@@ -619,7 +619,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
                         e.target.checked,
                       )
                     }
-                    className="mt-0.5 h-4 w-4 rounded border-border-subtle text-accent-primary focus:ring-accent-primary cursor-pointer"
+                    className="min-h-6 min-w-6 h-6 w-6 shrink-0 rounded border-border-subtle accent-accent-primary focus:ring-accent-primary cursor-pointer"
                   />
                   <div>
                     <label
@@ -645,7 +645,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
                         e.target.checked,
                       )
                     }
-                    className="mt-0.5 h-4 w-4 rounded border-border-subtle text-accent-primary focus:ring-accent-primary cursor-pointer"
+                    className="min-h-6 min-w-6 h-6 w-6 shrink-0 rounded border-border-subtle accent-accent-primary focus:ring-accent-primary cursor-pointer"
                   />
                   <div>
                     <label
@@ -668,7 +668,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
                     onChange={(e) =>
                       updateSetting("reject_non_fqdn_sender", e.target.checked)
                     }
-                    className="mt-0.5 h-4 w-4 rounded border-border-subtle text-accent-primary focus:ring-accent-primary cursor-pointer"
+                    className="min-h-6 min-w-6 h-6 w-6 shrink-0 rounded border-border-subtle accent-accent-primary focus:ring-accent-primary cursor-pointer"
                   />
                   <div>
                     <label
@@ -719,7 +719,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
                           e.target.checked,
                         )
                       }
-                      className="mt-0.5 h-4 w-4 rounded border-border-subtle text-accent-primary focus:ring-accent-primary cursor-pointer"
+                      className="min-h-6 min-w-6 h-6 w-6 shrink-0 rounded border-border-subtle accent-accent-primary focus:ring-accent-primary cursor-pointer"
                     />
                     <div>
                       <label
@@ -745,7 +745,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
                           e.target.checked,
                         )
                       }
-                      className="mt-0.5 h-4 w-4 rounded border-border-subtle text-accent-primary focus:ring-accent-primary cursor-pointer"
+                      className="min-h-6 min-w-6 h-6 w-6 shrink-0 rounded border-border-subtle accent-accent-primary focus:ring-accent-primary cursor-pointer"
                     />
                     <div>
                       <label
@@ -771,7 +771,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
                           e.target.checked,
                         )
                       }
-                      className="mt-0.5 h-4 w-4 rounded border-border-subtle text-accent-primary focus:ring-accent-primary cursor-pointer"
+                      className="min-h-6 min-w-6 h-6 w-6 shrink-0 rounded border-border-subtle accent-accent-primary focus:ring-accent-primary cursor-pointer"
                     />
                     <div>
                       <label
@@ -797,7 +797,7 @@ export const MtaConfigPage: React.FC<MtaConfigPageProps> = ({
                           e.target.checked,
                         )
                       }
-                      className="mt-0.5 h-4 w-4 rounded border-border-subtle text-accent-primary focus:ring-accent-primary cursor-pointer"
+                      className="min-h-6 min-w-6 h-6 w-6 shrink-0 rounded border-border-subtle accent-accent-primary focus:ring-accent-primary cursor-pointer"
                     />
                     <div>
                       <label

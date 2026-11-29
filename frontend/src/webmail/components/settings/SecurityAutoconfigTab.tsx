@@ -11,7 +11,11 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
-import { generateAppPasswordViaApi, setupTotpViaApi } from "../../apiAdapter";
+import {
+  disableTotpViaApi,
+  generateAppPasswordViaApi,
+  setupTotpViaApi,
+} from "../../apiAdapter";
 import {
   getOutOfOfficeStatus,
   validateOutOfOfficeConfig,
@@ -99,13 +103,14 @@ export function SecurityAutoconfigTab() {
   ) => {
     e.preventDefault();
     const label = newPasswordLabel.trim() || "Mobile Client";
-    const remoteToken = await generateAppPasswordViaApi(label, [
+    const remote = await generateAppPasswordViaApi(label, [
       "imap",
       "smtp",
       "dav",
     ]).catch(() => null);
-    const token = remoteToken || generatePreviewToken();
+    const token = remote?.token || generatePreviewToken();
     ctx.addAppPassword({
+      id: remote?.id,
       label,
       protocol: newPasswordProtocol,
       maskedToken: `${token.slice(0, 5)}••••${token.slice(-4)}`,
@@ -129,6 +134,21 @@ export function SecurityAutoconfigTab() {
     setTotpUri(uri);
     ctx.setSyncSettings((prev) => ({ ...prev, twoFactorEnabled: true }));
     ctx.showToast("2FA TOTP enrollment ready.");
+  };
+
+  const handleToggleTwoFactor = async () => {
+    if (mfaRequired && syncSettings.twoFactorEnabled) {
+      ctx.showToast("2FA is mandatory under administrator COS policy.");
+      return;
+    }
+    if (syncSettings.twoFactorEnabled) {
+      await disableTotpViaApi().catch(() => false);
+      setTotpUri(null);
+      ctx.setSyncSettings((prev) => ({ ...prev, twoFactorEnabled: false }));
+      ctx.showToast("Two-Factor Authentication disabled.");
+      return;
+    }
+    await handleSetupTotp();
   };
 
   const handleSaveOoo = (e: React.SyntheticEvent<HTMLFormElement>) => {
@@ -175,7 +195,7 @@ export function SecurityAutoconfigTab() {
         <section className="lg:col-span-6 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="inline-flex items-center gap-2 text-sm font-semibold">
-              <ShieldCheck className="w-4 h-4 text-blue-600" />
+              <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               Two-Factor Authentication (TOTP)
             </span>
             <span className="inline-flex items-center gap-2 text-xs font-semibold">
@@ -184,12 +204,12 @@ export function SecurityAutoconfigTab() {
                   Required by Admin COS
                 </span>
               )}
-              <span className="text-emerald-600">
+              <span className="text-emerald-600 dark:text-emerald-400">
                 {syncSettings.twoFactorEnabled ? "Enabled" : "Disabled"}
               </span>
             </span>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Scan with FreeOTP, Google Authenticator, or 1Password to bind
             hardware/app TOTP tokens.
           </p>
@@ -201,16 +221,21 @@ export function SecurityAutoconfigTab() {
             >
               Generate / Rotate TOTP Secret
             </button>
-            <label className="inline-flex items-center gap-2 text-xs">
+            <label
+              className={`inline-flex items-center gap-2 text-xs ${
+                mfaRequired ? "cursor-not-allowed opacity-75" : "cursor-pointer"
+              }`}
+              title={
+                mfaRequired
+                  ? "Required by Admin COS Policy"
+                  : "Enable or disable TOTP 2FA"
+              }
+            >
               <input
                 type="checkbox"
                 checked={syncSettings.twoFactorEnabled}
-                onChange={() =>
-                  ctx.setSyncSettings((prev) => ({
-                    ...prev,
-                    twoFactorEnabled: !prev.twoFactorEnabled,
-                  }))
-                }
+                disabled={mfaRequired && syncSettings.twoFactorEnabled}
+                onChange={() => void handleToggleTwoFactor()}
                 className="accent-blue-600"
               />
               <span>Enforce 2FA on Webmail</span>
@@ -229,13 +254,13 @@ export function SecurityAutoconfigTab() {
         <section className="lg:col-span-6 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-sm font-semibold">
-              <QrCode className="w-4 h-4 text-blue-600" />
+              <QrCode className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               Mobile Autoconfig (.mobileconfig)
             </span>
             <a
               href={mobileConfigUrl}
               download="sparkmail.mobileconfig"
-              className="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"
+              className="min-h-6 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download Profile</span>
@@ -261,7 +286,7 @@ export function SecurityAutoconfigTab() {
 
       <section className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
         <div className="flex items-center gap-2">
-          <KeyRound className="w-4 h-4 text-blue-600" />
+          <KeyRound className="w-4 h-4 text-blue-600 dark:text-blue-400" />
           <h2 className="text-base font-semibold">
             App-Specific Passwords ({appPasswords.length})
           </h2>
@@ -325,7 +350,7 @@ export function SecurityAutoconfigTab() {
               <button
                 type="button"
                 onClick={() => ctx.revokeAppPassword(item.id)}
-                className="px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg"
+                className="px-2.5 py-1 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg"
               >
                 Revoke
               </button>
@@ -340,7 +365,7 @@ export function SecurityAutoconfigTab() {
       >
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
-            <CalendarRange className="w-4 h-4 text-blue-600" />
+            <CalendarRange className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             <h2 className="text-base font-semibold">
               Out-of-Office Auto-Responder
             </h2>
@@ -395,7 +420,7 @@ export function SecurityAutoconfigTab() {
             className={INPUT_CLS}
           />
           {oooError && (
-            <p role="alert" className="text-xs text-red-600">
+            <p role="alert" className="text-xs text-red-600 dark:text-red-400">
               {oooError}
             </p>
           )}
@@ -422,7 +447,7 @@ export function SecurityAutoconfigTab() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
           <div className="flex items-center gap-2">
-            <MonitorSmartphone className="w-4 h-4 text-blue-600" />
+            <MonitorSmartphone className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             <h2 className="text-sm font-semibold">
               Active Devices &amp; Sessions ({activeSessions.length})
             </h2>
@@ -435,7 +460,7 @@ export function SecurityAutoconfigTab() {
               >
                 <div className="min-w-0">
                   <p className="font-semibold truncate">{sess.device}</p>
-                  <p className="text-slate-500 font-mono truncate">
+                  <p className="text-slate-500 dark:text-slate-400 font-mono truncate">
                     {sess.protocol} · {sess.ipAddress} ({sess.lastActive})
                   </p>
                 </div>
@@ -443,7 +468,7 @@ export function SecurityAutoconfigTab() {
                   <button
                     type="button"
                     onClick={() => ctx.revokeSession(sess.id)}
-                    className="px-2 py-1 text-red-600 hover:bg-red-50 rounded-lg shrink-0"
+                    className="px-2 py-1 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg shrink-0"
                   >
                     Revoke
                   </button>

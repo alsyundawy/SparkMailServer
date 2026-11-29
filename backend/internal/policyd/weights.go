@@ -187,12 +187,22 @@ func queryDNSBLCached(ctx context.Context, r DNSResolver, cache *WeightCache, zo
 	return listed
 }
 
-// EvaluateWeights executes policyd-weight heuristic + multi-DNSBL scoring cleanly.
-func EvaluateWeights(ctx context.Context, req PolicyRequest, cfg PolicySettings, r DNSResolver, cache *WeightCache) (float64, []string) {
+func scoreClientPTRAndHELO(helo, clientName, revName string) (float64, string) {
+	if clientName == "" || clientName == "unknown" {
+		if revName == "" || revName == "unknown" {
+			return 1.2, "no_ptr_fcrdns(+1.2)"
+		}
+		return 0.8, "fcrdns_mismatch(+0.8)"
+	}
+	if helo != "" && (strings.EqualFold(helo, clientName) || strings.HasSuffix(helo, "."+clientName) || strings.HasSuffix(clientName, "."+helo)) {
+		return -1.0, "verified_helo_fcrdns(-1.0)"
+	}
+	return 0, ""
+}
+
+func scoreClientHeuristics(req PolicyRequest, clientIP string) (float64, []string) {
 	score := 0.0
 	var reasons []string
-
-	clientIP := strings.TrimSpace(req.ClientAddress)
 	helo := strings.ToLower(strings.TrimSpace(req.HeloName))
 	revName := strings.ToLower(strings.TrimSpace(req.ReverseClientName))
 	clientName := strings.ToLower(strings.TrimSpace(req.ClientName))
@@ -201,79 +211,87 @@ func EvaluateWeights(ctx context.Context, req PolicyRequest, cfg PolicySettings,
 		score += 2.5
 		reasons = append(reasons, "numeric_or_bare_helo(+2.5)")
 	}
-	if clientName == "" || clientName == "unknown" {
-		if revName == "" || revName == "unknown" {
-			score += 1.2
-			reasons = append(reasons, "no_ptr_fcrdns(+1.2)")
-		} else {
-			score += 0.8
-			reasons = append(reasons, "fcrdns_mismatch(+0.8)")
-		}
-	} else if helo != "" && (strings.EqualFold(helo, clientName) || strings.HasSuffix(helo, "."+clientName) || strings.HasSuffix(clientName, "."+helo)) {
-		score -= 1.0
-		reasons = append(reasons, "verified_helo_fcrdns(-1.0)")
+	if delta, reason := scoreClientPTRAndHELO(helo, clientName, revName); reason != "" {
+		score += delta
+		reasons = append(reasons, reason)
 	}
 	if isPrivateOrBogonExternal(clientIP) {
 		score += 1.5
 		reasons = append(reasons, "non_public_client_ip(+1.5)")
 	}
+	return score, reasons
+}
 
-	if r != nil {
-		var wg sync.WaitGroup
-		var mu sync.Mutex
-
-		_, senderDom, hasSenderDom := strings.Cut(NormalizeEmailAddress(req.Sender), "@")
-		if hasSenderDom && senderDom != "" {
-			wg.Add(1)
-			go func(dom string) {
-				defer wg.Done()
-				mxCtx, cancel := context.WithTimeout(ctx, 1200*time.Millisecond)
-				mxs, mxErr := r.LookupMX(mxCtx, dom)
-				cancel()
-				if mxErr != nil || len(mxs) == 0 {
-					aCtx, aCancel := context.WithTimeout(ctx, 1200*time.Millisecond)
-					aRecs, aErr := r.LookupIP(aCtx, dom)
-					aCancel()
-					if aErr != nil || len(aRecs) == 0 {
-						mu.Lock()
-						score += 2.0
-						reasons = append(reasons, "bogus_sender_domain_mx(+2.0)")
-						mu.Unlock()
-					}
-				}
-			}(senderDom)
-		}
-
-		revIP := ReverseIPForDNSBL(clientIP)
-		for _, z := range cfg.DNSBLZones {
-			zone := threatintel.ResolveDNSBLZone(z, cfg.SpamhausDQSKey)
-			if zone == "" {
-				continue
-			}
-			qname := ""
-			if strings.Contains(zone, "dbl.") {
-				if hasSenderDom && senderDom != "" {
-					qname = senderDom + "." + zone
-				}
-			} else if revIP != "" {
-				qname = revIP + "." + zone
-			}
-			if qname == "" {
-				continue
-			}
-			wg.Add(1)
-			go func(zoneName, queryName string) {
-				defer wg.Done()
-				if queryDNSBLCached(ctx, r, cache, zoneName, queryName) {
-					pen := zoneWeightPenalty(zoneName)
-					mu.Lock()
-					score += pen
-					reasons = append(reasons, fmt.Sprintf("dnsbl_%s(+%.1f)", zoneName, pen))
-					mu.Unlock()
-				}
-			}(strings.ToLower(strings.TrimSpace(z)), qname)
-		}
-		wg.Wait()
+func lookupSenderDomainHasRecords(ctx context.Context, r DNSResolver, dom string) bool {
+	mxCtx, cancel := context.WithTimeout(ctx, 1200*time.Millisecond)
+	mxs, mxErr := r.LookupMX(mxCtx, dom)
+	cancel()
+	if mxErr == nil && len(mxs) > 0 {
+		return true
 	}
+	aCtx, aCancel := context.WithTimeout(ctx, 1200*time.Millisecond)
+	aRecs, aErr := r.LookupIP(aCtx, dom)
+	aCancel()
+	return aErr == nil && len(aRecs) > 0
+}
+
+func buildDNSBLQueryName(zone, revIP, senderDom string, hasSenderDom bool) string {
+	if strings.Contains(zone, "dbl.") {
+		if hasSenderDom && senderDom != "" {
+			return senderDom + "." + zone
+		}
+		return ""
+	}
+	if revIP != "" {
+		return revIP + "." + zone
+	}
+	return ""
+}
+
+// EvaluateWeights executes policyd-weight heuristic + multi-DNSBL scoring cleanly.
+func EvaluateWeights(ctx context.Context, req PolicyRequest, cfg PolicySettings, r DNSResolver, cache *WeightCache) (float64, []string) {
+	clientIP := strings.TrimSpace(req.ClientAddress)
+	score, reasons := scoreClientHeuristics(req, clientIP)
+	if r == nil {
+		return score, reasons
+	}
+
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	addScore := func(delta float64, reason string) {
+		mu.Lock()
+		score += delta
+		reasons = append(reasons, reason)
+		mu.Unlock()
+	}
+
+	_, senderDom, hasSenderDom := strings.Cut(NormalizeEmailAddress(req.Sender), "@")
+	if hasSenderDom && senderDom != "" {
+		wg.Add(1)
+		go func(dom string) {
+			defer wg.Done()
+			if !lookupSenderDomainHasRecords(ctx, r, dom) {
+				addScore(2.0, "bogus_sender_domain_mx(+2.0)")
+			}
+		}(senderDom)
+	}
+
+	revIP := ReverseIPForDNSBL(clientIP)
+	for _, z := range cfg.DNSBLZones {
+		zone := threatintel.ResolveDNSBLZone(z, cfg.SpamhausDQSKey)
+		qname := buildDNSBLQueryName(zone, revIP, senderDom, hasSenderDom)
+		if zone == "" || qname == "" {
+			continue
+		}
+		wg.Add(1)
+		go func(zoneName, queryName string) {
+			defer wg.Done()
+			if queryDNSBLCached(ctx, r, cache, zoneName, queryName) {
+				pen := zoneWeightPenalty(zoneName)
+				addScore(pen, fmt.Sprintf("dnsbl_%s(+%.1f)", zoneName, pen))
+			}
+		}(strings.ToLower(strings.TrimSpace(z)), qname)
+	}
+	wg.Wait()
 	return score, reasons
 }

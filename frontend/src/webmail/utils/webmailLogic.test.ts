@@ -73,10 +73,16 @@ import {
   MAX_LIST_PANE_WIDTH,
   MIN_LIST_PANE_WIDTH,
   clampListPaneWidth,
+  readStoredMailDensity,
+  readStoredMailLayout,
+  readStoredTheme,
+  readStoredThreadMode,
   resolveMailLayoutMode,
   resolveThemePreference,
   toggleThemePreference,
   toggleThreePaneLayout,
+  writeStoredMailDensity,
+  writeStoredThreadMode,
 } from "./workspacePrefs";
 import {
   applyTemplateToDraft,
@@ -1599,4 +1605,28 @@ test("Universal reply templates (18 total: 3 initial + 15 new) and universal dra
       "Catatan tambahan yang diedit.",
     ),
   ).toBe(true);
+});
+
+test("workspacePrefs persists density, threadMode, layout, and theme cleanly", () => {
+  expect(clampListPaneWidth(100)).toBe(MIN_LIST_PANE_WIDTH);
+  expect(clampListPaneWidth(999)).toBe(MAX_LIST_PANE_WIDTH);
+  expect(clampListPaneWidth(Number.NaN)).toBe(DEFAULT_LIST_PANE_WIDTH);
+  expect(resolveMailLayoutMode("bottom")).toBe("bottom");
+  expect(resolveMailLayoutMode("unknown")).toBe("right");
+  expect(resolveThemePreference(null, "dark")).toBe("dark");
+  expect(toggleThemePreference("dark")).toBe("light");
+  expect(toggleThreePaneLayout("right")).toBe("list");
+
+  writeStoredMailDensity("compact");
+  expect(readStoredMailDensity()).toBe("compact");
+  writeStoredMailDensity("comfortable");
+  expect(readStoredMailDensity()).toBe("comfortable");
+
+  writeStoredThreadMode(false);
+  expect(readStoredThreadMode()).toBe(false);
+  writeStoredThreadMode(true);
+  expect(readStoredThreadMode()).toBe(true);
+
+  expect(readStoredMailLayout()).toBe("right");
+  expect(readStoredTheme()).toBeNull();
 });

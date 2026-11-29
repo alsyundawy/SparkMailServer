@@ -487,7 +487,7 @@ export const WebTerminalPage: React.FC<WebTerminalPageProps> = ({
             subtitle="Stage inserts into prompt; Run executes immediately"
           >
             <div className="space-y-3">
-              <div className="grid grid-cols-3 gap-1 rounded-lg border border-border-subtle bg-bg-elevated p-1">
+              <div className="flex flex-wrap gap-1 rounded-lg border border-border-subtle bg-bg-elevated p-1">
                 {TERMINAL_SNIPPET_TABS.map((tab) => {
                   const active = activeCategory === tab.id;
                   return (
@@ -496,16 +496,18 @@ export const WebTerminalPage: React.FC<WebTerminalPageProps> = ({
                       type="button"
                       data-testid={`snippet-tab-${tab.id}`}
                       onClick={() => setActiveCategory(tab.id)}
-                      className={`rounded-md px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                      className={`flex-1 min-w-fit rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
                         active
                           ? "bg-accent-primary text-white shadow-xs"
                           : "text-text-secondary hover:text-text-primary"
                       }`}
                     >
-                      <span className="block truncate">{tab.label}</span>
+                      <span className="block whitespace-nowrap">
+                        {tab.label}
+                      </span>
                       <span
                         className={`text-[10px] font-mono ${
-                          active ? "text-white/80" : "text-text-muted"
+                          active ? "text-white/90" : "text-text-muted"
                         }`}
                       >
                         {categoryCounts[tab.id]} cmds
@@ -558,7 +560,7 @@ export const WebTerminalPage: React.FC<WebTerminalPageProps> = ({
                           </p>
                         </div>
                       </div>
-                      <pre className="overflow-x-auto rounded bg-bg-canvas border border-border-subtle px-2 py-1 font-mono text-[11px] text-accent-text">
+                      <pre className="whitespace-pre-wrap break-all rounded bg-bg-canvas border border-border-subtle px-2 py-1.5 font-mono text-[11px] leading-relaxed text-accent-text">
                         {snippet.command}
                       </pre>
                       <div className="flex items-center justify-end gap-1.5">

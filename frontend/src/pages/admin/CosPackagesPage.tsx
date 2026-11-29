@@ -485,19 +485,17 @@ export const CosPackagesPage: React.FC<CosPackagesPageProps> = ({
       />
 
       {notice ? (
-        <div
-          role="status"
-          className="rounded-lg border border-status-ok/40 bg-status-ok/10 px-3 py-2 text-xs text-status-ok font-medium flex justify-between items-center"
-        >
+        <output className="rounded-lg border border-status-ok/40 bg-status-ok/10 px-3 py-2 text-xs text-status-ok font-medium flex justify-between items-center">
           <span>{notice}</span>
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="text-text-secondary hover:text-text-primary"
+            aria-label="Dismiss notice"
+            className="min-h-6 min-w-6 inline-flex items-center justify-center rounded text-text-secondary hover:text-text-primary"
           >
             <X className="h-3.5 w-3.5" />
           </button>
-        </div>
+        </output>
       ) : null}
 
       {errorMsg ? (
@@ -594,7 +592,7 @@ export const CosPackagesPage: React.FC<CosPackagesPageProps> = ({
                     }
                     className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 whitespace-nowrap transition-colors ${
                       isActive
-                        ? "border-accent-primary text-accent-primary"
+                        ? "border-accent-primary text-accent-text"
                         : "border-transparent text-text-secondary hover:text-text-primary"
                     }`}
                   >
@@ -649,7 +647,7 @@ export const CosPackagesPage: React.FC<CosPackagesPageProps> = ({
                       onChange={(e) => setIsDefault(e.target.checked)}
                       className="rounded border-border-subtle text-accent-primary"
                     />
-                    Set as Default COS for Newly Created Accounts
+                    <span>Set as Default COS for Newly Created Accounts</span>
                   </label>
                 </div>
               ) : null}
@@ -890,8 +888,10 @@ export const CosPackagesPage: React.FC<CosPackagesPageProps> = ({
                       onChange={(e) => setMfaRequired(e.target.checked)}
                       className="rounded border-border-subtle text-accent-primary"
                     />
-                    Require Multi-Factor Authentication (TOTP / WebAuthn) for
-                    All Users in this Tier
+                    <span>
+                      Require Multi-Factor Authentication (TOTP / WebAuthn) for
+                      All Users in this Tier
+                    </span>
                   </label>
                 </div>
               ) : null}

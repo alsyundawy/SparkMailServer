@@ -292,7 +292,7 @@ export function SieveRulesTab() {
         </div>
 
         {ruleError && (
-          <p role="alert" className="text-xs text-red-600">
+          <p role="alert" className="text-xs text-red-600 dark:text-red-400">
             {ruleError}
           </p>
         )}
@@ -322,7 +322,7 @@ export function SieveRulesTab() {
                 </strong>{" "}
                 → {rule.actionType}
                 {rule.schedule?.enabled && (
-                  <span className="ml-2 text-blue-600 font-medium">
+                  <span className="ml-2 text-blue-600 dark:text-blue-400 font-medium">
                     ({formatSieveScheduleLabel(rule.schedule)})
                   </span>
                 )}
@@ -348,7 +348,7 @@ export function SieveRulesTab() {
                   ctx.saveSieveRules(sieveRules.filter((r) => r.id !== rule.id))
                 }
                 aria-label={`Delete ${rule.name}`}
-                className="p-1.5 text-slate-400 hover:text-red-600"
+                className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

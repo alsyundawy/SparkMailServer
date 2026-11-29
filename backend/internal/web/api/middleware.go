@@ -80,9 +80,12 @@ func actorFromCtx(ctx context.Context) (*core.ActorIdentity, bool) {
 	return a, ok && a != nil
 }
 
-func sessionFromCtx(ctx context.Context) (*auth.Session, bool) {
+func sessionFromCtx(ctx context.Context) *auth.Session {
 	s, ok := ctx.Value(ctxSessionKey).(*auth.Session)
-	return s, ok && s != nil
+	if !ok {
+		return nil
+	}
+	return s
 }
 
 func clientIPFromCtx(ctx context.Context) string {

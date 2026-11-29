@@ -389,7 +389,7 @@ export const TelemetryStatsPage: React.FC<TelemetryStatsPageProps> = ({
               onClick={() => setAutoRefresh(!autoRefresh)}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
                 autoRefresh
-                  ? "border-accent-primary/40 bg-accent-primary/10 text-accent-primary"
+                  ? "border-accent-primary/40 bg-accent-primary/10 text-accent-text"
                   : "border-border-subtle bg-bg-surface text-text-secondary"
               }`}
             >

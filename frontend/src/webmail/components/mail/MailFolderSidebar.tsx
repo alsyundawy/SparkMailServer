@@ -253,7 +253,7 @@ export function MailFolderSidebar({
                         className={`w-full px-2 py-1 rounded-lg text-xs text-left flex justify-between ${
                           unifiedAccountFilterId === null
                             ? "font-semibold text-blue-700 dark:text-blue-300"
-                            : "text-slate-500"
+                            : "text-slate-600 dark:text-slate-400"
                         }`}
                       >
                         <span>All Accounts</span>
@@ -267,7 +267,7 @@ export function MailFolderSidebar({
                           className={`w-full px-2 py-1 rounded-lg text-xs text-left flex justify-between ${
                             unifiedAccountFilterId === acc.id
                               ? "font-semibold text-blue-700 dark:text-blue-300"
-                              : "text-slate-500"
+                              : "text-slate-600 dark:text-slate-400"
                           }`}
                         >
                           <span className="truncate">{acc.name}</span>
@@ -285,7 +285,7 @@ export function MailFolderSidebar({
 
         <div className="space-y-1">
           <div className="flex items-center justify-between px-3">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
               Smart Folders
             </span>
             <button
@@ -293,7 +293,7 @@ export function MailFolderSidebar({
               data-testid="add-smart-folder-btn"
               onClick={onOpenSmartFolderModal}
               aria-label="Add Smart Folder"
-              className="min-h-6 min-w-6 inline-flex items-center justify-center rounded-md text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="min-h-6 min-w-6 inline-flex items-center justify-center rounded-md text-slate-500 dark:text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <Sparkles className="w-3.5 h-3.5" />
             </button>
@@ -332,14 +332,14 @@ export function MailFolderSidebar({
 
         <div className="space-y-1">
           <div className="flex items-center justify-between px-3">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
               Custom Folders
             </span>
             <button
               type="button"
               onClick={() => setShowNewFolderForm((v) => !v)}
               aria-label="Add Custom Folder"
-              className="min-h-6 min-w-6 inline-flex items-center justify-center rounded-md text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="min-h-6 min-w-6 inline-flex items-center justify-center rounded-md text-slate-500 dark:text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <FolderPlus className="w-3.5 h-3.5" />
             </button>
@@ -397,7 +397,7 @@ export function MailFolderSidebar({
         </div>
 
         <div className="space-y-1 pb-2">
-          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
             Labels
           </p>
           {tags.map((tag) => (
@@ -431,19 +431,12 @@ export function MailFolderSidebar({
             {(userProfile.quotaTotalMb / 1024).toFixed(0)} GB
           </span>
         </div>
-        <div
-          className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"
-          role="progressbar"
-          aria-valuenow={storagePercent}
-          aria-valuemin={0}
-          aria-valuemax={100}
+        <progress
+          value={storagePercent}
+          max={100}
           aria-label="Storage quota"
-        >
-          <div
-            className="h-full bg-blue-600 rounded-full"
-            style={{ width: `${storagePercent}%` }}
-          />
-        </div>
+          className="block h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800 accent-blue-600 [&::-webkit-progress-bar]:bg-slate-200 dark:[&::-webkit-progress-bar]:bg-slate-800 [&::-webkit-progress-value]:bg-blue-600 [&::-webkit-progress-value]:rounded-full [&::-moz-progress-bar]:bg-blue-600"
+        />
         {!isOnline && (
           <p className="text-[11px] text-amber-600 dark:text-amber-400">
             Offline Mode · {offlineQueueCount} queued

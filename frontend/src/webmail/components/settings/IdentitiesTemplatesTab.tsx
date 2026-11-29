@@ -342,7 +342,7 @@ export function IdentitiesTemplatesTab() {
                   type="button"
                   onClick={() => startEditTemplate(tpl)}
                   aria-label={`Edit ${tpl.title}`}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
@@ -350,7 +350,7 @@ export function IdentitiesTemplatesTab() {
                   type="button"
                   onClick={() => ctx.deleteTemplate(tpl.id)}
                   aria-label={`Delete ${tpl.title}`}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-600"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

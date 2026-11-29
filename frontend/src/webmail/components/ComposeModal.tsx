@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   CalendarClock,
   CheckCheck,
@@ -293,6 +293,16 @@ function ComposeModalInner({
     onClose();
   };
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
   const handleSaveDraftClick = () => {
     const cleanHtml = sanitizeEmailHtml(bodyHtml);
     onSaveDraft({
@@ -325,18 +335,18 @@ function ComposeModalInner({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 backdrop-blur-xs p-0 sm:p-4"
-      role="dialog"
+    <dialog
+      open
       aria-modal="true"
       aria-labelledby="compose-modal-title"
+      className="fixed inset-0 z-50 m-0 h-full w-full max-h-none max-w-none border-0 flex items-end sm:items-center justify-center bg-slate-950/50 backdrop-blur-xs p-0 sm:p-4 text-left"
     >
-      <div className="w-full sm:max-w-2xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[94dvh] landscape-scroll-safe overflow-hidden">
+      <div className="w-full sm:max-w-2xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[95dvh] sm:max-h-[92dvh] overflow-hidden">
         <div className="sm:hidden pt-3 pb-1 flex justify-center">
           <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
         </div>
 
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-2.5 sm:py-3.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
           <h2
             id="compose-modal-title"
             className="text-base font-semibold text-slate-900 dark:text-slate-100"
@@ -359,16 +369,13 @@ function ComposeModalInner({
           className="flex flex-col flex-1 min-h-0"
         >
           {!isOnline && (
-            <div
-              role="status"
-              className="px-5 py-2 bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-900/60 flex items-center gap-2 text-xs text-amber-900 dark:text-amber-200"
-            >
+            <output className="px-5 py-2 bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-900/60 flex items-center gap-2 text-xs text-amber-900 dark:text-amber-200">
               <WifiOff className="w-3.5 h-3.5 shrink-0" />
               <span>
                 Offline Mode — Messages are queued locally and synced
                 automatically when reconnected.
               </span>
-            </div>
+            </output>
           )}
 
           <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5">
@@ -704,24 +711,24 @@ function ComposeModalInner({
                   : "bg-slate-50/80 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800"
               }`}
             >
-              <label
-                htmlFor="compose-read-receipt"
-                className="flex items-start gap-2.5 cursor-pointer select-none"
-              >
+              <div className="flex items-start gap-2.5 select-none">
                 <input
                   id="compose-read-receipt"
                   data-testid="compose-read-receipt-checkbox"
                   type="checkbox"
                   checked={readReceipt}
                   onChange={(e) => setReadReceipt(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded accent-blue-600 cursor-pointer shrink-0"
+                  className="min-w-6 min-h-6 w-6 h-6 rounded accent-blue-600 cursor-pointer shrink-0"
                 />
                 <div className="min-w-0">
                   <div className="flex items-center flex-wrap gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    <label
+                      htmlFor="compose-read-receipt"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer"
+                    >
                       <CheckCheck className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                       Request Read Receipt (MDN)
-                    </span>
+                    </label>
                     <span
                       data-testid="compose-read-receipt-state-badge"
                       className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold ${
@@ -741,7 +748,7 @@ function ComposeModalInner({
                     header and tracks confirmation status in Sent.
                   </p>
                 </div>
-              </label>
+              </div>
             </section>
 
             {attachments.length > 0 && (
@@ -772,7 +779,7 @@ function ComposeModalInner({
                           )
                         }
                         aria-label={`Remove attachment ${file.name}`}
-                        className="p-1.5 text-slate-400 hover:text-red-600"
+                        className="min-w-6 min-h-6 inline-flex items-center justify-center rounded p-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -783,7 +790,7 @@ function ComposeModalInner({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90 pb-safe">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 py-2.5 sm:py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90 pb-safe shrink-0">
             <button
               type="button"
               onClick={handleSaveDraftClick}
@@ -813,6 +820,6 @@ function ComposeModalInner({
           </div>
         </form>
       </div>
-    </div>
+    </dialog>
   );
 }

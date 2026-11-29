@@ -96,6 +96,7 @@ func (s *Server) registerUserWebmailRoutes(authed chi.Router) {
 
 	authed.Get("/api/v1/dav/events", s.handleCalendarEvents)
 	authed.Post("/api/v1/dav/events", s.handleCalendarEvents)
+	authed.Delete("/api/v1/dav/events/{id}", s.handleCalendarEvents)
 	authed.Get("/api/v1/dav/contacts", s.handleContactsAndGAL)
 	authed.Post("/api/v1/dav/contacts", s.handleContactsAndGAL)
 	authed.Put("/api/v1/dav/contacts/{id}", s.handleContactsAndGAL)
@@ -106,6 +107,7 @@ func (s *Server) registerUserWebmailRoutes(authed chi.Router) {
 	authed.Delete("/api/v1/dav/tasks/{id}", s.handleTasksAndNotes)
 	authed.Get("/api/v1/dav/briefcase", s.handleBriefcase)
 	authed.Post("/api/v1/dav/briefcase", s.handleBriefcase)
+	authed.Get("/api/v1/dav/briefcase/{id}", s.handleBriefcaseItem)
 	authed.Delete("/api/v1/dav/briefcase/{id}", s.handleBriefcaseItem)
 	authed.Post("/api/v1/dav/briefcase/{id}/share", s.handleBriefcaseItem)
 
@@ -307,6 +309,7 @@ func (s *Server) buildRouter(plane string, staticHandler http.Handler) http.Hand
 		authed.Get("/api/v1/auth/sessions", s.handleListOwnSessions)
 		authed.Delete("/api/v1/auth/sessions/{id}", s.handleRevokeOwnSession)
 		authed.Post("/api/v1/auth/totp/setup", s.handleSetupTOTP)
+		authed.Post("/api/v1/auth/totp/disable", s.handleDisableTOTP)
 		authed.Post("/api/v1/auth/change-password", s.handleChangeOwnPassword)
 		authed.Post("/api/v1/webmail/sso", s.handleWebmailSSOLaunch)
 

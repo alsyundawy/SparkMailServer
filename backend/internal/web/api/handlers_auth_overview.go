@@ -254,7 +254,7 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	sess, _ := sessionFromCtx(r.Context())
+	sess := sessionFromCtx(r.Context())
 	respondJSON(w, http.StatusOK, s.buildAccountPayload(r, actor, sess))
 }
 
@@ -492,7 +492,7 @@ func (s *Server) handleRevokeAppPassword(w http.ResponseWriter, r *http.Request)
 
 func (s *Server) handleListOwnSessions(w http.ResponseWriter, r *http.Request) {
 	actor, _ := actorFromCtx(r.Context())
-	sess, _ := sessionFromCtx(r.Context())
+	sess := sessionFromCtx(r.Context())
 	currentID := ""
 	if sess != nil {
 		currentID = sess.ID
@@ -561,4 +561,22 @@ func (s *Server) handleSetupTOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	respondJSON(w, http.StatusOK, map[string]string{"secret": sec, "otpauth_uri": uri})
+}
+
+func (s *Server) handleDisableTOTP(w http.ResponseWriter, r *http.Request) {
+	actor, _ := actorFromCtx(r.Context())
+	pol, polErr := s.Repo.ResolveEffectiveMailboxPolicy(r.Context(), actor.AccountID)
+	if polErr == nil && pol != nil && pol.MFARequired {
+		respondError(w, http.StatusForbidden, "two-factor authentication is mandatory under your administrator COS policy")
+		return
+	}
+	_, err := s.DB.Exec(r.Context(),
+		`UPDATE auth_devices SET revoked_at = ? WHERE account_id = ? AND kind = 'totp' AND revoked_at IS NULL`,
+		time.Now().UTC(), actor.AccountID,
+	)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]any{"totp_enabled": false})
 }

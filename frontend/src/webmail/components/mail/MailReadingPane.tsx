@@ -38,6 +38,7 @@ import type {
   StoredMailFolder,
 } from "../../types";
 import { resolveTemplateKind } from "../../utils/templateLogic";
+import { getAttachmentTextContent } from "../../utils/attachmentPreview";
 import {
   buildEmlContent,
   formatMailTimestamp,
@@ -76,6 +77,21 @@ interface MailReadingPaneProps {
     all: MailAttachment[],
   ) => void;
   readonly onNotify: (msg: string) => void;
+}
+
+function triggerAttachmentDownload(att: MailAttachment, subject: string): void {
+  const payload = getAttachmentTextContent(att, subject);
+  const blob = new Blob([payload], {
+    type: att.mimeType || "application/octet-stream",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = att.name || "attachment.dat";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function generateLocalSmartReplies(msg: MailMessage): string[] {
@@ -367,7 +383,9 @@ export function MailReadingPane(props: MailReadingPaneProps) {
                 >
                   <span>{tag.name}</span>
                   {selectedMessage.tagIds.includes(tag.id) && (
-                    <span className="font-semibold text-blue-600">Active</span>
+                    <span className="font-semibold text-blue-600 dark:text-blue-400">
+                      Active
+                    </span>
                   )}
                 </button>
               ))}
@@ -380,7 +398,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
             aria-label="Toggle follow-up flag"
             className={`min-h-9.5 min-w-9 flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 ${
               selectedMessage.isFlagged
-                ? "text-red-600"
+                ? "text-red-600 dark:text-red-400"
                 : "text-slate-600 dark:text-slate-300"
             }`}
           >
@@ -535,7 +553,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
                 <button
                   type="button"
                   onClick={props.onTogglePlainTextMode}
-                  className="text-blue-600 font-medium hover:underline"
+                  className="text-blue-600 dark:text-blue-400 font-medium hover:underline"
                 >
                   Switch to HTML View
                 </button>
@@ -572,7 +590,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
                     className="min-h-12.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 flex items-center justify-between gap-2"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <Paperclip className="w-4 h-4 text-blue-600 shrink-0" />
+                      <Paperclip className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                       <div className="min-w-0">
                         <p className="text-xs font-semibold truncate">
                           {att.name}
@@ -593,19 +611,23 @@ export function MailReadingPane(props: MailReadingPaneProps) {
                             selectedMessage.attachments,
                           )
                         }
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600"
+                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
                       >
                         <Eye className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
                         aria-label={`Download ${att.name}`}
-                        onClick={() =>
+                        onClick={() => {
+                          triggerAttachmentDownload(
+                            att,
+                            selectedMessage.subject,
+                          );
                           props.onNotify(
-                            `Downloading "${att.name}" (${att.sizeLabel})`,
-                          )
-                        }
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600"
+                            `Downloaded "${att.name}" (${att.sizeLabel}).`,
+                          );
+                        }}
+                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
                       >
                         <Download className="w-4 h-4" />
                       </button>
@@ -650,7 +672,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
           >
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 Smart Reply (1-Click Contextual Suggestions)
               </span>
               <button
@@ -688,7 +710,7 @@ export function MailReadingPane(props: MailReadingPaneProps) {
                     className="p-2.5 text-left text-xs rounded-xl border border-blue-200 bg-blue-50/40 hover:bg-blue-100/70 dark:bg-blue-950/30 dark:border-blue-800 flex flex-col justify-between gap-1.5"
                   >
                     <span>{option}</span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
                       <Send className="w-2.5 h-2.5" />
                       Send in 1-Click
                     </span>

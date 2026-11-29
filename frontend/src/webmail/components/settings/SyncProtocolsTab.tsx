@@ -24,7 +24,7 @@ import { PWAInstallButton } from "../PWAInstallButton";
 const INPUT_CLS =
   "w-full min-h-[42px] px-3 py-2 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100";
 
-const SEGMENT_IDLE_CLS = "text-slate-500";
+const SEGMENT_IDLE_CLS = "text-slate-600 dark:text-slate-300";
 const CARD_META_CLS =
   "p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800";
 
@@ -95,19 +95,19 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
         <section className="lg:col-span-6 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-base font-semibold">
-              <Sliders className="w-4 h-4 text-blue-600" />
+              <Sliders className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               Navigation Tabs &amp; Workspace Preferences
             </span>
             <button
               type="button"
               onClick={ctx.resetSidebarTabs}
-              className="min-h-7 px-1.5 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline rounded"
+              className="min-h-7 px-1.5 inline-flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline rounded"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Tabs</span>
             </button>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
             Toggle which modules appear in your Webmail top navigation bar.
             Modules locked by your administrator Class of Service cannot be
             enabled here.
@@ -150,7 +150,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div className="space-y-1">
-              <span className="block text-xs font-medium text-slate-500">
+              <span className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                 Theme Mode
               </span>
               <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl">
@@ -190,7 +190,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
             </div>
 
             <div className="space-y-1">
-              <span className="block text-xs font-medium text-slate-500">
+              <span className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                 Language
               </span>
               <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl">
@@ -230,7 +230,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <span className="block text-xs font-medium text-slate-500">
+              <span className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                 Reading Layout
               </span>
               <div className="flex gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl">
@@ -261,7 +261,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
             <div className="space-y-1">
               <label
                 htmlFor="density-select"
-                className="block text-xs font-medium text-slate-500"
+                className="block text-xs font-medium text-slate-600 dark:text-slate-400"
               >
                 Message List Density
               </label>
@@ -288,7 +288,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
           <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="inline-flex items-center gap-2 text-base font-semibold">
-                <Server className="w-4 h-4 text-blue-600" />
+                <Server className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                 Mail Server &amp; Admin COS Policy
               </span>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
@@ -299,20 +299,26 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
               <div className={CARD_META_CLS}>
-                <span className="text-slate-500 block">Server Host</span>
+                <span className="text-slate-600 dark:text-slate-400 block">
+                  Server Host
+                </span>
                 <span className="font-mono font-semibold truncate block mt-0.5">
                   {serverHost}
                 </span>
               </div>
               <div className={CARD_META_CLS}>
-                <span className="text-slate-500 block">Mailbox Quota</span>
+                <span className="text-slate-600 dark:text-slate-400 block">
+                  Mailbox Quota
+                </span>
                 <span className="font-mono font-semibold block mt-0.5">
                   {userProfile.quotaUsedMb} / {userProfile.quotaTotalMb} MB (
                   {quotaPct}%)
                 </span>
               </div>
               <div className={CARD_META_CLS}>
-                <span className="text-slate-500 block">Send Limits</span>
+                <span className="text-slate-600 dark:text-slate-400 block">
+                  Send Limits
+                </span>
                 <span className="font-mono font-semibold block mt-0.5">
                   {maxMsgMb} MB · {policy?.max_recipients_per_msg ?? 100} rcpt
                 </span>
@@ -320,7 +326,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
             </div>
 
             <div className="space-y-1.5 text-xs">
-              <span className="font-medium text-slate-500 block">
+              <span className="font-medium text-slate-600 dark:text-slate-400 block">
                 Authoritative Protocols (Controlled by Mail Administrator)
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -329,8 +335,8 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
                     key={p.label}
                     className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${
                       p.enabled
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                        : "border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-slate-400 line-through"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                        : "border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 line-through"
                     }`}
                   >
                     {p.label}
@@ -341,7 +347,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
 
             {Boolean(policy?.blocked_extensions?.length) && (
               <div className="text-xs space-y-1">
-                <span className="font-medium text-slate-500 block">
+                <span className="font-medium text-slate-600 dark:text-slate-400 block">
                   Blocked Attachment Extensions
                 </span>
                 <div className="flex flex-wrap gap-1">
@@ -366,7 +372,9 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
               <h3 className="text-sm font-semibold">Offline Cache &amp; PWA</h3>
               <span
                 className={`inline-flex items-center gap-1 text-xs font-semibold ${
-                  ctx.isOnline ? "text-emerald-600" : "text-amber-600"
+                  ctx.isOnline
+                    ? "text-emerald-700 dark:text-emerald-400"
+                    : "text-amber-700 dark:text-amber-400"
                 }`}
               >
                 {ctx.isOnline ? (
@@ -377,7 +385,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
                 <span>{ctx.isOnline ? "Online" : "Offline"}</span>
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs text-slate-500">
+            <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
               <span>Queued actions: {offlineQueue.length}</span>
               <PWAInstallButton compact />
             </div>
@@ -393,7 +401,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
         <div>
           <label
             htmlFor="cfg-sig"
-            className="block text-xs font-medium text-slate-500 mb-1"
+            className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
           >
             Default Email Signature
           </label>
@@ -439,7 +447,7 @@ export function SyncProtocolsTab({ isDark }: SyncProtocolsTabProps) {
               className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
             >
               <span className="inline-flex items-center gap-2 min-w-0">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span className="truncate font-medium">{log.summary}</span>
               </span>
               <span className="font-mono text-slate-400 shrink-0">

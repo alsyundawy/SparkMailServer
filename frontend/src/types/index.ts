@@ -75,10 +75,22 @@ export interface MailClientConfigResponse {
     name: string;
     rules: Array<{
       name: string;
+      enabled?: boolean;
       match_all: boolean;
       conditions: Array<{ header: string; operator: string; value: string }>;
       action: string;
+      action_type?: string;
       action_arg: string;
+      schedule?: {
+        enabled: boolean;
+        mode?: "time_of_day" | "date_range" | "both";
+        start_time?: string;
+        end_time?: string;
+        days_of_week?: number[];
+        start_date?: string;
+        end_date?: string;
+        invert_outside_window?: boolean;
+      };
       stop: boolean;
     }>;
     compiled_sieve: string;

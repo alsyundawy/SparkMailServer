@@ -34,7 +34,7 @@ export function BriefcasePanel() {
     const cleanName = newFileName.trim();
     const parts = cleanName.split(".");
     const ext =
-      parts.length > 1 ? parts[parts.length - 1].toUpperCase() : "FILE";
+      parts.length > 1 ? (parts.at(-1) ?? "FILE").toUpperCase() : "FILE";
     ctx.addBriefcaseFile({
       name: cleanName,
       category: newFileCategory,
@@ -97,7 +97,7 @@ export function BriefcasePanel() {
           </div>
         </div>
         {fileError && (
-          <p role="alert" className="text-xs text-red-600">
+          <p role="alert" className="text-xs text-red-600 dark:text-red-400">
             {fileError}
           </p>
         )}
@@ -130,8 +130,10 @@ export function BriefcasePanel() {
       <div className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800/80">
         {filteredFiles.length === 0 ? (
           <div className="py-12 text-center">
-            <FolderOpen className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-            <p className="text-sm text-slate-500">No files in this category.</p>
+            <FolderOpen className="w-8 h-8 text-slate-400 dark:text-slate-500 mx-auto mb-2" />
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              No files in this category.
+            </p>
           </div>
         ) : (
           filteredFiles.map((file) => (
@@ -140,12 +142,12 @@ export function BriefcasePanel() {
               className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-950"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                   <FileText className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold truncate">{file.name}</p>
-                  <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 tabular-nums">
                     {file.extension} · {file.sizeLabel} · Owner: {file.owner}
                   </p>
                 </div>
@@ -180,7 +182,7 @@ export function BriefcasePanel() {
                   type="button"
                   onClick={() => ctx.deleteBriefcaseFile(file.id)}
                   aria-label={`Delete ${file.name}`}
-                  className="min-h-9 min-w-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600"
+                  className="min-h-9 min-w-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

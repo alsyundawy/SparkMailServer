@@ -24,7 +24,7 @@ export const TasksPage: React.FC = () => {
               className={`min-h-8.5 px-3 text-xs font-semibold rounded-lg ${
                 subTab === "tasks"
                   ? "bg-white dark:bg-slate-800 shadow-xs"
-                  : "text-slate-500"
+                  : "text-slate-600 dark:text-slate-400"
               }`}
             >
               {t("tasks.tab_tasks", { defaultValue: "Tasks" })}
@@ -35,7 +35,7 @@ export const TasksPage: React.FC = () => {
               className={`min-h-8.5 px-3 text-xs font-semibold rounded-lg ${
                 subTab === "notes"
                   ? "bg-white dark:bg-slate-800 shadow-xs"
-                  : "text-slate-500"
+                  : "text-slate-600 dark:text-slate-400"
               }`}
             >
               {t("tasks.tab_notes", { defaultValue: "Sticky Notes" })}

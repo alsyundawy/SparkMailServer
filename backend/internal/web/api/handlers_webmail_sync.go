@@ -11,6 +11,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	netmail "net/mail"
 	"strings"
@@ -48,49 +49,92 @@ func (s *Server) ensureAccountDefaultAddressBook(ctx context.Context, accountID,
 	return abID, err
 }
 
-func (s *Server) recordWebmailSentAndDeliverLocal(ctx context.Context, actorID, actorEmail, actorDomainID string, to []string, subject, bodyText string) {
+func (s *Server) insertLocalMailboxCopy(
+	ctx context.Context,
+	accountID, mailboxID, fromAddr string,
+	to, cc []string,
+	subject, bodyText string,
+	isSeen bool,
+) (string, error) {
+	now := time.Now().UTC()
+	threadID := uuid.NewString()
+	msgID := uuid.NewString()
+	if to == nil {
+		to = []string{}
+	}
+	if cc == nil {
+		cc = []string{}
+	}
+	toJSON, _ := json.Marshal(to)
+	ccJSON, _ := json.Marshal(cc)
+	snip := strings.TrimSpace(bodyText)
+	if len(snip) > 160 {
+		snip = snip[:160]
+	}
+	unread := 1
+	if isSeen {
+		unread = 0
+	}
+	_, _ = s.DB.Exec(ctx,
+		`INSERT INTO threads (id, account_id, subject_normalized, participant_summary_json, last_message_at, message_count, unread_count)
+		 VALUES (?, ?, ?, ?, ?, 1, ?)`,
+		threadID, accountID, subject, string(toJSON), now, unread,
+	)
+	_, err := s.DB.Exec(ctx,
+		`INSERT INTO messages (id, account_id, mailbox_id, thread_id, rfc_message_id, from_addr, to_addrs_json, cc_addrs_json, subject, snippet, body_text, size_bytes, is_seen, received_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		msgID, accountID, mailboxID, threadID, "<"+msgID+"@sparkmail.local>", fromAddr, string(toJSON), string(ccJSON), subject, snip, bodyText, len(bodyText)+len(subject), isSeen, now,
+	)
+	if err != nil {
+		return "", err
+	}
+	_, _ = s.DB.Exec(ctx,
+		`INSERT INTO messages_fts (message_id, account_id, from_addr, to_addrs_json, subject, body_text) VALUES (?, ?, ?, ?, ?, ?)`,
+		msgID, accountID, fromAddr, string(toJSON), subject, bodyText,
+	)
+	_, _ = s.DB.Exec(ctx, `UPDATE mailboxes SET next_uid = next_uid + 1 WHERE id = ?`, mailboxID)
+	return msgID, nil
+}
+
+func (s *Server) recordWebmailSentAndDeliverLocal(
+	ctx context.Context,
+	actorID, actorEmail, actorDomainID string,
+	to, cc, allRcpts []string,
+	subject, bodyText string,
+) map[string]bool {
+	_ = actorDomainID
+	localDelivered := make(map[string]bool)
 	_ = s.Repo.EnsureDefaultMailboxes(ctx, actorID)
 	var sentMboxID string
 	if err := s.DB.QueryRow(ctx,
 		`SELECT id FROM mailboxes WHERE account_id = ? AND (lower(role) = 'sent' OR lower(name) = 'sent') LIMIT 1`,
 		actorID,
 	).Scan(&sentMboxID); err == nil && sentMboxID != "" {
-		now := time.Now().UTC()
-		threadID := uuid.NewString()
-		msgID := uuid.NewString()
-		toJSON, _ := json.Marshal(to)
-		snip := strings.TrimSpace(bodyText)
-		if len(snip) > 160 {
-			snip = snip[:160]
-		}
-		_, _ = s.DB.Exec(ctx,
-			`INSERT INTO threads (id, account_id, subject_normalized, participant_summary_json, last_message_at, message_count, unread_count)
-			 VALUES (?, ?, ?, ?, ?, 1, 0)`,
-			threadID, actorID, subject, string(toJSON), now,
-		)
-		_, _ = s.DB.Exec(ctx,
-			`INSERT INTO messages (id, account_id, mailbox_id, thread_id, rfc_message_id, from_addr, to_addrs_json, subject, snippet, body_text, size_bytes, is_seen, received_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE, ?)`,
-			msgID, actorID, sentMboxID, threadID, "<"+msgID+"@sparkmail.local>", actorEmail, string(toJSON), subject, snip, bodyText, len(bodyText)+len(subject), now,
-		)
-		_, _ = s.DB.Exec(ctx,
-			`INSERT INTO messages_fts (message_id, account_id, from_addr, to_addrs_json, subject, body_text) VALUES (?, ?, ?, ?, ?, ?)`,
-			msgID, actorID, actorEmail, string(toJSON), subject, bodyText,
-		)
+		_, _ = s.insertLocalMailboxCopy(ctx, actorID, sentMboxID, actorEmail, to, cc, subject, bodyText, true)
 	}
 
-	// Local delivery fast-path inside SparkMailServer SQLite store so internal colleagues receive mail immediately in Webmail too.
-	for _, rcptRaw := range to {
+	// Local delivery fast-path inside SparkMailServer store so internal colleagues receive mail immediately in Webmail too.
+	seenRcpt := make(map[string]bool)
+	for _, rcptRaw := range allRcpts {
 		parsed, pErr := netmail.ParseAddress(strings.TrimSpace(rcptRaw))
 		if pErr != nil {
 			continue
 		}
 		rcptAddr := strings.ToLower(strings.TrimSpace(parsed.Address))
+		if rcptAddr == "" || seenRcpt[rcptAddr] {
+			continue
+		}
+		seenRcpt[rcptAddr] = true
+
 		var rcptID, rcptDomID string
 		if err := s.DB.QueryRow(ctx,
 			`SELECT id, domain_id FROM accounts WHERE LOWER(email) = ? AND status = 'active' AND deleted_at IS NULL`,
 			rcptAddr,
-		).Scan(&rcptID, &rcptDomID); err != nil || rcptID == "" || rcptID == actorID {
+		).Scan(&rcptID, &rcptDomID); err != nil || rcptID == "" {
+			continue
+		}
+		localDelivered[rcptAddr] = true
+		if rcptID == actorID {
 			continue
 		}
 		_ = s.Repo.EnsureDefaultMailboxes(ctx, rcptID)
@@ -99,37 +143,16 @@ func (s *Server) recordWebmailSentAndDeliverLocal(ctx context.Context, actorID, 
 			`SELECT id FROM mailboxes WHERE account_id = ? AND (lower(role) = 'inbox' OR lower(name) = 'inbox') LIMIT 1`,
 			rcptID,
 		).Scan(&inboxID); err == nil && inboxID != "" {
-			now := time.Now().UTC()
-			thID := uuid.NewString()
-			mID := uuid.NewString()
-			toJSON, _ := json.Marshal([]string{rcptAddr})
-			snip := strings.TrimSpace(bodyText)
-			if len(snip) > 160 {
-				snip = snip[:160]
+			if mID, insErr := s.insertLocalMailboxCopy(ctx, rcptID, inboxID, actorEmail, to, cc, subject, bodyText, false); insErr == nil {
+				_, _ = s.DB.Exec(ctx,
+					`INSERT INTO mail_tracking_events (id, domain_id, queue_id, message_id, sender, recipient, status, detail)
+					 VALUES (?, ?, ?, ?, ?, ?, 'delivered', 'Delivered locally via SparkMailServer Webmail')`,
+					uuid.NewString(), rcptDomID, mID[:10], mID, actorEmail, rcptAddr,
+				)
 			}
-			_, _ = s.DB.Exec(ctx,
-				`INSERT INTO threads (id, account_id, subject_normalized, participant_summary_json, last_message_at, message_count, unread_count)
-				 VALUES (?, ?, ?, ?, ?, 1, 1)`,
-				thID, rcptID, subject, string(toJSON), now,
-			)
-			_, _ = s.DB.Exec(ctx,
-				`INSERT INTO messages (id, account_id, mailbox_id, thread_id, rfc_message_id, from_addr, to_addrs_json, subject, snippet, body_text, size_bytes, is_seen, received_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, ?)`,
-				mID, rcptID, inboxID, thID, "<"+mID+"@sparkmail.local>", actorEmail, string(toJSON), subject, snip, bodyText, len(bodyText)+len(subject), now,
-			)
-			_, _ = s.DB.Exec(ctx,
-				`INSERT INTO messages_fts (message_id, account_id, from_addr, to_addrs_json, subject, body_text) VALUES (?, ?, ?, ?, ?, ?)`,
-				mID, rcptID, actorEmail, string(toJSON), subject, bodyText,
-			)
-			_, _ = s.DB.Exec(ctx, `UPDATE mailboxes SET next_uid = next_uid + 1 WHERE id = ?`, inboxID)
-			_, _ = s.DB.Exec(ctx,
-				`INSERT INTO mail_tracking_events (id, domain_id, queue_id, message_id, sender, recipient, status, detail)
-				 VALUES (?, ?, ?, ?, ?, ?, 'delivered', 'Delivered locally via SparkMailServer Webmail')`,
-				uuid.NewString(), rcptDomID, mID[:10], mID, actorEmail, rcptAddr,
-			)
 		}
 	}
-	_ = actorDomainID
+	return localDelivered
 }
 
 func mapMailboxRoleToWebmailFolder(role, name string) string {
@@ -231,7 +254,14 @@ func (s *Server) handleMailMessageMutate(w http.ResponseWriter, r *http.Request)
 	if r.Method == http.MethodDelete {
 		_, _ = s.DB.Exec(r.Context(), `DELETE FROM messages WHERE id = ? AND account_id = ?`, id, actor.AccountID)
 		_, _ = s.DB.Exec(r.Context(), `DELETE FROM messages_fts WHERE message_id = ? AND account_id = ?`, id, actor.AccountID)
-		_, _ = s.DB.Exec(r.Context(), `UPDATE threads SET message_count = MAX(0, message_count - 1) WHERE id = ?`, threadID)
+		_, _ = s.DB.Exec(r.Context(),
+			`UPDATE threads
+			 SET message_count = CASE WHEN message_count > 0 THEN message_count - 1 ELSE 0 END,
+			     unread_count = (SELECT COUNT(*) FROM messages WHERE thread_id = ? AND is_seen = FALSE)
+			 WHERE id = ?`,
+			threadID, threadID,
+		)
+		_, _ = s.DB.Exec(r.Context(), `DELETE FROM threads WHERE id = ? AND message_count <= 0`, threadID)
 		respondJSON(w, http.StatusOK, map[string]bool{"deleted": true})
 		return
 	}
@@ -270,38 +300,42 @@ func (s *Server) handleMailMessageMutate(w http.ResponseWriter, r *http.Request)
 	respondJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
+func (s *Server) handleOwnQuarantinePost(w http.ResponseWriter, r *http.Request, recipientEmail string) {
+	var req struct {
+		QID    string `json:"qid"`
+		Action string `json:"action"` // release | delete
+	}
+	if err := decodeJSONBody(w, r, &req, 4096); err != nil || strings.TrimSpace(req.QID) == "" {
+		respondError(w, http.StatusBadRequest, "qid required")
+		return
+	}
+	var recID string
+	if err := s.DB.QueryRow(r.Context(),
+		`SELECT id FROM quarantine_items WHERE qid = ? AND LOWER(recipient) = LOWER(?) AND status = 'quarantined'`,
+		req.QID, recipientEmail,
+	).Scan(&recID); err != nil {
+		respondError(w, http.StatusNotFound, "quarantine item not found for mailbox")
+		return
+	}
+	act := "released"
+	agentAct := "release"
+	if strings.EqualFold(req.Action, "delete") {
+		act = "deleted"
+		agentAct = "delete"
+	}
+	if s.Agent != nil {
+		if rpc, aErr := s.Agent.Service(); aErr == nil {
+			_, _ = rpc.ManageRspamdQuarantine(r.Context(), &agentv1.ManageRspamdQuarantineRequest{Action: agentAct, Qid: req.QID})
+		}
+	}
+	_ = gateway.UpdateQuarantineStatus(r.Context(), s.DB, req.QID, act)
+	respondJSON(w, http.StatusOK, map[string]any{"ok": true, "qid": req.QID, "status": act})
+}
+
 func (s *Server) handleOwnQuarantine(w http.ResponseWriter, r *http.Request) {
 	actor, _ := actorFromCtx(r.Context())
 	if r.Method == http.MethodPost {
-		var req struct {
-			QID    string `json:"qid"`
-			Action string `json:"action"` // release | delete
-		}
-		if err := decodeJSONBody(w, r, &req, 4096); err != nil || strings.TrimSpace(req.QID) == "" {
-			respondError(w, http.StatusBadRequest, "qid required")
-			return
-		}
-		var recID string
-		if err := s.DB.QueryRow(r.Context(),
-			`SELECT id FROM quarantine_items WHERE qid = ? AND LOWER(recipient) = LOWER(?) AND status = 'quarantined'`,
-			req.QID, actor.Email,
-		).Scan(&recID); err != nil {
-			respondError(w, http.StatusNotFound, "quarantine item not found for mailbox")
-			return
-		}
-		act := "released"
-		agentAct := "release"
-		if strings.EqualFold(req.Action, "delete") {
-			act = "deleted"
-			agentAct = "delete"
-		}
-		if s.Agent != nil {
-			if rpc, aErr := s.Agent.Service(); aErr == nil {
-				_, _ = rpc.ManageRspamdQuarantine(r.Context(), &agentv1.ManageRspamdQuarantineRequest{Action: agentAct, Qid: req.QID})
-			}
-		}
-		_ = gateway.UpdateQuarantineStatus(r.Context(), s.DB, req.QID, act)
-		respondJSON(w, http.StatusOK, map[string]any{"ok": true, "qid": req.QID, "status": act})
+		s.handleOwnQuarantinePost(w, r, actor.Email)
 		return
 	}
 
@@ -317,16 +351,139 @@ func (s *Server) handleOwnQuarantine(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = rows.Close() }()
 	items := make([]map[string]any, 0)
 	for rows.Next() {
-		var qid, sender, subj, st, ts string
+		var qid, sender, subj, st string
+		var createdAt time.Time
 		var score float64
-		if rows.Scan(&qid, &sender, &subj, &score, &st, &ts) == nil {
+		if rows.Scan(&qid, &sender, &subj, &score, &st, &createdAt) == nil {
 			items = append(items, map[string]any{
-				"qid": qid, "sender": sender, "subject": subj, "score": score, "status": st, "created_at": ts,
+				"qid": qid, "sender": sender, "subject": subj, "score": score, "status": st,
+				"created_at": createdAt.UTC().Format(time.RFC3339),
 			})
 		}
 	}
 	_ = rows.Err()
 	respondJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func (s *Server) upsertOwnContact(w http.ResponseWriter, r *http.Request, accountID, orgID string) {
+	var req struct {
+		ID         string `json:"id"`
+		Name       string `json:"name"`
+		Email      string `json:"email"`
+		Phone      string `json:"phone"`
+		Company    string `json:"company"`
+		Department string `json:"department"`
+		Role       string `json:"role"`
+		Group      string `json:"group"`
+		Favorite   bool   `json:"favorite"`
+		Notes      string `json:"notes"`
+	}
+	if err := decodeJSONBody(w, r, &req, 16384); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid contact payload")
+		return
+	}
+	abID, err := s.ensureAccountDefaultAddressBook(r.Context(), accountID, orgID)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	id := strings.TrimSpace(chi.URLParam(r, "id"))
+	if id == "" {
+		id = strings.TrimSpace(req.ID)
+	}
+	if id == "" {
+		id = uuid.NewString()
+	}
+	metaBytes, _ := json.Marshal(req)
+	_, err = s.DB.Exec(r.Context(),
+		`INSERT INTO contacts (id, address_book_id, uid, full_name, primary_email, vcard_raw, etag, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		 ON CONFLICT(address_book_id, uid) DO UPDATE SET full_name = excluded.full_name, primary_email = excluded.primary_email, vcard_raw = excluded.vcard_raw, etag = excluded.etag, updated_at = excluded.updated_at`,
+		id, abID, id, strings.TrimSpace(req.Name), strings.ToLower(strings.TrimSpace(req.Email)), string(metaBytes), uuid.NewString()[:12], time.Now().UTC(),
+	)
+	if err != nil {
+		respondError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]any{"id": id, "name": req.Name, "email": req.Email})
+}
+
+func (s *Server) listOwnPersonalContacts(ctx context.Context, accountID string) []map[string]any {
+	contacts := make([]map[string]any, 0)
+	rows, err := s.DB.Query(ctx,
+		`SELECT c.id, c.full_name, c.primary_email, c.vcard_raw
+		 FROM contacts c
+		 JOIN address_books ab ON ab.id = c.address_book_id
+		 WHERE ab.account_id = ?
+		 ORDER BY c.full_name ASC`,
+		accountID,
+	)
+	if err != nil {
+		return contacts
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var id, name, email, raw string
+		if rows.Scan(&id, &name, &email, &raw) != nil {
+			continue
+		}
+		meta := map[string]any{"id": id, "name": name, "email": email, "group": "all", "is_gal": false}
+		var parsed map[string]any
+		if json.Unmarshal([]byte(raw), &parsed) == nil {
+			for _, k := range []string{"phone", "company", "department", "role", "group", "favorite", "notes"} {
+				if v, ok := parsed[k]; ok {
+					meta[k] = v
+				}
+			}
+		}
+		contacts = append(contacts, meta)
+	}
+	_ = rows.Err()
+	return contacts
+}
+
+func (s *Server) appendGALEntries(ctx context.Context, orgID string, contacts []map[string]any) []map[string]any {
+	if galRows, gErr := s.DB.Query(ctx,
+		`SELECT id, email, COALESCE(NULLIF(display_name, ''), local_part), role FROM accounts
+		 WHERE org_id = ? AND status = 'active' AND deleted_at IS NULL ORDER BY email ASC LIMIT 250`,
+		orgID,
+	); gErr == nil {
+		defer func() { _ = galRows.Close() }()
+		for galRows.Next() {
+			var id, email, disp, role string
+			if galRows.Scan(&id, &email, &disp, &role) != nil {
+				continue
+			}
+			_, dom, _ := strings.Cut(email, "@")
+			contacts = append(contacts, map[string]any{
+				"id": "gal-acc-" + id, "name": disp, "email": email, "company": dom,
+				"role": role, "group": "colleagues", "favorite": false, "is_gal": true,
+			})
+		}
+		_ = galRows.Err()
+	}
+
+	if dlRows, dErr := s.DB.Query(ctx,
+		`SELECT dl.id, dl.address, COALESCE(NULLIF(dl.display_name, ''), dl.address)
+		 FROM distribution_lists dl
+		 JOIN domains d ON d.id = dl.domain_id
+		 WHERE d.org_id = ? AND dl.active = TRUE AND dl.hide_from_gal = FALSE ORDER BY dl.address ASC LIMIT 100`,
+		orgID,
+	); dErr == nil {
+		defer func() { _ = dlRows.Close() }()
+		for dlRows.Next() {
+			var id, addr, disp string
+			if dlRows.Scan(&id, &addr, &disp) != nil {
+				continue
+			}
+			contacts = append(contacts, map[string]any{
+				"id": "gal-dl-" + id, "name": disp, "email": addr, "company": "Distribution List",
+				"role": "Mailing List", "group": "distribution", "favorite": false, "is_gal": true,
+			})
+		}
+		_ = dlRows.Err()
+	}
+	return contacts
 }
 
 func (s *Server) handleContactsAndGAL(w http.ResponseWriter, r *http.Request) {
@@ -344,126 +501,73 @@ func (s *Server) handleContactsAndGAL(w http.ResponseWriter, r *http.Request) {
 		respondJSON(w, http.StatusOK, map[string]bool{"deleted": true})
 		return
 	}
-
 	if r.Method == http.MethodPost || r.Method == http.MethodPut {
-		var req struct {
-			ID         string `json:"id"`
-			Name       string `json:"name"`
-			Email      string `json:"email"`
-			Phone      string `json:"phone"`
-			Company    string `json:"company"`
-			Department string `json:"department"`
-			Role       string `json:"role"`
-			Group      string `json:"group"`
-			Favorite   bool   `json:"favorite"`
-			Notes      string `json:"notes"`
-		}
-		if err := decodeJSONBody(w, r, &req, 16384); err != nil {
-			respondError(w, http.StatusBadRequest, "invalid contact payload")
-			return
-		}
-		abID, err := s.ensureAccountDefaultAddressBook(r.Context(), actor.AccountID, actor.OrgID)
-		if err != nil {
-			respondError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-		id := strings.TrimSpace(chi.URLParam(r, "id"))
-		if id == "" {
-			id = strings.TrimSpace(req.ID)
-		}
-		if id == "" {
-			id = uuid.NewString()
-		}
-		metaBytes, _ := json.Marshal(req)
-		_, err = s.DB.Exec(r.Context(),
-			`INSERT INTO contacts (id, address_book_id, uid, full_name, primary_email, vcard_raw, etag, updated_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-			 ON CONFLICT(address_book_id, uid) DO UPDATE SET full_name = excluded.full_name, primary_email = excluded.primary_email, vcard_raw = excluded.vcard_raw, etag = excluded.etag, updated_at = excluded.updated_at`,
-			id, abID, id, strings.TrimSpace(req.Name), strings.ToLower(strings.TrimSpace(req.Email)), string(metaBytes), uuid.NewString()[:12], time.Now().UTC(),
-		)
-		if err != nil {
-			respondError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-		respondJSON(w, http.StatusOK, map[string]any{"id": id, "name": req.Name, "email": req.Email})
+		s.upsertOwnContact(w, r, actor.AccountID, actor.OrgID)
 		return
 	}
-
-	contacts := make([]map[string]any, 0)
-	rows, err := s.DB.Query(r.Context(),
-		`SELECT c.id, c.full_name, c.primary_email, c.vcard_raw
-		 FROM contacts c
-		 JOIN address_books ab ON ab.id = c.address_book_id
-		 WHERE ab.account_id = ?
-		 ORDER BY c.full_name ASC`,
-		actor.AccountID,
-	)
-	if err == nil {
-		defer func() { _ = rows.Close() }()
-		for rows.Next() {
-			var id, name, email, raw string
-			if rows.Scan(&id, &name, &email, &raw) == nil {
-				meta := map[string]any{"id": id, "name": name, "email": email, "group": "all", "is_gal": false}
-				var parsed map[string]any
-				if json.Unmarshal([]byte(raw), &parsed) == nil {
-					for _, k := range []string{"phone", "company", "department", "role", "group", "favorite", "notes"} {
-						if v, ok := parsed[k]; ok {
-							meta[k] = v
-						}
-					}
-				}
-				contacts = append(contacts, meta)
-			}
-		}
-		_ = rows.Err()
-	}
-
-	// Merge Corporate Global Address List (GAL) directly from SparkMailServer accounts & distribution lists!
-	galRows, gErr := s.DB.Query(r.Context(),
-		`SELECT id, email, COALESCE(NULLIF(display_name, ''), local_part), role FROM accounts
-		 WHERE org_id = ? AND status = 'active' AND deleted_at IS NULL ORDER BY email ASC LIMIT 250`,
-		actor.OrgID,
-	)
-	if gErr == nil {
-		defer func() { _ = galRows.Close() }()
-		for galRows.Next() {
-			var id, email, disp, role string
-			if galRows.Scan(&id, &email, &disp, &role) == nil {
-				dom := ""
-				if _, after, ok := strings.Cut(email, "@"); ok {
-					dom = after
-				}
-				contacts = append(contacts, map[string]any{
-					"id": "gal-acc-" + id, "name": disp, "email": email, "company": dom,
-					"role": role, "group": "colleagues", "favorite": false, "is_gal": true,
-				})
-			}
-		}
-		_ = galRows.Err()
-	}
-
-	dlRows, dErr := s.DB.Query(r.Context(),
-		`SELECT dl.id, dl.address, COALESCE(NULLIF(dl.display_name, ''), dl.address)
-		 FROM distribution_lists dl
-		 JOIN domains d ON d.id = dl.domain_id
-		 WHERE d.org_id = ? AND dl.active = TRUE AND dl.hide_from_gal = FALSE ORDER BY dl.address ASC LIMIT 100`,
-		actor.OrgID,
-	)
-	if dErr == nil {
-		defer func() { _ = dlRows.Close() }()
-		for dlRows.Next() {
-			var id, addr, disp string
-			if dlRows.Scan(&id, &addr, &disp) == nil {
-				contacts = append(contacts, map[string]any{
-					"id": "gal-dl-" + id, "name": disp, "email": addr, "company": "Distribution List",
-					"role": "Mailing List", "group": "distribution", "favorite": false, "is_gal": true,
-				})
-			}
-		}
-		_ = dlRows.Err()
-	}
-
+	contacts := s.listOwnPersonalContacts(r.Context(), actor.AccountID)
+	contacts = s.appendGALEntries(r.Context(), actor.OrgID, contacts)
 	respondJSON(w, http.StatusOK, map[string]any{"contacts": contacts})
+}
+
+func (s *Server) upsertTaskOrNote(w http.ResponseWriter, r *http.Request, accountID string) {
+	var req struct {
+		ID        string `json:"id"`
+		Kind      string `json:"kind"` // task | note
+		Title     string `json:"title"`
+		DueDate   string `json:"due_date"`
+		Priority  int    `json:"priority"`
+		Completed bool   `json:"completed"`
+		Category  string `json:"category"`
+		Content   string `json:"content"`
+		Color     string `json:"color"`
+		Pinned    bool   `json:"pinned"`
+	}
+	if err := decodeJSONBody(w, r, &req, 16384); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid task payload")
+		return
+	}
+	calID, cErr := s.ensureAccountDefaultCalendar(r.Context(), accountID)
+	if cErr != nil {
+		respondError(w, http.StatusInternalServerError, cErr.Error())
+		return
+	}
+	id := strings.TrimSpace(chi.URLParam(r, "id"))
+	if id == "" {
+		id = strings.TrimSpace(req.ID)
+	}
+	if id == "" {
+		id = uuid.NewString()
+	}
+	pct := 0
+	status := "NEEDS-ACTION"
+	if req.Completed {
+		status = "COMPLETED"
+		pct = 100
+	}
+	if r.Method == http.MethodPatch && req.Title == "" && req.Content == "" {
+		_, _ = s.DB.Exec(r.Context(),
+			`UPDATE tasks SET status = ?, percent_complete = ?, updated_at = ? WHERE id = ? AND calendar_id IN (SELECT id FROM calendars WHERE account_id = ?)`,
+			status, pct, time.Now().UTC(), id, accountID,
+		)
+		respondJSON(w, http.StatusOK, map[string]any{"id": id, "completed": req.Completed})
+		return
+	}
+	if req.Kind == "note" {
+		status = "NOTE"
+	}
+	rawMeta, _ := json.Marshal(req)
+	_, err := s.DB.Exec(r.Context(),
+		`INSERT INTO tasks (id, calendar_id, uid, summary, priority, percent_complete, status, vtodo_raw, etag, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		 ON CONFLICT(calendar_id, uid) DO UPDATE SET summary = excluded.summary, priority = excluded.priority, percent_complete = excluded.percent_complete, status = excluded.status, vtodo_raw = excluded.vtodo_raw, updated_at = excluded.updated_at`,
+		id, calID, id, strings.TrimSpace(req.Title), max(req.Priority, 1), pct, status, string(rawMeta), uuid.NewString()[:12], time.Now().UTC(),
+	)
+	if err != nil {
+		respondError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]any{"id": id})
 }
 
 func (s *Server) handleTasksAndNotes(w http.ResponseWriter, r *http.Request) {
@@ -477,74 +581,8 @@ func (s *Server) handleTasksAndNotes(w http.ResponseWriter, r *http.Request) {
 		respondJSON(w, http.StatusOK, map[string]bool{"deleted": true})
 		return
 	}
-
 	if r.Method == http.MethodPost || r.Method == http.MethodPatch {
-		var req struct {
-			ID        string `json:"id"`
-			Kind      string `json:"kind"` // task | note
-			Title     string `json:"title"`
-			DueDate   string `json:"due_date"`
-			Priority  int    `json:"priority"`
-			Completed bool   `json:"completed"`
-			Category  string `json:"category"`
-			Content   string `json:"content"`
-			Color     string `json:"color"`
-			Pinned    bool   `json:"pinned"`
-		}
-		if err := decodeJSONBody(w, r, &req, 16384); err != nil {
-			respondError(w, http.StatusBadRequest, "invalid task payload")
-			return
-		}
-		calID, cErr := s.ensureAccountDefaultCalendar(r.Context(), actor.AccountID)
-		if cErr != nil {
-			respondError(w, http.StatusInternalServerError, cErr.Error())
-			return
-		}
-		id := strings.TrimSpace(chi.URLParam(r, "id"))
-		if id == "" {
-			id = strings.TrimSpace(req.ID)
-		}
-		if id == "" {
-			id = uuid.NewString()
-		}
-		if r.Method == http.MethodPatch && req.Title == "" && req.Content == "" {
-			status := "NEEDS-ACTION"
-			pct := 0
-			if req.Completed {
-				status = "COMPLETED"
-				pct = 100
-			}
-			_, _ = s.DB.Exec(r.Context(),
-				`UPDATE tasks SET status = ?, percent_complete = ?, updated_at = ? WHERE id = ? AND calendar_id IN (SELECT id FROM calendars WHERE account_id = ?)`,
-				status, pct, time.Now().UTC(), id, actor.AccountID,
-			)
-			respondJSON(w, http.StatusOK, map[string]any{"id": id, "completed": req.Completed})
-			return
-		}
-		status := "NEEDS-ACTION"
-		if req.Completed {
-			status = "COMPLETED"
-		}
-		if req.Kind == "note" {
-			status = "NOTE"
-		}
-		rawMeta, _ := json.Marshal(req)
-		_, err := s.DB.Exec(r.Context(),
-			`INSERT INTO tasks (id, calendar_id, uid, summary, priority, percent_complete, status, vtodo_raw, etag, updated_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-			 ON CONFLICT(calendar_id, uid) DO UPDATE SET summary = excluded.summary, priority = excluded.priority, percent_complete = excluded.percent_complete, status = excluded.status, vtodo_raw = excluded.vtodo_raw, updated_at = excluded.updated_at`,
-			id, calID, id, strings.TrimSpace(req.Title), max(req.Priority, 1), func() int {
-				if req.Completed {
-					return 100
-				}
-				return 0
-			}(), status, string(rawMeta), uuid.NewString()[:12], time.Now().UTC(),
-		)
-		if err != nil {
-			respondError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-		respondJSON(w, http.StatusOK, map[string]any{"id": id})
+		s.upsertTaskOrNote(w, r, actor.AccountID)
 		return
 	}
 
@@ -564,31 +602,68 @@ func (s *Server) handleTasksAndNotes(w http.ResponseWriter, r *http.Request) {
 	tasksList := make([]map[string]any, 0)
 	notesList := make([]map[string]any, 0)
 	for rows.Next() {
-		var id, summary, status, raw, upd string
+		var id, summary, status, raw string
+		var upd time.Time
 		var prio, pct int
-		if rows.Scan(&id, &summary, &prio, &pct, &status, &raw, &upd) == nil {
-			var parsed map[string]any
-			_ = json.Unmarshal([]byte(raw), &parsed)
-			if status == "NOTE" {
-				notesList = append(notesList, map[string]any{
-					"id": id, "title": summary, "content": parsed["content"], "color": parsed["color"],
-					"pinned": parsed["pinned"], "updated_at": upd,
-				})
-			} else {
-				tasksList = append(tasksList, map[string]any{
-					"id": id, "title": summary, "priority": prio, "completed": status == "COMPLETED" || pct == 100,
-					"due_date": parsed["due_date"], "category": parsed["category"], "updated_at": upd,
-				})
-			}
+		if rows.Scan(&id, &summary, &prio, &pct, &status, &raw, &upd) != nil {
+			continue
 		}
+		var parsed map[string]any
+		_ = json.Unmarshal([]byte(raw), &parsed)
+		updISO := upd.UTC().Format(time.RFC3339)
+		if status == "NOTE" {
+			notesList = append(notesList, map[string]any{
+				"id": id, "title": summary, "content": parsed["content"], "color": parsed["color"],
+				"pinned": parsed["pinned"], "updated_at": updISO,
+			})
+			continue
+		}
+		tasksList = append(tasksList, map[string]any{
+			"id": id, "title": summary, "priority": prio, "completed": status == "COMPLETED" || pct == 100,
+			"due_date": parsed["due_date"], "category": parsed["category"], "updated_at": updISO,
+		})
 	}
 	_ = rows.Err()
 	respondJSON(w, http.StatusOK, map[string]any{"tasks": tasksList, "notes": notesList})
 }
 
+func sanitizeDownloadFilename(name string) string {
+	clean := strings.NewReplacer("\"", "", "\r", "", "\n", "", "/", "_", "\\", "_").Replace(strings.TrimSpace(name))
+	if clean == "" {
+		return "briefcase-file.bin"
+	}
+	return clean
+}
+
 func (s *Server) handleBriefcaseItem(w http.ResponseWriter, r *http.Request) {
 	actor, _ := actorFromCtx(r.Context())
 	id := chi.URLParam(r, "id")
+	if r.Method == http.MethodGet {
+		var filename, contentType, digest string
+		if err := s.DB.QueryRow(r.Context(),
+			`SELECT filename, content_type, blob_sha256 FROM briefcase_files WHERE id = ? AND account_id = ?`,
+			id, actor.AccountID,
+		).Scan(&filename, &contentType, &digest); err != nil {
+			respondError(w, http.StatusNotFound, "briefcase file not found")
+			return
+		}
+		if s.CAS == nil {
+			respondError(w, http.StatusServiceUnavailable, "CAS blob storage unavailable")
+			return
+		}
+		data, err := s.CAS.GetContent(r.Context(), digest)
+		if err != nil {
+			respondError(w, http.StatusNotFound, "briefcase content unavailable")
+			return
+		}
+		if strings.TrimSpace(contentType) == "" {
+			contentType = "application/octet-stream"
+		}
+		w.Header().Set(headerContentType, contentType)
+		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, sanitizeDownloadFilename(filename)))
+		_, _ = w.Write(data)
+		return
+	}
 	if r.Method == http.MethodDelete {
 		res, err := s.DB.Exec(r.Context(), `DELETE FROM briefcase_files WHERE id = ? AND account_id = ?`, id, actor.AccountID)
 		if err != nil {
