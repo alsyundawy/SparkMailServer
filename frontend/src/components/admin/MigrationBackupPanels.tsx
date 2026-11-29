@@ -488,7 +488,7 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
               type="button"
               onClick={() => uploadInputRef.current?.click()}
               disabled={inspecting}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-primary hover:border-accent-primary"
+              className="inline-flex min-h-8.5 items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-primary hover:border-accent-primary"
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               Upload &amp; Inspect Bundle
@@ -497,7 +497,7 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
               type="button"
               onClick={() => void handleExportMigration()}
               disabled={exporting}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-accent-primary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+              className="inline-flex min-h-8.5 items-center gap-1.5 rounded-lg bg-accent-primary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
             >
               <CloudUpload className="h-3.5 w-3.5" aria-hidden="true" />
               {exporting ? "Exporting..." : "Create Migration Bundle"}
@@ -570,7 +570,7 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
                           <button
                             type="button"
                             onClick={() => void handleInspectServerBundle(b.id)}
-                            className="inline-flex min-h-[28px] items-center gap-1 rounded border border-border-subtle bg-bg-elevated px-2.5 py-1 text-[11px] font-semibold text-text-primary hover:border-accent-primary"
+                            className="inline-flex min-h-7 items-center gap-1 rounded border border-border-subtle bg-bg-elevated px-2.5 py-1 text-[11px] font-semibold text-text-primary hover:border-accent-primary"
                           >
                             <RotateCcw className="h-3 w-3" aria-hidden="true" />
                             Inspect / Restore
@@ -579,7 +579,7 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
                             type="button"
                             onClick={() => void handleDownloadBundle(b)}
                             aria-label={`Download ${b.filename}`}
-                            className="inline-flex min-h-[28px] items-center gap-1 rounded border border-border-subtle bg-bg-elevated px-2 py-1 text-[11px] text-text-secondary hover:text-text-primary"
+                            className="inline-flex min-h-7 items-center gap-1 rounded border border-border-subtle bg-bg-elevated px-2 py-1 text-[11px] text-text-secondary hover:text-text-primary"
                           >
                             <Download className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -587,7 +587,7 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
                             type="button"
                             onClick={() => void handleDeleteBundle(b.id)}
                             aria-label={`Delete ${b.filename}`}
-                            className="inline-flex min-h-[28px] items-center gap-1 rounded border border-border-subtle bg-bg-elevated px-2 py-1 text-[11px] text-text-secondary hover:border-status-danger hover:text-status-danger"
+                            className="inline-flex min-h-7 items-center gap-1 rounded border border-border-subtle bg-bg-elevated px-2 py-1 text-[11px] text-text-secondary hover:border-status-danger hover:text-status-danger"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -618,13 +618,13 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
                 onChange={(e) => setDestName(e.target.value)}
                 placeholder="Target Name"
                 aria-label="Destination Name"
-                className="sm:col-span-4 min-h-[32px] rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 text-text-primary"
+                className="sm:col-span-4 min-h-8 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 text-text-primary"
               />
               <select
                 value={destKind}
                 onChange={(e) => setDestKind(e.target.value as typeof destKind)}
                 aria-label="Destination Kind"
-                className="sm:col-span-2 min-h-[32px] rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1 text-text-primary"
+                className="sm:col-span-2 min-h-8 rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1 text-text-primary"
               >
                 <option value="s3">S3</option>
                 <option value="sftp">SFTP</option>
@@ -636,11 +636,11 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
                 onChange={(e) => setDestEndpoint(e.target.value)}
                 placeholder="https://s3.region... or /mnt/backup"
                 aria-label="Endpoint"
-                className="sm:col-span-4 min-h-[32px] rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-text-primary"
+                className="sm:col-span-4 min-h-8 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-text-primary"
               />
               <button
                 type="submit"
-                className="sm:col-span-2 inline-flex min-h-[32px] items-center justify-center gap-1 rounded-lg bg-accent-primary px-2.5 py-1 font-semibold text-white hover:bg-accent-hover"
+                className="sm:col-span-2 inline-flex min-h-8 items-center justify-center gap-1 rounded-lg bg-accent-primary px-2.5 py-1 font-semibold text-white hover:bg-accent-hover"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Add
@@ -653,7 +653,7 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
                     onChange={(e) => setDestBucket(e.target.value)}
                     placeholder="S3 Bucket Name"
                     aria-label="S3 Bucket"
-                    className="sm:col-span-6 min-h-[30px] rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-text-primary"
+                    className="sm:col-span-6 min-h-7.5 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-text-primary"
                   />
                   <input
                     type="text"
@@ -661,7 +661,7 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
                     onChange={(e) => setDestRegion(e.target.value)}
                     placeholder="Region (e.g. ap-southeast-1)"
                     aria-label="S3 Region"
-                    className="sm:col-span-6 min-h-[30px] rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-text-primary"
+                    className="sm:col-span-6 min-h-7.5 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-text-primary"
                   />
                 </>
               )}
@@ -710,13 +710,13 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
                 onChange={(e) => setJobName(e.target.value)}
                 placeholder="Schedule Name"
                 aria-label="Schedule Name"
-                className="sm:col-span-4 min-h-[32px] rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 text-text-primary"
+                className="sm:col-span-4 min-h-8 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 text-text-primary"
               />
               <select
                 value={jobDestId}
                 onChange={(e) => setJobDestId(e.target.value)}
                 aria-label="Target Destination"
-                className="sm:col-span-3 min-h-[32px] rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1 text-text-primary"
+                className="sm:col-span-3 min-h-8 rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1 text-text-primary"
               >
                 <option value="">Destination...</option>
                 {destinations.map((d) => (
@@ -729,7 +729,7 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
                 onChange={(e) => setJobCron(e.target.value)}
                 placeholder="0 2 * * *"
                 aria-label="Cron Expression"
-                className="sm:col-span-2 min-h-[32px] rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1 font-mono text-text-primary"
+                className="sm:col-span-2 min-h-8 rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1 font-mono text-text-primary"
               />
               <input
                 type="number"
@@ -738,11 +738,11 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
                 value={jobRetention}
                 onChange={(e) => setJobRetention(Number(e.target.value))}
                 aria-label="Retention Days"
-                className="sm:col-span-1 min-h-[32px] rounded-lg border border-border-subtle bg-bg-elevated px-1.5 py-1 font-mono text-text-primary"
+                className="sm:col-span-1 min-h-8 rounded-lg border border-border-subtle bg-bg-elevated px-1.5 py-1 font-mono text-text-primary"
               />
               <button
                 type="submit"
-                className="sm:col-span-2 inline-flex min-h-[32px] items-center justify-center gap-1 rounded-lg bg-accent-primary px-2.5 py-1 font-semibold text-white hover:bg-accent-hover"
+                className="sm:col-span-2 inline-flex min-h-8 items-center justify-center gap-1 rounded-lg bg-accent-primary px-2.5 py-1 font-semibold text-white hover:bg-accent-hover"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Save
@@ -831,7 +831,7 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
                 id="mig-restore-mode"
                 value={restoreMode}
                 onChange={(e) => setRestoreMode(e.target.value as "merge" | "replace")}
-                className="w-full min-h-[34px] rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-text-primary"
+                className="w-full min-h-8.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-text-primary"
               >
                 <option value="merge">Merge / Upsert (Safe additive sync preserving live records)</option>
                 <option value="replace">Clean Replace (Flush mail/DNS tables before applying bundle)</option>
@@ -848,7 +848,7 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
                 value={confirmPhrase}
                 onChange={(e) => setConfirmPhrase(e.target.value)}
                 placeholder="RESTORE"
-                className="w-full min-h-[34px] rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 font-mono text-text-primary"
+                className="w-full min-h-8.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 font-mono text-text-primary"
               />
             </div>
 
@@ -859,7 +859,7 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
                   setInspection(null);
                   setUploadedFile(null);
                 }}
-                className="min-h-[32px] rounded-lg border border-border-subtle px-3 py-1.5 font-semibold text-text-secondary"
+                className="min-h-8 rounded-lg border border-border-subtle px-3 py-1.5 font-semibold text-text-secondary"
               >
                 Cancel
               </button>
@@ -867,7 +867,7 @@ export const MigrationBackupPanels: React.FC<MigrationBackupPanelsProps> = ({
                 type="button"
                 disabled={restoring || !inspection.checksum_verified || confirmPhrase.trim() !== "RESTORE"}
                 onClick={() => void handleExecuteRestore()}
-                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg bg-status-danger px-4 py-1.5 font-semibold text-white disabled:opacity-50"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-status-danger px-4 py-1.5 font-semibold text-white disabled:opacity-50"
               >
                 <Database className="h-3.5 w-3.5" aria-hidden="true" />
                 {restoring ? "Restoring..." : "Execute Verified Restore"}

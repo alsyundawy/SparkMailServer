@@ -22,7 +22,7 @@ import { useWebmail } from "../../WebmailContext";
 import { PWAInstallButton } from "../PWAInstallButton";
 
 const INPUT_CLS =
-  "w-full min-h-[42px] px-3 py-2 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100";
+  "w-full min-h-10.5 px-3 py-2 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100";
 
 const SEGMENT_IDLE_CLS = "text-slate-600 dark:text-slate-300";
 const CARD_META_CLS =

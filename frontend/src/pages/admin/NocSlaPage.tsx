@@ -434,7 +434,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
               <button
                 type="button"
                 onClick={() => void handleProbeNow()}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover transition-colors"
+                className="inline-flex min-h-8.5 items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover transition-colors"
               >
                 <Activity className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("noc.probe_now", "Run Live Probe")}
@@ -444,7 +444,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
               type="button"
               onClick={() => void refreshNocData()}
               disabled={loading}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-primary hover:border-accent-primary transition-colors disabled:opacity-50"
+              className="inline-flex min-h-8.5 items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-primary hover:border-accent-primary transition-colors disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
               {t("common.refresh", "Refresh")}
@@ -502,7 +502,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
               role="tab"
               aria-selected={active}
               onClick={() => setSubTab(tab.id)}
-              className={`inline-flex min-h-[36px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-9 items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 active
                   ? "bg-accent-primary text-white shadow-xs"
                   : "border border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary"
@@ -606,14 +606,14 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => void handleSaveSloTarget(tgt)}
-                                  className="min-h-[28px] rounded bg-accent-primary px-2.5 py-1 text-[11px] font-semibold text-white"
+                                  className="min-h-7 rounded bg-accent-primary px-2.5 py-1 text-[11px] font-semibold text-white"
                                 >
                                   Save
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setEditingTargetId(null)}
-                                  className="min-h-[28px] rounded border border-border-subtle px-2.5 py-1 text-[11px] text-text-secondary"
+                                  className="min-h-7 rounded border border-border-subtle px-2.5 py-1 text-[11px] text-text-secondary"
                                 >
                                   Cancel
                                 </button>
@@ -626,7 +626,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
                                   setEditSloPct(tgt.target_slo_pct);
                                   setEditLatencyBudget(tgt.latency_budget_ms);
                                 }}
-                                className="min-h-[28px] rounded-md border border-border-subtle bg-bg-elevated px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:text-text-primary"
+                                className="min-h-7 rounded-md border border-border-subtle bg-bg-elevated px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:text-text-primary"
                               >
                                 Tune SLO
                               </button>
@@ -705,7 +705,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
                     const defPort = defaultPortForTool(next);
                     if (defPort > 0) setDiagPort(defPort);
                   }}
-                  className="w-full min-h-[36px] rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs text-text-primary"
+                  className="w-full min-h-9 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs text-text-primary"
                 >
                   <option value="mail_auth">Mail Auth Audit (MX/SPF/DMARC/MTA-STS/BIMI)</option>
                   <option value="dns">DNS Resolver (A/AAAA/MX/TXT/NS/PTR/SRV/TLSA)</option>
@@ -728,7 +728,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
                   value={diagTarget}
                   onChange={(e) => setDiagTarget(e.target.value)}
                   placeholder="e.g. gmail.com or mail.yourdomain.com"
-                  className="w-full min-h-[36px] rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 font-mono text-xs text-text-primary"
+                  className="w-full min-h-9 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 font-mono text-xs text-text-primary"
                 />
               </div>
 
@@ -744,7 +744,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
                     max="65535"
                     value={diagPort}
                     onChange={(e) => setDiagPort(Number(e.target.value))}
-                    className="w-full min-h-[36px] rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 font-mono text-xs text-text-primary"
+                    className="w-full min-h-9 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 font-mono text-xs text-text-primary"
                   />
                 </div>
               )}
@@ -758,7 +758,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
                     id="noc-rtype-select"
                     value={diagRecordType}
                     onChange={(e) => setDiagRecordType(e.target.value)}
-                    className="w-full min-h-[36px] rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 font-mono text-xs text-text-primary"
+                    className="w-full min-h-9 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 font-mono text-xs text-text-primary"
                   >
                     {["ANY", "MX", "TXT", "A", "AAAA", "NS", "CNAME", "PTR", "SRV", "TLSA"].map((rt) => (
                       <option key={rt} value={rt}>{rt}</option>
@@ -771,7 +771,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
                 <button
                   type="submit"
                   disabled={diagRunning || !canMutate}
-                  className="w-full inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg bg-accent-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                  className="w-full inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
                 >
                   <Play className="h-3.5 w-3.5" aria-hidden="true" />
                   {diagRunning ? "Probing..." : "Execute Probe"}
@@ -787,7 +787,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
                     key={d.id}
                     type="button"
                     onClick={() => setDiagTarget(d.domain_name)}
-                    className="inline-flex min-h-[26px] items-center gap-1 rounded-md border border-border-subtle bg-bg-elevated px-2 py-0.5 font-mono text-text-secondary hover:border-accent-primary hover:text-text-primary"
+                    className="inline-flex min-h-6.5 items-center gap-1 rounded-md border border-border-subtle bg-bg-elevated px-2 py-0.5 font-mono text-text-secondary hover:border-accent-primary hover:text-text-primary"
                   >
                     <Globe className="h-3 w-3" aria-hidden="true" />
                     {d.domain_name}
@@ -871,7 +871,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
                         <button
                           type="button"
                           onClick={() => void handleRestartService(svc.unit)}
-                          className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-border-subtle bg-bg-elevated px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:border-accent-primary hover:text-text-primary"
+                          className="inline-flex min-h-7 items-center gap-1 rounded-md border border-border-subtle bg-bg-elevated px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:border-accent-primary hover:text-text-primary"
                         >
                           <RotateCw className="h-3 w-3" aria-hidden="true" />
                           Restart
@@ -903,7 +903,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
                     id="inc-service"
                     value={incService}
                     onChange={(e) => setIncService(e.target.value)}
-                    className="w-full min-h-[34px] rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 text-xs text-text-primary"
+                    className="w-full min-h-8.5 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 text-xs text-text-primary"
                   >
                     {targets.map((tgt) => (
                       <option key={tgt.service_name} value={tgt.service_name}>{tgt.service_name}</option>
@@ -918,7 +918,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
                     id="inc-sev"
                     value={incSeverity}
                     onChange={(e) => setIncSeverity(e.target.value as typeof incSeverity)}
-                    className="w-full min-h-[34px] rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 text-xs text-text-primary"
+                    className="w-full min-h-8.5 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 text-xs text-text-primary"
                   >
                     <option value="warning">Warning</option>
                     <option value="major">Major Degradation</option>
@@ -937,13 +937,13 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
                     value={incTitle}
                     onChange={(e) => setIncTitle(e.target.value)}
                     placeholder="Brief description of event"
-                    className="w-full min-h-[34px] rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs text-text-primary"
+                    className="w-full min-h-8.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs text-text-primary"
                   />
                 </div>
                 <div className="md:col-span-3 flex items-end">
                   <button
                     type="submit"
-                    className="w-full min-h-[34px] rounded-lg bg-accent-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+                    className="w-full min-h-8.5 rounded-lg bg-accent-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
                   >
                     Record Event
                   </button>
@@ -998,7 +998,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
                           <button
                             type="button"
                             onClick={() => void handleIncidentState(inc.id, "acknowledged")}
-                            className="min-h-[30px] rounded-lg border border-border-subtle bg-bg-card px-3 py-1 text-xs font-medium text-text-primary hover:border-accent-primary"
+                            className="min-h-7.5 rounded-lg border border-border-subtle bg-bg-card px-3 py-1 text-xs font-medium text-text-primary hover:border-accent-primary"
                           >
                             Acknowledge
                           </button>
@@ -1006,7 +1006,7 @@ export const NocSlaPage: React.FC<WorkspaceRouteProps> = ({
                         <button
                           type="button"
                           onClick={() => void handleIncidentState(inc.id, "resolved")}
-                          className="min-h-[30px] rounded-lg bg-status-success px-3 py-1 text-xs font-semibold text-white"
+                          className="min-h-7.5 rounded-lg bg-status-success px-3 py-1 text-xs font-semibold text-white"
                         >
                           Resolve
                         </button>

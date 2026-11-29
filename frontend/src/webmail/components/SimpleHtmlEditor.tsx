@@ -471,8 +471,8 @@ export function SimpleHtmlEditor({
   };
 
   const btnSize = compact
-    ? "min-h-[34px] min-w-[34px]"
-    : "min-h-[36px] min-w-[36px]";
+    ? "min-h-8.5 min-w-8.5"
+    : "min-h-9 min-w-9";
 
   return (
     <div

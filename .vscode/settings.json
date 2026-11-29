@@ -37,6 +37,8 @@
     "*.css": "tailwindcss"
   },
   "css.validate": false,
+  "stylelint.validate": ["css", "postcss", "tailwindcss"],
+  "stylelint.snippet": ["css", "postcss", "tailwindcss"],
   "tailwindCSS.experimental.configFile": "frontend/src/styles/tokens.css",
   "tailwindCSS.files.exclude": [
     "**/.git/**",

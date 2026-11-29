@@ -19,7 +19,7 @@ interface MailWorkspacePageProps {
 }
 
 const SEG_BTN_BASE =
-  "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all whitespace-nowrap min-h-[28px]";
+  "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all whitespace-nowrap min-h-7";
 const SEG_BTN_ACTIVE = `${SEG_BTN_BASE} bg-white dark:bg-slate-950 text-blue-600 dark:text-blue-400 shadow-xs ring-1 ring-slate-200/80 dark:ring-slate-700`;
 const SEG_BTN_IDLE = `${SEG_BTN_BASE} text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white`;
 

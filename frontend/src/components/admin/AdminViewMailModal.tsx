@@ -308,13 +308,13 @@ export const AdminViewMailModal: React.FC<AdminViewMailModalProps> = ({
               onChange={(e) => setReason(e.target.value)}
               aria-label="Audit inspection reason"
               placeholder="Audit reason (e.g. Ticket #42)"
-              className="min-h-[30px] w-56 rounded-lg border border-border-subtle bg-bg-card px-2.5 py-1 text-xs text-text-primary"
+              className="min-h-7.5 w-56 rounded-lg border border-border-subtle bg-bg-card px-2.5 py-1 text-xs text-text-primary"
             />
             <button
               type="button"
               onClick={() => void loadMailbox()}
               disabled={loading}
-              className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-border-subtle bg-bg-card px-2.5 py-1 text-xs font-semibold text-text-primary hover:border-accent-primary"
+              className="inline-flex min-h-7.5 items-center gap-1 rounded-lg border border-border-subtle bg-bg-card px-2.5 py-1 text-xs font-semibold text-text-primary hover:border-accent-primary"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
               Refresh
@@ -323,7 +323,7 @@ export const AdminViewMailModal: React.FC<AdminViewMailModalProps> = ({
               type="button"
               onClick={() => void handleLaunchFullWebmail()}
               disabled={launchingWebmail}
-              className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+              className="inline-flex min-h-7.5 items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               {launchingWebmail ? "Launching..." : t("admin.view_mail_open_webmail", "Open in Webmail (:443)")}
@@ -338,7 +338,7 @@ export const AdminViewMailModal: React.FC<AdminViewMailModalProps> = ({
         ) : null}
 
         {/* 3-Pane Mailbox Inspector */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 min-h-[420px]">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 min-h-105">
           {/* Folders Sidebar */}
           <div className="lg:col-span-3 rounded-xl border border-border-subtle bg-bg-elevated p-2 space-y-1">
             <button
@@ -392,11 +392,11 @@ export const AdminViewMailModal: React.FC<AdminViewMailModalProps> = ({
                   onChange={(e) => setSearchText(e.target.value)}
                   placeholder="Search subject, sender, body..."
                   aria-label="Filter mailbox messages"
-                  className="w-full min-h-[32px] rounded-lg border border-border-subtle bg-bg-card pl-8 pr-2.5 py-1 text-xs text-text-primary"
+                  className="w-full min-h-8 rounded-lg border border-border-subtle bg-bg-card pl-8 pr-2.5 py-1 text-xs text-text-primary"
                 />
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto max-h-[380px] divide-y divide-border-subtle">
+            <div className="flex-1 overflow-y-auto max-h-95 divide-y divide-border-subtle">
               {messages.length === 0 ? (
                 <div className="p-6 text-center text-xs text-text-secondary">
                   No messages match the current folder or filter.
@@ -438,7 +438,7 @@ export const AdminViewMailModal: React.FC<AdminViewMailModalProps> = ({
           {/* Reading Pane */}
           <div className="lg:col-span-5 rounded-xl border border-border-subtle bg-bg-card p-4 flex flex-col justify-between">
             {activeMsg ? (
-              <div className="space-y-3 overflow-y-auto max-h-[400px]">
+              <div className="space-y-3 overflow-y-auto max-h-100">
                 <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border-subtle pb-3">
                   <div className="min-w-0 flex-1 space-y-1">
                     <h4 className="text-sm font-bold text-text-primary wrap-break-word">
@@ -468,7 +468,7 @@ export const AdminViewMailModal: React.FC<AdminViewMailModalProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleDownloadEML(activeMsg)}
-                    className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 text-xs font-semibold text-text-primary hover:border-accent-primary shrink-0"
+                    className="inline-flex min-h-7.5 items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 text-xs font-semibold text-text-primary hover:border-accent-primary shrink-0"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     .eml
