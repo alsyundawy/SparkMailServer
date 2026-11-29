@@ -36,12 +36,21 @@ export default tseslint.config(
     ],
   },
   js.configs.recommended,
+  ...tseslint.configs.recommended,
   ...(isFullWorkspaceRun
-    ? tseslint.configs.recommendedTypeChecked
-    : tseslint.configs.recommended),
+    ? tseslint.configs.recommendedTypeChecked.map((cfg) => ({
+        ...cfg,
+        files: [
+          "frontend/src/**/*.{ts,tsx}",
+          "tests/**/*.ts",
+          "playwright.config.ts",
+          "**/*.spec.ts",
+        ],
+      }))
+    : []),
   sonarjs.configs.recommended,
   {
-    files: ["**/*.js", "**/*.mjs"],
+    files: ["**/*.js", "**/*.mjs", "frontend/vite.config.ts"],
     ...tseslint.configs.disableTypeChecked,
     languageOptions: {
       globals: {

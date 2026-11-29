@@ -117,7 +117,7 @@ export function TasksPanel() {
           </div>
         </div>
         {taskError && (
-          <p role="alert" className="text-xs text-red-600">
+          <p role="alert" className="text-xs text-red-600 dark:text-red-400">
             {taskError}
           </p>
         )}
@@ -148,7 +148,7 @@ export function TasksPanel() {
 
       <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
         {filteredTasks.length === 0 ? (
-          <div className="py-10 text-center text-sm text-slate-500">
+          <div className="py-10 text-center text-sm text-slate-600 dark:text-slate-400">
             No tasks in this view.
           </div>
         ) : (
@@ -165,7 +165,7 @@ export function TasksPanel() {
                   className="flex items-start gap-3 flex-1 min-w-0 text-left py-1"
                 >
                   {task.completed ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   ) : (
                     <Circle className="w-5 h-5 text-slate-300 dark:text-slate-600 shrink-0 mt-0.5" />
                   )}
@@ -179,7 +179,7 @@ export function TasksPanel() {
                     >
                       {task.title}
                     </p>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                       {task.category} ·{" "}
                       <span className={pMeta.className}>{pMeta.label}</span> ·{" "}
                       <span className="font-mono">Due {task.dueDate}</span>
@@ -190,7 +190,7 @@ export function TasksPanel() {
                   type="button"
                   onClick={() => ctx.deleteTask(task.id)}
                   aria-label={`Delete task ${task.title}`}
-                  className="min-h-9.5 min-w-9.5 flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600"
+                  className="min-h-9.5 min-w-9.5 flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

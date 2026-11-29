@@ -118,7 +118,10 @@ function ContactFormModalInner({
                 className={INPUT_CLS}
               />
               {errors.name && (
-                <p role="alert" className="mt-1 text-xs text-red-600">
+                <p
+                  role="alert"
+                  className="mt-1 text-xs text-red-600 dark:text-red-400"
+                >
                   {errors.name}
                 </p>
               )}
@@ -143,7 +146,10 @@ function ContactFormModalInner({
                   className={INPUT_CLS}
                 />
                 {errors.email && (
-                  <p role="alert" className="mt-1 text-xs text-red-600">
+                  <p
+                    role="alert"
+                    className="mt-1 text-xs text-red-600 dark:text-red-400"
+                  >
                     {errors.email}
                   </p>
                 )}

@@ -388,7 +388,7 @@ const DistributionListEditModal: React.FC<DLModalProps> = ({
                 }
                 className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
                   isActive
-                    ? "border-accent-primary text-accent-primary"
+                    ? "border-accent-primary text-accent-text"
                     : "border-transparent text-text-secondary hover:text-text-primary"
                 }`}
               >
@@ -610,7 +610,7 @@ const DistributionListEditModal: React.FC<DLModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowCSVPanel(!showCSVPanel)}
-                    className="inline-flex items-center gap-1 text-xs text-accent-primary hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs text-accent-text hover:underline cursor-pointer"
                   >
                     <Upload className="h-3 w-3" />
                     Bulk CSV Import

@@ -460,3 +460,105 @@ func TestWebmailClientConfigCOSEnforcementAndIdentities(t *testing.T) {
 		t.Fatalf("expected 200 deleting non-default identity, got %d %s", delIdent.Code, delIdent.Body.String())
 	}
 }
+
+func TestWebmailCalendarCommentsTOTPBriefcaseAndDeletePersistence(t *testing.T) {
+	srv, _, adminTok, userTok, _ := setupEnterpriseAPIServer(t)
+	webHandler := srv.WebHandler()
+	_ = adminTok
+
+	// 1. Calendar event with legacy frontend fallback "cal-work" auto-resolves Personal calendar & DELETE removes it
+	evCreate := doJSONReq(t, webHandler, http.MethodPost, "/api/v1/dav/events", userTok, map[string]any{
+		"calendar_id": "cal-work",
+		"summary":     "Infrastructure Review",
+		"location":    "Room A",
+		"dtstart":     time.Now().UTC().Add(time.Hour).Format(time.RFC3339),
+		"dtend":       time.Now().UTC().Add(2 * time.Hour).Format(time.RFC3339),
+	})
+	if evCreate.Code != http.StatusCreated {
+		t.Fatalf("expected 201 for cal-work event create, got %d %s", evCreate.Code, evCreate.Body.String())
+	}
+	var evOut struct {
+		ID         string `json:"id"`
+		CalendarID string `json:"calendar_id"`
+	}
+	_ = json.Unmarshal(evCreate.Body.Bytes(), &evOut)
+	if evOut.ID == "" || evOut.CalendarID == "" || evOut.CalendarID == "cal-work" {
+		t.Fatalf("expected resolved server calendar & event IDs, got %+v", evOut)
+	}
+	evList := doJSONReq(t, webHandler, http.MethodGet, "/api/v1/dav/events", userTok, nil)
+	if evList.Code != http.StatusOK || !strings.Contains(evList.Body.String(), `"calendars"`) || !strings.Contains(evList.Body.String(), evOut.ID) {
+		t.Fatalf("expected calendars and event in GET /api/v1/dav/events: %d %s", evList.Code, evList.Body.String())
+	}
+	evDel := doJSONReq(t, webHandler, http.MethodDelete, "/api/v1/dav/events/"+evOut.ID, userTok, nil)
+	if evDel.Code != http.StatusOK {
+		t.Fatalf("expected 200 deleting calendar event, got %d %s", evDel.Code, evDel.Body.String())
+	}
+
+	// 2. TOTP setup + disable lifecycle
+	totpOn := doJSONReq(t, webHandler, http.MethodPost, "/api/v1/auth/totp/setup", userTok, map[string]any{})
+	if totpOn.Code != http.StatusOK || !strings.Contains(totpOn.Body.String(), "otpauth_uri") {
+		t.Fatalf("expected 200 for totp setup, got %d %s", totpOn.Code, totpOn.Body.String())
+	}
+	totpOff := doJSONReq(t, webHandler, http.MethodPost, "/api/v1/auth/totp/disable", userTok, map[string]any{})
+	if totpOff.Code != http.StatusOK || !strings.Contains(totpOff.Body.String(), `"totp_enabled":false`) {
+		t.Fatalf("expected 200 for totp disable, got %d %s", totpOff.Code, totpOff.Body.String())
+	}
+
+	// 3. Mail send (local delivery fast-path) -> message delete cleans empty thread with portable SQL CASE WHEN
+	sendRes := doJSONReq(t, webHandler, http.MethodPost, "/api/v1/mail/send", userTok, map[string]any{
+		"to":                     []string{"alice@corp.example"},
+		"cc":                     []string{"bob@corp.example"},
+		"subject":                "Roundtrip Check",
+		"body":                   "Hello Alice",
+		"priority":               "high",
+		"read_receipt_requested": true,
+	})
+	if sendRes.Code != http.StatusAccepted {
+		t.Fatalf("expected 202 on mail send, got %d %s", sendRes.Code, sendRes.Body.String())
+	}
+	listMsgs := doJSONReq(t, webHandler, http.MethodGet, "/api/v1/mail/messages", userTok, nil)
+	var msgListOut struct {
+		Messages []struct {
+			ID       string `json:"id"`
+			ThreadID string `json:"thread_id"`
+		} `json:"messages"`
+	}
+	_ = json.Unmarshal(listMsgs.Body.Bytes(), &msgListOut)
+	if len(msgListOut.Messages) == 0 {
+		t.Fatalf("expected sent/delivered message in list: %s", listMsgs.Body.String())
+	}
+	targetMsg := msgListOut.Messages[0]
+
+	// Internal comment with default "team-inbox" resolves org shared inbox safely (no FK error)
+	cmtRes := doJSONReq(t, webHandler, http.MethodPost, "/api/v1/collab/threads/"+targetMsg.ThreadID+"/comments", userTok, map[string]any{
+		"shared_inbox_id": "team-inbox",
+		"body":            "Internal coordination note",
+		"mentions":        []string{},
+	})
+	if cmtRes.Code != http.StatusCreated {
+		t.Fatalf("expected 201 creating internal comment, got %d %s", cmtRes.Code, cmtRes.Body.String())
+	}
+
+	delMsg := doJSONReq(t, webHandler, http.MethodDelete, "/api/v1/mail/messages/"+targetMsg.ID, userTok, nil)
+	if delMsg.Code != http.StatusOK {
+		t.Fatalf("expected 200 deleting message, got %d %s", delMsg.Code, delMsg.Body.String())
+	}
+
+	// 4. Briefcase upload + authenticated GET download
+	bfUp := doJSONReq(t, webHandler, http.MethodPost, "/api/v1/dav/briefcase", userTok, map[string]any{
+		"path":         "/brief/notes.txt",
+		"content_type": "text/plain",
+		"content":      "SparkMail Briefcase Verified Payload",
+	})
+	if bfUp.Code != http.StatusCreated {
+		t.Fatalf("expected 201 uploading briefcase file, got %d %s", bfUp.Code, bfUp.Body.String())
+	}
+	var bfOut struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(bfUp.Body.Bytes(), &bfOut)
+	bfGet := doJSONReq(t, webHandler, http.MethodGet, "/api/v1/dav/briefcase/"+bfOut.ID, userTok, nil)
+	if bfGet.Code != http.StatusOK || !strings.Contains(bfGet.Body.String(), "SparkMail Briefcase Verified Payload") {
+		t.Fatalf("expected 200 downloading briefcase file, got %d %s", bfGet.Code, bfGet.Body.String())
+	}
+}

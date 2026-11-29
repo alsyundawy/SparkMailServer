@@ -1015,7 +1015,7 @@ func (s *Server) handleFirewallMatrix(w http.ResponseWriter, r *http.Request) {
 		if cfg.Enabled && (cfg.ApplyFirewall || cfg.ApplyWAF) {
 			var cached cachedThreatCIDRsPayload
 			if s.loadJSONSetting(r.Context(), settingKeyIPBlocklistCache, &cached) && (len(cached.IPv4CIDRs) > 0 || len(cached.IPv6CIDRs) > 0) {
-				if _, bErr := s.pushThreatIPBlocklistsToAgent(r.Context(), cfg, cached.IPv4CIDRs, cached.IPv6CIDRs); bErr != nil {
+				if bErr := s.pushThreatIPBlocklistsToAgent(r.Context(), cfg, cached.IPv4CIDRs, cached.IPv6CIDRs); bErr != nil {
 					respondError(w, http.StatusBadRequest, bErr.Error())
 					return
 				}

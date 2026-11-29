@@ -95,16 +95,20 @@ func runBootstrapAdminCLI(ctx context.Context, repo *core.Repo, args []string, s
 	return json.NewEncoder(stdout).Encode(payload)
 }
 
-func syncRepoMapsToHost(ctx context.Context, repo *core.Repo, paths drivers.MailMapPaths) (map[string]any, error) {
+type syncMailboxRow struct {
+	accID, dom, lp, hash, status string
+	cosQuota, overrideQuota      int64
+}
+
+func syncRepoDomains(ctx context.Context, repo *core.Repo, paths drivers.MailMapPaths) (int, error) {
 	domains, err := repo.ListDomains(ctx, "")
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
-	domCount := 0
 	for _, dom := range domains {
 		res, pErr := drivers.ProvisionMailDomain(ctx, paths, dom.DomainName, dom.DKIMSelector, dom.MTASTSMode)
 		if pErr != nil {
-			return nil, fmt.Errorf("sync domain %s: %w", dom.DomainName, pErr)
+			return 0, fmt.Errorf("sync domain %s: %w", dom.DomainName, pErr)
 		}
 		if res != nil && res.DKIMRSADNS != "" && dom.DKIMRSAPublic == "" {
 			_, _ = repo.Store.Exec(ctx,
@@ -112,9 +116,11 @@ func syncRepoMapsToHost(ctx context.Context, repo *core.Repo, paths drivers.Mail
 				res.DKIMRSADNS, res.DKIMEd25519DNS, dom.ID,
 			)
 		}
-		domCount++
 	}
+	return len(domains), nil
+}
 
+func fetchSyncMailboxRows(ctx context.Context, repo *core.Repo) ([]syncMailboxRow, error) {
 	rows, err := repo.Store.Query(ctx,
 		`SELECT a.id, d.domain_name, a.local_part, a.password_hash, COALESCE(c.quota_mb, 10240), a.quota_override_mb, a.status
 		 FROM accounts a
@@ -127,34 +133,41 @@ func syncRepoMapsToHost(ctx context.Context, repo *core.Repo, paths drivers.Mail
 	}
 	defer func() { _ = rows.Close() }()
 
-	type syncRow struct {
-		accID, dom, lp, hash, status string
-		cosQuota, overrideQuota      int64
-	}
-	var items []syncRow
+	var items []syncMailboxRow
 	for rows.Next() {
-		var r syncRow
+		var r syncMailboxRow
 		if sErr := rows.Scan(&r.accID, &r.dom, &r.lp, &r.hash, &r.cosQuota, &r.overrideQuota, &r.status); sErr != nil {
 			return nil, sErr
 		}
 		items = append(items, r)
 	}
-	if err := rows.Err(); err != nil {
+	return items, rows.Err()
+}
+
+func resolveEffectiveQuotaMB(overrideQuota, cosQuota int64) int64 {
+	if overrideQuota > 0 {
+		return overrideQuota
+	}
+	if cosQuota > 0 {
+		return cosQuota
+	}
+	return 10240
+}
+
+func syncRepoMapsToHost(ctx context.Context, repo *core.Repo, paths drivers.MailMapPaths) (map[string]any, error) {
+	domCount, err := syncRepoDomains(ctx, repo, paths)
+	if err != nil {
 		return nil, err
 	}
-	// Close rows before writing back to SQLite in single-connection pool setups.
-	_ = rows.Close()
+	items, err := fetchSyncMailboxRows(ctx, repo)
+	if err != nil {
+		return nil, err
+	}
 
 	accCount := 0
 	for _, r := range items {
 		_ = repo.EnsureDefaultMailboxes(ctx, r.accID)
-		q := r.overrideQuota
-		if q <= 0 {
-			q = r.cosQuota
-		}
-		if q <= 0 {
-			q = 10240
-		}
+		q := resolveEffectiveQuotaMB(r.overrideQuota, r.cosQuota)
 		if sErr := drivers.SyncMailboxWithPaths(ctx, paths, drivers.MailboxSyncConfig{
 			DomainName:   r.dom,
 			LocalPart:    r.lp,

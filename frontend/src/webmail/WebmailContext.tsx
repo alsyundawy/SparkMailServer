@@ -14,6 +14,7 @@ import {
   createIdentityViaApi,
   createMailFolderViaApi,
   deleteBriefcaseFileViaApi,
+  deleteCalendarEventViaApi,
   deleteContactViaApi,
   deleteIdentityViaApi,
   deleteMailMessageViaApi,
@@ -133,9 +134,13 @@ import {
 import {
   clampListPaneWidth,
   readStoredListPaneWidth,
+  readStoredMailDensity,
   readStoredMailLayout,
+  readStoredThreadMode,
   writeStoredListPaneWidth,
+  writeStoredMailDensity,
   writeStoredMailLayout,
+  writeStoredThreadMode,
 } from "./utils/workspacePrefs";
 
 export interface WorkspacePrefs {
@@ -149,14 +154,16 @@ function loadInitialWorkspacePrefs(): WorkspacePrefs {
   return {
     layoutMode: readStoredMailLayout(),
     listPaneWidth: readStoredListPaneWidth(),
-    density: "comfortable",
-    threadMode: true,
+    density: readStoredMailDensity(),
+    threadMode: readStoredThreadMode(),
   };
 }
 
 function persistWorkspacePrefs(prefs: WorkspacePrefs): void {
   writeStoredMailLayout(prefs.layoutMode);
   writeStoredListPaneWidth(clampListPaneWidth(prefs.listPaneWidth));
+  writeStoredMailDensity(prefs.density);
+  writeStoredThreadMode(prefs.threadMode);
 }
 
 const STORAGE_KEY_PREFIX = "sparkmail_webmail_state_v3";
@@ -209,6 +216,22 @@ function mapPollingSecToInterval(
   return "15m";
 }
 
+function resolveRemoteSieveActionType(
+  action?: string,
+  actionType?: string,
+): SieveFilterRule["actionType"] {
+  if (actionType === "apply_tag" || action === "apply_tag") {
+    return "apply_tag";
+  }
+  if (actionType === "star" || action === "star") {
+    return "star";
+  }
+  if (actionType === "move_folder" || action === "fileinto") {
+    return "move_folder";
+  }
+  return "mark_read";
+}
+
 function mapRemoteSieveRules(
   cfg: MailClientConfigResponse,
   fallback: SieveFilterRule[],
@@ -217,18 +240,28 @@ function mapRemoteSieveRules(
   if (!remote || remote.length === 0) return fallback;
   return remote.map((r, idx) => {
     const hdr = (r.conditions?.[0]?.header ?? "subject").toLowerCase();
-    let field: SieveFilterRule["field"] = "subject";
-    if (hdr === "from") field = "sender";
-    let actionType: SieveFilterRule["actionType"] = "mark_read";
-    if (r.action === "fileinto") actionType = "move_folder";
+    const field: SieveFilterRule["field"] =
+      hdr === "from" ? "sender" : "subject";
     return {
       id: `sieve-remote-${idx}-${r.name}`,
       name: r.name || `Rule ${idx + 1}`,
-      enabled: true,
+      enabled: r.enabled ?? true,
       field,
       contains: r.conditions?.[0]?.value ?? "",
-      actionType,
+      actionType: resolveRemoteSieveActionType(r.action, r.action_type),
       actionValue: r.action_arg || undefined,
+      schedule: r.schedule
+        ? {
+            enabled: Boolean(r.schedule.enabled),
+            mode: r.schedule.mode ?? "time_of_day",
+            startTime: r.schedule.start_time ?? "08:00",
+            endTime: r.schedule.end_time ?? "18:00",
+            daysOfWeek: r.schedule.days_of_week ?? [1, 2, 3, 4, 5],
+            startDate: r.schedule.start_date,
+            endDate: r.schedule.end_date,
+            invertOutsideWindow: Boolean(r.schedule.invert_outside_window),
+          }
+        : undefined,
     };
   });
 }
@@ -270,6 +303,7 @@ function buildHydratedWebmailState(
       remote.live && remote.mappedCustomFolders.length > 0
         ? remote.mappedCustomFolders
         : prev.customFolders,
+    calendars: pickLiveOrPrev(remote.mappedCalendars, prev.calendars),
     events: remote.live ? remote.mappedEvents : prev.events,
     briefcaseFiles: pickLiveOrPrev(
       remote.mappedBriefcaseFiles,
@@ -691,7 +725,9 @@ export interface WebmailContextValue {
   readonly updateNote: (id: string, patch: Partial<NoteItem>) => void;
   readonly deleteNote: (id: string) => void;
   readonly addAppPassword: (
-    item: Omit<AppPasswordItem, "id" | "createdAt" | "lastUsed">,
+    item: Omit<AppPasswordItem, "id" | "createdAt" | "lastUsed"> & {
+      id?: string;
+    },
   ) => void;
   readonly revokeAppPassword: (id: string) => void;
   readonly revokeSession: (id: string) => void;
@@ -791,6 +827,28 @@ export function WebmailProvider({
       const remote = await loadRemoteBootstrap(account?.email);
       const clientCfg = await fetchClientConfigViaApi();
       if (!active) return;
+      if (clientCfg?.preferences) {
+        const rp = clientCfg.preferences;
+        setWorkspacePrefs((prev) => {
+          const layout =
+            rp.layout_mode === "bottom" ||
+            rp.layout_mode === "list" ||
+            rp.layout_mode === "right"
+              ? rp.layout_mode
+              : prev.layoutMode;
+          const density =
+            rp.density === "compact" || rp.density === "comfortable"
+              ? rp.density
+              : prev.density;
+          const threadMode =
+            typeof rp.conversations_on === "boolean"
+              ? rp.conversations_on
+              : prev.threadMode;
+          const next = { ...prev, layoutMode: layout, density, threadMode };
+          persistWorkspacePrefs(next);
+          return next;
+        });
+      }
       if (clientCfg?.policy) {
         setEffectivePolicy(clientCfg.policy);
       }
@@ -933,9 +991,15 @@ export function WebmailProvider({
       });
       if (isOnline) {
         void sendMailViaApi({
+          from_email: msg.senderEmail,
           to: payload.to,
+          cc: payload.cc,
+          bcc: payload.bcc,
           subject: payload.subject,
           body: payload.body,
+          body_html: msg.bodyHtml,
+          priority: payload.priority,
+          read_receipt_requested: payload.readReceiptRequested,
         })
           .then(async () => {
             const refreshed = await fetchMessagesViaApi(
@@ -998,6 +1062,7 @@ export function WebmailProvider({
 
   const sendReply = useCallback(
     (messageId: string, body: string, bodyHtml?: string) => {
+      const targetMsg = state.messages.find((m) => m.id === messageId);
       const cleanHtml = bodyHtml
         ? sanitizeEmailHtml(bodyHtml)
         : plainTextToSimpleHtml(body);
@@ -1018,9 +1083,23 @@ export function WebmailProvider({
             : m,
         ),
       }));
-      showToast("Reply sent.");
+      if (isOnline && targetMsg) {
+        const replyTo = targetMsg.senderEmail || targetMsg.recipients[0];
+        if (replyTo) {
+          const rawSubj = targetMsg.subject || "(No subject)";
+          const replySubj = /^re:/i.test(rawSubj) ? rawSubj : `Re: ${rawSubj}`;
+          void sendMailViaApi({
+            from_email: state.userProfile.email,
+            to: [replyTo],
+            subject: replySubj,
+            body,
+            body_html: cleanHtml || undefined,
+          }).catch(() => undefined);
+        }
+      }
+      showToast(isOnline ? "Reply sent." : "Reply queued offline.");
     },
-    [isOnline, state.userProfile, showToast],
+    [isOnline, state.messages, state.userProfile, showToast],
   );
 
   const moveMessagesToFolder = useCallback(
@@ -1314,22 +1393,42 @@ export function WebmailProvider({
 
   const addCalendarEvent = useCallback(
     (ev: Omit<CalendarEvent, "id">) => {
+      const tempId = `evt-${Date.now()}`;
+      const calId = ev.calendarId || state.calendars[0]?.id || "cal-work";
       setState((prev) => ({
         ...prev,
-        events: [...prev.events, { ...ev, id: `evt-${Date.now()}` }],
+        events: [...prev.events, { ...ev, calendarId: calId, id: tempId }],
       }));
-      void createCalendarEventViaApi({
-        calendarId: ev.calendarId,
-        title: ev.title,
-        date: ev.date,
-        startTime: ev.startTime,
-        endTime: ev.endTime,
-        location: ev.location ?? "",
-        recurrence: ev.recurrence,
-      }).catch(() => undefined);
+      if (isOnline) {
+        void createCalendarEventViaApi({
+          calendarId: calId,
+          title: ev.title,
+          date: ev.date,
+          startTime: ev.startTime,
+          endTime: ev.endTime,
+          location: ev.location ?? "",
+          recurrence: ev.recurrence,
+        })
+          .then((srv) => {
+            if (!srv?.id) return;
+            setState((prev) => ({
+              ...prev,
+              events: prev.events.map((item) =>
+                item.id === tempId
+                  ? {
+                      ...item,
+                      id: srv.id ?? item.id,
+                      calendarId: srv.calendarId ?? item.calendarId,
+                    }
+                  : item,
+              ),
+            }));
+          })
+          .catch(() => undefined);
+      }
       showToast(`Event "${ev.title}" created.`);
     },
-    [showToast],
+    [isOnline, showToast, state.calendars],
   );
 
   const deleteCalendarEvent = useCallback(
@@ -1338,9 +1437,12 @@ export function WebmailProvider({
         ...prev,
         events: prev.events.filter((e) => e.id !== id),
       }));
+      if (isOnline) {
+        void deleteCalendarEventViaApi(id).catch(() => undefined);
+      }
       showToast("Event removed.");
     },
-    [showToast],
+    [isOnline, showToast],
   );
 
   const toggleCalendarVisibility = useCallback((calId: string) => {
@@ -1435,14 +1537,23 @@ export function WebmailProvider({
     [showToast],
   );
 
-  const toggleContactFavorite = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      contacts: prev.contacts.map((c) =>
-        c.id === id ? { ...c, isFavorite: !c.isFavorite } : c,
-      ),
-    }));
-  }, []);
+  const toggleContactFavorite = useCallback(
+    (id: string) => {
+      let updatedContact: Contact | null = null;
+      setState((prev) => ({
+        ...prev,
+        contacts: prev.contacts.map((c) => {
+          if (c.id !== id) return c;
+          updatedContact = { ...c, isFavorite: !c.isFavorite };
+          return updatedContact;
+        }),
+      }));
+      if (isOnline && updatedContact && !(updatedContact as Contact).isGal) {
+        void upsertContactViaApi(updatedContact).catch(() => undefined);
+      }
+    },
+    [isOnline],
+  );
 
   const bulkAssignGroup = useCallback(
     (ids: string[], groupId: `group:${string}`) => {
@@ -1547,21 +1658,31 @@ export function WebmailProvider({
 
   const addBriefcaseFile = useCallback(
     (file: Omit<BriefcaseFile, "id">, rawContent = "") => {
+      const tempId = `file-${Date.now()}`;
       setState((prev) => ({
         ...prev,
-        briefcaseFiles: [
-          { ...file, id: `file-${Date.now()}` },
-          ...prev.briefcaseFiles,
-        ],
+        briefcaseFiles: [{ ...file, id: tempId }, ...prev.briefcaseFiles],
       }));
-      void uploadBriefcaseFileViaApi({
-        path: file.name,
-        contentType: "text/plain",
-        content: rawContent || `Uploaded ${file.name}`,
-      }).catch(() => undefined);
+      if (isOnline) {
+        void uploadBriefcaseFileViaApi({
+          path: file.name,
+          contentType: "text/plain",
+          content: rawContent || `Uploaded ${file.name}`,
+        })
+          .then((uploaded) => {
+            if (!uploaded?.id) return;
+            setState((prev) => ({
+              ...prev,
+              briefcaseFiles: prev.briefcaseFiles.map((f) =>
+                f.id === tempId ? { ...f, id: uploaded.id } : f,
+              ),
+            }));
+          })
+          .catch(() => undefined);
+      }
       showToast(`Uploaded "${file.name}".`);
     },
-    [showToast],
+    [isOnline, showToast],
   );
 
   const deleteBriefcaseFile = useCallback(
@@ -1672,10 +1793,14 @@ export function WebmailProvider({
   );
 
   const addAppPassword = useCallback(
-    (item: Omit<AppPasswordItem, "id" | "createdAt" | "lastUsed">) => {
+    (
+      item: Omit<AppPasswordItem, "id" | "createdAt" | "lastUsed"> & {
+        id?: string;
+      },
+    ) => {
       const next: AppPasswordItem = {
         ...item,
-        id: `ap-${Date.now()}`,
+        id: item.id ?? `ap-${Date.now()}`,
         createdAt: new Date().toLocaleDateString("id-ID"),
         lastUsed: "Never",
       };

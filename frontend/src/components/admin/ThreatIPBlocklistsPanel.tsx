@@ -409,24 +409,32 @@ export const ThreatIPBlocklistsPanel: React.FC<
 
         {/* Enforcement Plane Toggles + Stats */}
         <div className="grid grid-cols-1 gap-3 rounded-xl border border-border-subtle bg-bg-elevated p-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="flex cursor-pointer items-center gap-2.5 text-xs text-text-primary">
+          <div className="flex items-start gap-2.5 text-xs text-text-primary">
             <input
+              id="threat-blocklist-enabled"
               type="checkbox"
               checked={settings.enabled}
               onChange={(e) =>
                 setSettings((prev) => ({ ...prev, enabled: e.target.checked }))
               }
+              className="min-w-6 min-h-6 w-6 h-6 cursor-pointer shrink-0 accent-blue-600"
             />
-            <span>
-              <strong className="block">Enable Incoming Blocklists</strong>
+            <div className="min-w-0">
+              <label
+                htmlFor="threat-blocklist-enabled"
+                className="block cursor-pointer font-semibold"
+              >
+                Enable Incoming Blocklists
+              </label>
               <span className="text-text-secondary">
                 Master switch for perimeter drops
               </span>
-            </span>
-          </label>
+            </div>
+          </div>
 
-          <label className="flex cursor-pointer items-center gap-2.5 text-xs text-text-primary">
+          <div className="flex items-start gap-2.5 text-xs text-text-primary">
             <input
+              id="threat-blocklist-firewall"
               type="checkbox"
               checked={settings.apply_firewall}
               onChange={(e) =>
@@ -435,19 +443,24 @@ export const ThreatIPBlocklistsPanel: React.FC<
                   apply_firewall: e.target.checked,
                 }))
               }
+              className="min-w-6 min-h-6 w-6 h-6 cursor-pointer shrink-0 accent-blue-600"
             />
-            <span>
-              <strong className="block">
+            <div className="min-w-0">
+              <label
+                htmlFor="threat-blocklist-firewall"
+                className="block cursor-pointer font-semibold"
+              >
                 Host Firewall (nftables/firewalld)
-              </strong>
+              </label>
               <span className="text-text-secondary">
                 Drop before SMTP, IMAP & HTTP/S
               </span>
-            </span>
-          </label>
+            </div>
+          </div>
 
-          <label className="flex cursor-pointer items-center gap-2.5 text-xs text-text-primary">
+          <div className="flex items-start gap-2.5 text-xs text-text-primary">
             <input
+              id="threat-blocklist-waf"
               type="checkbox"
               checked={settings.apply_waf}
               onChange={(e) =>
@@ -456,14 +469,20 @@ export const ThreatIPBlocklistsPanel: React.FC<
                   apply_waf: e.target.checked,
                 }))
               }
+              className="min-w-6 min-h-6 w-6 h-6 cursor-pointer shrink-0 accent-blue-600"
             />
-            <span>
-              <strong className="block">Coraza WAF (HTTP 403 Deny)</strong>
+            <div className="min-w-0">
+              <label
+                htmlFor="threat-blocklist-waf"
+                className="block cursor-pointer font-semibold"
+              >
+                Coraza WAF (HTTP 403 Deny)
+              </label>
               <span className="text-text-secondary">
                 Enforce @ipMatchFromFile on :443/:19443
               </span>
-            </span>
-          </label>
+            </div>
+          </div>
 
           <div className="flex flex-col justify-center gap-1 text-xs">
             <label
@@ -572,43 +591,49 @@ export const ThreatIPBlocklistsPanel: React.FC<
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <label className="flex flex-1 cursor-pointer items-start gap-2.5">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleFeed(feed.id)}
-                      className="mt-0.5"
-                    />
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-semibold text-text-primary wrap-break-word">
-                          {feed.name}
-                        </span>
-                        <code className="rounded bg-bg-card px-1.5 py-0.5 font-mono text-[11px] text-accent-text border border-border-subtle">
-                          {feed.id}
-                        </code>
-                      </div>
-                      <p className="text-[11px] text-text-secondary wrap-break-word">
-                        {feed.description}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-text-muted">
-                        <span className="font-mono break-all">{feed.url}</span>
-                        <a
-                          href={feed.homepage}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-0.5 text-accent-text hover:underline shrink-0"
-                        >
-                          Source <ExternalLink className="h-2.5 w-2.5" />
-                        </a>
-                      </div>
-                      {result?.error ? (
-                        <p className="text-[11px] text-status-warning wrap-break-word">
-                          {result.status}: {result.error}
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <div className="flex items-start gap-2.5">
+                      <input
+                        id={`threat-feed-${feed.id}`}
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleFeed(feed.id)}
+                        className="min-w-6 min-h-6 w-6 h-6 cursor-pointer shrink-0 accent-blue-600"
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <label
+                            htmlFor={`threat-feed-${feed.id}`}
+                            className="cursor-pointer text-xs font-semibold text-text-primary wrap-break-word"
+                          >
+                            {feed.name}
+                          </label>
+                          <code className="rounded bg-bg-card px-1.5 py-0.5 font-mono text-[11px] text-accent-text border border-border-subtle">
+                            {feed.id}
+                          </code>
+                        </div>
+                        <p className="text-[11px] text-text-secondary wrap-break-word">
+                          {feed.description}
                         </p>
-                      ) : null}
+                      </div>
                     </div>
-                  </label>
+                    <div className="flex flex-wrap items-center gap-2 pl-6 text-[11px] text-text-muted">
+                      <span className="font-mono break-all">{feed.url}</span>
+                      <a
+                        href={feed.homepage}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="min-h-6 inline-flex items-center gap-1 px-1.5 rounded text-accent-text hover:underline shrink-0"
+                      >
+                        Source <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                    {result?.error ? (
+                      <p className="pl-6 text-[11px] text-status-warning wrap-break-word">
+                        {result.status}: {result.error}
+                      </p>
+                    ) : null}
+                  </div>
                   <StatusBadge label={badgeLabel} tone={badgeTone} />
                 </div>
               </div>

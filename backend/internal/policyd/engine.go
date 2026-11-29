@@ -103,6 +103,97 @@ func (e *Engine) finalizeDecision(ctx context.Context, cfg PolicySettings, req P
 	return dec
 }
 
+func (e *Engine) evaluateACLAndQuota(
+	ctx context.Context,
+	cfg PolicySettings,
+	req PolicyRequest,
+	ipPrefix string,
+	now time.Time,
+	dec *PolicyDecision,
+) bool {
+	if listVerdict, listReason := CheckPolicyAccessLists(ctx, e.DB, req); listVerdict == "blacklist" {
+		dec.Verdict = "REJECT"
+		dec.Stage = "cbpolicyd_acl"
+		dec.Reasons = []string{listReason}
+		dec.Action = "REJECT 554 5.7.1 Access denied by SparkMail policy (" + listReason + ")"
+		return true
+	} else if listVerdict == "whitelist" {
+		dec.Stage = "cbpolicyd_whitelist"
+		dec.Reasons = []string{listReason}
+		dec.Action = "PREPEND X-SparkMail-Policyd: stage=whitelist score=0.00"
+		return true
+	}
+
+	scope := strings.TrimSpace(req.SASLUsername)
+	if scope == "" {
+		scope = ipPrefix
+	}
+	if exceeded, _, _, qReason, qErr := CheckAndIncrementQuota(ctx, e.DB, scope, req.Size, cfg, now); qErr == nil && exceeded {
+		dec.Verdict = "DEFER_IF_PERMIT"
+		dec.Stage = "cbpolicyd_quota"
+		dec.Reasons = []string{qReason}
+		dec.Action = "DEFER_IF_PERMIT 451 4.7.1 Rate limit exceeded: " + qReason
+		return true
+	}
+
+	if cfg.BypassSASLAuth && strings.TrimSpace(req.SASLUsername) != "" {
+		dec.Stage = "sasl_authenticated"
+		dec.Reasons = []string{"sasl_user:" + req.SASLUsername}
+		dec.Action = "PREPEND X-SparkMail-Policyd: stage=sasl_bypass score=0.00"
+		return true
+	}
+	return false
+}
+
+func (e *Engine) evaluateWeightsAndGreylist(
+	ctx context.Context,
+	cfg PolicySettings,
+	req PolicyRequest,
+	now time.Time,
+	dec *PolicyDecision,
+) bool {
+	score, reasons := EvaluateWeights(ctx, req, cfg, e.Resolver, e.Cache)
+	if cfg.ThreatIntelEnabled && e.ThreatCheck != nil && cfg.ThreatIntelPenalty > 0 {
+		if _, senderDom, ok := strings.Cut(NormalizeEmailAddress(req.Sender), "@"); ok && senderDom != "" {
+			if hit, feed := e.ThreatCheck(ctx, senderDom); hit {
+				score += cfg.ThreatIntelPenalty
+				reasons = append(reasons, fmt.Sprintf("threat_intel_%s(+%.1f)", feed, cfg.ThreatIntelPenalty))
+			}
+		}
+	}
+	dec.Score = score
+	dec.Reasons = append(dec.Reasons, reasons...)
+
+	if score >= cfg.RejectThreshold {
+		dec.Verdict = "REJECT"
+		dec.Stage = "policyd_weight"
+		dec.Action = fmt.Sprintf("REJECT 550 5.7.1 Rejected by sparkmail-policyd (score=%.2f >= %.2f)", score, cfg.RejectThreshold)
+		return true
+	}
+	if score >= cfg.DeferThreshold {
+		dec.Verdict = "DEFER_IF_PERMIT"
+		dec.Stage = "policyd_weight"
+		dec.Action = fmt.Sprintf("DEFER_IF_PERMIT 450 4.7.1 Temporarily deferred by sparkmail-policyd (score=%.2f)", score)
+		return true
+	}
+
+	if strings.EqualFold(req.ProtocolState, "END-OF-MESSAGE") {
+		return false
+	}
+	allowed, waitSec, gStage, gErr := CheckAndUpdateGreylist(ctx, e.DB, req.ClientAddress, req.Sender, req.Recipient, cfg, now)
+	if gErr == nil && !allowed {
+		dec.Verdict = "DEFER_IF_PERMIT"
+		dec.Stage = "postgrey_greyfix"
+		dec.Reasons = append(dec.Reasons, gStage)
+		dec.Action = fmt.Sprintf("DEFER_IF_PERMIT 450 4.2.0 Greylisted by sparkmail-policyd, retry in %ds", waitSec)
+		return true
+	}
+	if gStage != "" {
+		dec.Reasons = append(dec.Reasons, gStage)
+	}
+	return false
+}
+
 // Evaluate runs all 5 merged policy modules sequentially with early allow/block/defer short-circuiting.
 func (e *Engine) Evaluate(ctx context.Context, req PolicyRequest) PolicyDecision {
 	start := time.Now()
@@ -122,86 +213,14 @@ func (e *Engine) Evaluate(ctx context.Context, req PolicyRequest) PolicyDecision
 		return e.finalizeDecision(ctx, cfg, req, dec)
 	}
 
-	// Stage 1: cbpolicyd whitelist/blacklist + SASL outbound quota tracking
-	if listVerdict, listReason := CheckPolicyAccessLists(ctx, e.DB, req); listVerdict == "blacklist" {
-		dec.Verdict = "REJECT"
-		dec.Stage = "cbpolicyd_acl"
-		dec.Reasons = []string{listReason}
-		dec.Action = "REJECT 554 5.7.1 Access denied by SparkMail policy (" + listReason + ")"
-		dec.LatencyMS = time.Since(start).Milliseconds()
-		return e.finalizeDecision(ctx, cfg, req, dec)
-	} else if listVerdict == "whitelist" {
-		dec.Stage = "cbpolicyd_whitelist"
-		dec.Reasons = []string{listReason}
-		dec.Action = "PREPEND X-SparkMail-Policyd: stage=whitelist score=0.00"
+	if e.evaluateACLAndQuota(ctx, cfg, req, ipPrefix, now, &dec) {
 		dec.LatencyMS = time.Since(start).Milliseconds()
 		return e.finalizeDecision(ctx, cfg, req, dec)
 	}
 
-	scope := strings.TrimSpace(req.SASLUsername)
-	if scope == "" {
-		scope = ipPrefix
-	}
-	if exceeded, _, _, qReason, qErr := CheckAndIncrementQuota(ctx, e.DB, scope, req.Size, cfg, now); qErr == nil && exceeded {
-		dec.Verdict = "DEFER_IF_PERMIT"
-		dec.Stage = "cbpolicyd_quota"
-		dec.Reasons = []string{qReason}
-		dec.Action = "DEFER_IF_PERMIT 451 4.7.1 Rate limit exceeded: " + qReason
+	if e.evaluateWeightsAndGreylist(ctx, cfg, req, now, &dec) {
 		dec.LatencyMS = time.Since(start).Milliseconds()
 		return e.finalizeDecision(ctx, cfg, req, dec)
-	}
-
-	// Authenticated SASL users bypass inbound DNSBL & greylisting cleanly
-	if cfg.BypassSASLAuth && strings.TrimSpace(req.SASLUsername) != "" {
-		dec.Stage = "sasl_authenticated"
-		dec.Reasons = []string{"sasl_user:" + req.SASLUsername}
-		dec.Action = "PREPEND X-SparkMail-Policyd: stage=sasl_bypass score=0.00"
-		dec.LatencyMS = time.Since(start).Milliseconds()
-		return e.finalizeDecision(ctx, cfg, req, dec)
-	}
-
-	// Stage 2: policyd-weight heuristic + multi-DNSBL scoring via Unbound 127.0.0.1:53
-	score, reasons := EvaluateWeights(ctx, req, cfg, e.Resolver, e.Cache)
-	if cfg.ThreatIntelEnabled && e.ThreatCheck != nil && cfg.ThreatIntelPenalty > 0 {
-		if _, senderDom, ok := strings.Cut(NormalizeEmailAddress(req.Sender), "@"); ok && senderDom != "" {
-			if hit, feed := e.ThreatCheck(ctx, senderDom); hit {
-				score += cfg.ThreatIntelPenalty
-				reasons = append(reasons, fmt.Sprintf("threat_intel_%s(+%.1f)", feed, cfg.ThreatIntelPenalty))
-			}
-		}
-	}
-	dec.Score = score
-	dec.Reasons = append(dec.Reasons, reasons...)
-
-	if score >= cfg.RejectThreshold {
-		dec.Verdict = "REJECT"
-		dec.Stage = "policyd_weight"
-		dec.Action = fmt.Sprintf("REJECT 550 5.7.1 Rejected by sparkmail-policyd (score=%.2f >= %.2f)", score, cfg.RejectThreshold)
-		dec.LatencyMS = time.Since(start).Milliseconds()
-		return e.finalizeDecision(ctx, cfg, req, dec)
-	}
-	if score >= cfg.DeferThreshold {
-		dec.Verdict = "DEFER_IF_PERMIT"
-		dec.Stage = "policyd_weight"
-		dec.Action = fmt.Sprintf("DEFER_IF_PERMIT 450 4.7.1 Temporarily deferred by sparkmail-policyd (score=%.2f)", score)
-		dec.LatencyMS = time.Since(start).Milliseconds()
-		return e.finalizeDecision(ctx, cfg, req, dec)
-	}
-
-	// Stage 3: postgrey + Greyfix subnet-aware greylisting with VERP normalization
-	if !strings.EqualFold(req.ProtocolState, "END-OF-MESSAGE") {
-		allowed, waitSec, gStage, gErr := CheckAndUpdateGreylist(ctx, e.DB, req.ClientAddress, req.Sender, req.Recipient, cfg, now)
-		if gErr == nil && !allowed {
-			dec.Verdict = "DEFER_IF_PERMIT"
-			dec.Stage = "postgrey_greyfix"
-			dec.Reasons = append(dec.Reasons, gStage)
-			dec.Action = fmt.Sprintf("DEFER_IF_PERMIT 450 4.2.0 Greylisted by sparkmail-policyd, retry in %ds", waitSec)
-			dec.LatencyMS = time.Since(start).Milliseconds()
-			return e.finalizeDecision(ctx, cfg, req, dec)
-		}
-		if gStage != "" {
-			dec.Reasons = append(dec.Reasons, gStage)
-		}
 	}
 
 	// Stage 4: mtpolicyd annotation header

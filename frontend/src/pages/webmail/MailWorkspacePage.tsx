@@ -140,7 +140,7 @@ export const MailWorkspacePage: React.FC<MailWorkspacePageProps> = ({
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
-              <ShieldAlert className="w-4 h-4 text-amber-600" />
+              <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>
                 SparkMailServer Self-Service Quarantine Queue (Rspamd Held
                 Messages)
@@ -194,7 +194,7 @@ export const MailWorkspacePage: React.FC<MailWorkspacePageProps> = ({
                         void handleQuarantineAction(item.qid, "delete")
                       }
                       aria-label={`Delete quarantined ${item.qid}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-red-300 dark:border-red-800 px-2 py-1 font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-300 dark:border-red-800 px-2 py-1 font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-50"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       Delete

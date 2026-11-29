@@ -163,7 +163,7 @@ export function MailThreadList(props: MailThreadListProps) {
   const renderMessageListRows = (): React.ReactNode => {
     if (filteredMessages.length === 0) {
       return (
-        <div className="p-8 text-center space-y-2 text-slate-500">
+        <div className="p-8 text-center space-y-2 text-slate-600 dark:text-slate-400">
           <ArrowUpDown className="w-8 h-8 mx-auto opacity-30" />
           <p className="text-sm font-medium">No messages match this view.</p>
         </div>
@@ -283,13 +283,25 @@ export function MailThreadList(props: MailThreadListProps) {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <input
-              type="checkbox"
-              checked={allChecked}
-              onChange={props.onToggleSelectAll}
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={allChecked}
+              onClick={props.onToggleSelectAll}
               aria-label="Select all visible messages"
-              className="w-4 h-4 rounded accent-blue-600 cursor-pointer shrink-0"
-            />
+              className="min-w-6 min-h-6 w-6 h-6 inline-flex items-center justify-center rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+            >
+              <span
+                aria-hidden="true"
+                className={`w-4 h-4 rounded border flex items-center justify-center text-[10px] font-bold transition-colors ${
+                  allChecked
+                    ? "bg-blue-600 border-blue-600 text-white"
+                    : "border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-900"
+                }`}
+              >
+                {allChecked ? "✓" : ""}
+              </span>
+            </button>
             <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
               {activeFolderLabel} ({filteredMessages.length})
             </span>
@@ -304,7 +316,7 @@ export function MailThreadList(props: MailThreadListProps) {
               className={`min-h-8 px-2 rounded-lg text-xs inline-flex items-center gap-1 ${
                 threadMode
                   ? "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-semibold"
-                  : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -349,8 +361,8 @@ export function MailThreadList(props: MailThreadListProps) {
                   aria-label={m.label}
                   className={`p-1.5 rounded-md ${
                     layoutMode === m.id
-                      ? "bg-white dark:bg-slate-900 text-blue-600 shadow-xs"
-                      : "text-slate-500"
+                      ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs"
+                      : "text-slate-600 dark:text-slate-400"
                   }`}
                 >
                   {m.icon}
@@ -452,8 +464,8 @@ export function MailThreadList(props: MailThreadListProps) {
             aria-expanded={showAdvanced}
             className={`min-h-9.5 min-w-9.5 flex items-center justify-center rounded-xl border ${
               showAdvanced
-                ? "bg-blue-50 border-blue-200 text-blue-600 dark:bg-blue-950/60"
-                : "border-slate-200 dark:border-slate-800 text-slate-500"
+                ? "bg-blue-50 border-blue-200 text-blue-600 dark:text-blue-400 dark:bg-blue-950/60 dark:border-blue-800"
+                : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400"
             }`}
           >
             <SlidersHorizontal className="w-4 h-4" />
@@ -645,7 +657,7 @@ export function MailThreadList(props: MailThreadListProps) {
                 type="button"
                 onClick={() => props.onBulkAction({ type: "delete" })}
                 aria-label="Delete selected"
-                className="p-1.5 rounded-lg text-red-600 hover:bg-white/70 dark:hover:bg-slate-800"
+                className="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-white/70 dark:hover:bg-slate-800"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

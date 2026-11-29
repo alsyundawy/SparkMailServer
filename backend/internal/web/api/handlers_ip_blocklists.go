@@ -66,13 +66,13 @@ func (s *Server) loadWAFPolicyForAgent(ctx context.Context) (string, []string) {
 	return wafCfg.WAFMode, wafCfg.ActiveProfiles
 }
 
-func (s *Server) pushThreatIPBlocklistsToAgent(ctx context.Context, cfg gateway.IPBlocklistConfig, v4, v6 []string) (*agentv1.SyncThreatIPBlocklistsResponse, error) {
+func (s *Server) pushThreatIPBlocklistsToAgent(ctx context.Context, cfg gateway.IPBlocklistConfig, v4, v6 []string) error {
 	if s.Agent == nil {
-		return nil, nil
+		return nil
 	}
 	rpc, err := s.Agent.Service()
 	if err != nil {
-		return nil, err
+		return err
 	}
 	applyFW := cfg.Enabled && cfg.ApplyFirewall
 	applyWAF := cfg.Enabled && cfg.ApplyWAF
@@ -81,7 +81,7 @@ func (s *Server) pushThreatIPBlocklistsToAgent(ctx context.Context, cfg gateway.
 		v6 = nil
 	}
 	wafMode, profiles := s.loadWAFPolicyForAgent(ctx)
-	return rpc.SyncThreatIPBlocklists(ctx, &agentv1.SyncThreatIPBlocklistsRequest{
+	_, err = rpc.SyncThreatIPBlocklists(ctx, &agentv1.SyncThreatIPBlocklistsRequest{
 		ApplyFirewall:  applyFW,
 		ApplyWaf:       applyWAF,
 		WafMode:        wafMode,
@@ -89,6 +89,7 @@ func (s *Server) pushThreatIPBlocklistsToAgent(ctx context.Context, cfg gateway.
 		Ipv4Cidrs:      v4,
 		Ipv6Cidrs:      v6,
 	})
+	return err
 }
 
 func (s *Server) handleFirewallThreatBlocklists(w http.ResponseWriter, r *http.Request) {
@@ -120,7 +121,7 @@ func (s *Server) handleFirewallThreatBlocklists(w http.ResponseWriter, r *http.R
 		}
 		var cached cachedThreatCIDRsPayload
 		_ = s.loadJSONSetting(r.Context(), settingKeyIPBlocklistCache, &cached)
-		if _, err := s.pushThreatIPBlocklistsToAgent(r.Context(), cfg, cached.IPv4CIDRs, cached.IPv6CIDRs); err != nil {
+		if err := s.pushThreatIPBlocklistsToAgent(r.Context(), cfg, cached.IPv4CIDRs, cached.IPv6CIDRs); err != nil {
 			cfg.LastError = err.Error()
 			_ = s.saveJSONSetting(r.Context(), settingKeyIPBlocklists, cfg)
 			respondError(w, http.StatusBadRequest, err.Error())
@@ -198,7 +199,7 @@ func (s *Server) handleFirewallThreatBlocklists(w http.ResponseWriter, r *http.R
 		cfg.LastSyncedAt = &now
 		cfg.LastError = ""
 
-		if _, aErr := s.pushThreatIPBlocklistsToAgent(syncCtx, cfg, v4, v6); aErr != nil {
+		if aErr := s.pushThreatIPBlocklistsToAgent(syncCtx, cfg, v4, v6); aErr != nil {
 			cfg.LastError = aErr.Error()
 			_ = s.saveJSONSetting(r.Context(), settingKeyIPBlocklists, cfg)
 			respondError(w, http.StatusBadRequest, aErr.Error())

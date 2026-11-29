@@ -314,7 +314,7 @@ export const AliasesPage: React.FC<AliasesPageProps> = ({
     link.setAttribute("download", "sparkmail_aliases.csv");
     document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
+    link.remove();
   };
 
   const filteredAliases = aliases.filter((a) => {
@@ -352,7 +352,7 @@ export const AliasesPage: React.FC<AliasesPageProps> = ({
           {r.destination_emails.map((d) => (
             <span
               key={d}
-              className="inline-block rounded bg-bg-surface px-1.5 py-0.5 font-mono text-[11px] text-accent-primary border border-border-subtle"
+              className="inline-block rounded bg-bg-surface px-1.5 py-0.5 font-mono text-[11px] text-accent-text border border-border-subtle"
             >
               {d}
             </span>
@@ -432,19 +432,17 @@ export const AliasesPage: React.FC<AliasesPageProps> = ({
       />
 
       {notice ? (
-        <div
-          role="status"
-          className="rounded-lg border border-status-ok/40 bg-status-ok/10 px-3 py-2 text-xs text-status-ok font-medium flex justify-between items-center"
-        >
+        <output className="rounded-lg border border-status-ok/40 bg-status-ok/10 px-3 py-2 text-xs text-status-ok font-medium flex justify-between items-center">
           <span>{notice}</span>
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="text-text-secondary hover:text-text-primary"
+            aria-label="Dismiss notice"
+            className="min-h-6 min-w-6 inline-flex items-center justify-center rounded text-text-secondary hover:text-text-primary"
           >
             <X className="h-3.5 w-3.5" />
           </button>
-        </div>
+        </output>
       ) : null}
 
       {errorMsg ? (
@@ -724,7 +722,7 @@ export const AliasesPage: React.FC<AliasesPageProps> = ({
                     onChange={(e) => setFormKeepLocalCopy(e.target.checked)}
                     className="rounded border-border-subtle text-accent-primary focus:ring-accent-primary/20"
                   />
-                  Keep Local Copy (if local mailbox exists)
+                  <span>Keep Local Copy (if local mailbox exists)</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer text-xs text-text-secondary">
                   <input
@@ -733,7 +731,7 @@ export const AliasesPage: React.FC<AliasesPageProps> = ({
                     onChange={(e) => setFormActive(e.target.checked)}
                     className="rounded border-border-subtle text-accent-primary focus:ring-accent-primary/20"
                   />
-                  Active
+                  <span>Active</span>
                 </label>
               </div>
 

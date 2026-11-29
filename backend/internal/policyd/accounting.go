@@ -33,6 +33,23 @@ func matchPolicyPattern(pattern, target string) bool {
 	return false
 }
 
+func evaluateAccessEntry(kind, pat, note, ip, sender, rcpt string) (string, string, bool) {
+	if !matchPolicyPattern(pat, ip) && !matchPolicyPattern(pat, sender) && !matchPolicyPattern(pat, rcpt) {
+		return "", "", false
+	}
+	if strings.EqualFold(kind, "whitelist") {
+		return "whitelist", "cbpolicyd_whitelist:" + pat, true
+	}
+	if strings.EqualFold(kind, "blacklist") {
+		msg := "cbpolicyd_blacklist:" + pat
+		if strings.TrimSpace(note) != "" {
+			msg += " (" + note + ")"
+		}
+		return "blacklist", msg, true
+	}
+	return "", "", false
+}
+
 // CheckPolicyAccessLists checks cbpolicyd/control-plane blacklist & whitelist entries.
 func CheckPolicyAccessLists(ctx context.Context, db *store.Store, req PolicyRequest) (verdict string, reason string) {
 	if db == nil {
@@ -53,17 +70,8 @@ func CheckPolicyAccessLists(ctx context.Context, db *store.Store, req PolicyRequ
 		if sErr := rows.Scan(&kind, &pat, &note); sErr != nil {
 			continue
 		}
-		if matchPolicyPattern(pat, ip) || matchPolicyPattern(pat, sender) || matchPolicyPattern(pat, rcpt) {
-			if strings.EqualFold(kind, "whitelist") {
-				return "whitelist", "cbpolicyd_whitelist:" + pat
-			}
-			if strings.EqualFold(kind, "blacklist") {
-				msg := "cbpolicyd_blacklist:" + pat
-				if strings.TrimSpace(note) != "" {
-					msg += " (" + note + ")"
-				}
-				return "blacklist", msg
-			}
+		if v, r, matched := evaluateAccessEntry(kind, pat, note, ip, sender, rcpt); matched {
+			return v, r
 		}
 	}
 	_ = rows.Err()

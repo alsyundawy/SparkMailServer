@@ -135,7 +135,10 @@ function CalendarEventModalInner({
                 className={INPUT_CLS}
               />
               {errors.title && (
-                <p role="alert" className="mt-1 text-xs text-red-600">
+                <p
+                  role="alert"
+                  className="mt-1 text-xs text-red-600 dark:text-red-400"
+                >
                   {errors.title}
                 </p>
               )}
@@ -213,7 +216,10 @@ function CalendarEventModalInner({
                   className={INPUT_CLS}
                 />
                 {errors.endTime && (
-                  <p role="alert" className="mt-1 text-xs text-red-600">
+                  <p
+                    role="alert"
+                    className="mt-1 text-xs text-red-600 dark:text-red-400"
+                  >
                     {errors.endTime}
                   </p>
                 )}
@@ -324,7 +330,7 @@ function CalendarEventModalInner({
                   onDelete(editingEvent.id);
                   onClose();
                 }}
-                className="min-h-10 px-3 text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl inline-flex items-center gap-1.5"
+                className="min-h-10 px-3 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl inline-flex items-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Delete</span>

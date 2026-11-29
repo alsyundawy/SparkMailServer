@@ -117,34 +117,24 @@ func DefaultAmavisPolicy() AmavisPolicy {
 	}
 }
 
-// Validate checks bounds for PolicySettings before persistence.
-func (s *PolicySettings) Validate() error {
-	if err := threatintel.ValidateDQSKey(s.SpamhausDQSKey); err != nil {
-		return err
+func clampFloat(v, lo, hi, def float64) float64 {
+	if v < lo || v > hi {
+		return def
 	}
-	if s.ThreatIntelPenalty < 0 || s.ThreatIntelPenalty > 20 {
-		s.ThreatIntelPenalty = 5.0
+	return v
+}
+
+func validateIntRange(name string, v, lo, hi int) error {
+	if v < lo || v > hi {
+		return fmt.Errorf("%s out of range [%d, %d]", name, lo, hi)
 	}
+	return nil
+}
+
+func (s *PolicySettings) applySettingDefaults() {
+	s.ThreatIntelPenalty = clampFloat(s.ThreatIntelPenalty, 0, 20, 5.0)
 	if s.DeferThreshold <= 0 {
 		s.DeferThreshold = 4.5
-	}
-	if s.RejectThreshold < s.DeferThreshold {
-		return fmt.Errorf("reject_threshold (%.2f) must be >= defer_threshold (%.2f)", s.RejectThreshold, s.DeferThreshold)
-	}
-	if s.GreylistDelaySec < 0 || s.GreylistDelaySec > 3600 {
-		return errors.New("greylist_delay_sec out of range [0, 3600]")
-	}
-	if s.GreylistMaxAgeDays <= 0 || s.GreylistMaxAgeDays > 365 {
-		return errors.New("greylist_max_age_days out of range [1, 365]")
-	}
-	if s.AutoWhitelistHits < 1 || s.AutoWhitelistHits > 50 {
-		return errors.New("auto_whitelist_hits out of range [1, 50]")
-	}
-	if s.IPv4PrefixLen < 8 || s.IPv4PrefixLen > 32 {
-		return errors.New("ipv4_prefix_len out of range [8, 32]")
-	}
-	if s.IPv6PrefixLen < 32 || s.IPv6PrefixLen > 128 {
-		return errors.New("ipv6_prefix_len out of range [32, 128]")
 	}
 	if s.WindowSeconds <= 0 {
 		s.WindowSeconds = 3600
@@ -154,6 +144,33 @@ func (s *PolicySettings) Validate() error {
 	}
 	if s.MaxBytesPerWindow <= 0 {
 		s.MaxBytesPerWindow = 262144000
+	}
+}
+
+// Validate checks bounds for PolicySettings before persistence.
+func (s *PolicySettings) Validate() error {
+	if err := threatintel.ValidateDQSKey(s.SpamhausDQSKey); err != nil {
+		return err
+	}
+	s.applySettingDefaults()
+	if s.RejectThreshold < s.DeferThreshold {
+		return fmt.Errorf("reject_threshold (%.2f) must be >= defer_threshold (%.2f)", s.RejectThreshold, s.DeferThreshold)
+	}
+	bounds := []struct {
+		name   string
+		val    int
+		lo, hi int
+	}{
+		{"greylist_delay_sec", s.GreylistDelaySec, 0, 3600},
+		{"greylist_max_age_days", s.GreylistMaxAgeDays, 1, 365},
+		{"auto_whitelist_hits", s.AutoWhitelistHits, 1, 50},
+		{"ipv4_prefix_len", s.IPv4PrefixLen, 8, 32},
+		{"ipv6_prefix_len", s.IPv6PrefixLen, 32, 128},
+	}
+	for _, b := range bounds {
+		if err := validateIntRange(b.name, b.val, b.lo, b.hi); err != nil {
+			return err
+		}
 	}
 	return nil
 }

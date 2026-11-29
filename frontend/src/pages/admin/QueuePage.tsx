@@ -420,7 +420,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
         <button
           type="button"
           onClick={() => void triggerInspect(r.queue_id)}
-          className="min-h-6 font-mono text-xs font-semibold text-accent-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+          className="min-h-6 font-mono text-xs font-semibold text-accent-text hover:underline inline-flex items-center gap-1 cursor-pointer"
         >
           <FileText className="h-3 w-3" />
           {r.queue_id}
@@ -627,7 +627,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
               onClick={() => setActiveTab(tab.key)}
               className={`flex items-center gap-2 px-4 py-2.5 text-xs font-medium border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
                 isActive
-                  ? "border-accent-primary text-accent-primary"
+                  ? "border-accent-primary text-accent-text"
                   : "border-transparent text-text-secondary hover:text-text-primary"
               }`}
             >
@@ -636,7 +636,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ apiEnabled = false }) => {
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[10px] font-mono font-semibold ${
                   isActive
-                    ? "bg-accent-primary/20 text-accent-primary"
+                    ? "bg-accent-primary/20 text-accent-text"
                     : "bg-bg-elevated text-text-secondary"
                 }`}
               >

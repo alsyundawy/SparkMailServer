@@ -10,6 +10,7 @@ import type {
   BriefcaseCategory,
   BriefcaseFile,
   CalendarEvent,
+  CalendarSource,
   Contact,
   CustomFolder,
   MailFolderId,
@@ -82,6 +83,13 @@ interface RemoteNoteRow {
   color?: string;
   pinned?: boolean;
   updated_at?: string;
+}
+
+interface RemoteDavCalendar {
+  id: string;
+  name: string;
+  color: string;
+  is_resource?: boolean;
 }
 
 interface RemoteDavEvent {
@@ -299,7 +307,8 @@ function inferBriefcaseCategory(
 
 function mapRemoteBriefcaseFile(raw: BriefcaseFileRecord): BriefcaseFile {
   const parts = raw.filename.split(".");
-  const ext = parts.length > 1 ? parts[parts.length - 1].toUpperCase() : "FILE";
+  const ext =
+    parts.length > 1 ? (parts.at(-1) ?? "FILE").toUpperCase() : "FILE";
   const mb = Math.max(0.01, raw.size_bytes / (1024 * 1024));
   return {
     id: raw.id,
@@ -363,11 +372,72 @@ export async function fetchMessagesViaApi(
   }
 }
 
+function mapBootstrapCustomFolders(folders?: MailFolderItem[]): CustomFolder[] {
+  return (folders ?? [])
+    .filter((f) => f.role === "custom" && f.name)
+    .map((f) => ({
+      id: `custom:${f.name.trim().toLowerCase().replaceAll(/\s+/g, "-")}`,
+      name: f.name.trim(),
+    }));
+}
+
+function mapBootstrapMessages(
+  messages: RemoteMailMessageRow[] | null | undefined,
+  threads: RemoteThreadSummary[] | undefined,
+  accountEmail?: string,
+): MailMessage[] {
+  if (Array.isArray(messages) && messages.length > 0) {
+    return messages.map((r) => mapRemoteMessageRow(r, accountEmail));
+  }
+  return (threads ?? []).map((thread) =>
+    mapRemoteThreadToMessage(thread, accountEmail),
+  );
+}
+
+function mapBootstrapCalendars(
+  calendars?: RemoteDavCalendar[],
+): CalendarSource[] | null {
+  if (!Array.isArray(calendars) || calendars.length === 0) return null;
+  return calendars.map((c) => ({
+    id: c.id,
+    name: c.name || "Personal",
+    color: c.color || "#2563EB",
+    visible: true,
+  }));
+}
+
+function mapBootstrapTasks(rows?: RemoteTaskRow[]): TaskItem[] | null {
+  if (!Array.isArray(rows)) return null;
+  return rows.map((tk) => ({
+    id: tk.id,
+    title: tk.title,
+    dueDate:
+      tk.due_date ||
+      new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
+    priority: mapIntPriorityToTask(tk.priority),
+    completed: Boolean(tk.completed),
+    category: tk.category || "General",
+  }));
+}
+
+function mapBootstrapNotes(rows?: RemoteNoteRow[]): NoteItem[] | null {
+  if (!Array.isArray(rows)) return null;
+  return rows.map((nt) => ({
+    id: nt.id,
+    title: nt.title,
+    content: nt.content || "",
+    color: nt.color || "#2563EB",
+    pinned: Boolean(nt.pinned),
+    updatedAt: nt.updated_at || new Date().toISOString(),
+  }));
+}
+
 export async function loadRemoteBootstrap(accountEmail?: string): Promise<{
   live: boolean;
   payload: RemoteBootstrapPayload;
   mappedMessages: MailMessage[];
   mappedCustomFolders: CustomFolder[];
+  mappedCalendars: CalendarSource[] | null;
   mappedEvents: CalendarEvent[];
   mappedBriefcaseFiles: BriefcaseFile[] | null;
   mappedContacts: Contact[] | null;
@@ -381,6 +451,7 @@ export async function loadRemoteBootstrap(accountEmail?: string): Promise<{
       payload: EMPTY_BOOTSTRAP_PAYLOAD,
       mappedMessages: [],
       mappedCustomFolders: [],
+      mappedCalendars: null,
       mappedEvents: [],
       mappedBriefcaseFiles: null,
       mappedContacts: null,
@@ -410,7 +481,10 @@ export async function loadRemoteBootstrap(accountEmail?: string): Promise<{
       apiFetch<{ threads: RemoteThreadSummary[] }>(
         "/api/v1/mail/threads",
       ).catch(() => ({ threads: [] })),
-      apiFetch<{ events: RemoteDavEvent[] }>(DAV_EVENTS_ENDPOINT).catch(() => ({
+      apiFetch<{ calendars?: RemoteDavCalendar[]; events: RemoteDavEvent[] }>(
+        DAV_EVENTS_ENDPOINT,
+      ).catch(() => ({
+        calendars: undefined,
         events: [],
       })),
       apiFetch<{ files: BriefcaseFileRecord[] } | null>(
@@ -427,72 +501,6 @@ export async function loadRemoteBootstrap(accountEmail?: string): Promise<{
       ).catch(() => null),
     ]);
 
-    const mappedCustomFolders: CustomFolder[] = (foldersRes.folders ?? [])
-      .filter((f) => f.role === "custom" && f.name)
-      .map((f) => ({
-        id: `custom:${f.name.trim().toLowerCase().replaceAll(/\s+/g, "-")}`,
-        name: f.name.trim(),
-      }));
-
-    let mappedMessages: MailMessage[];
-    if (
-      Array.isArray(messagesRes.messages) &&
-      messagesRes.messages.length > 0
-    ) {
-      mappedMessages = messagesRes.messages.map((r) =>
-        mapRemoteMessageRow(r, accountEmail),
-      );
-    } else {
-      mappedMessages = (threadsRes.threads ?? []).map((thread) =>
-        mapRemoteThreadToMessage(thread, accountEmail),
-      );
-    }
-
-    const mappedEvents = (eventsRes.events ?? [])
-      .map(mapRemoteDavEventToCalendarEvent)
-      .filter((ev): ev is CalendarEvent => ev !== null);
-
-    const mappedBriefcaseFiles =
-      briefcaseRes && Array.isArray(briefcaseRes.files)
-        ? briefcaseRes.files.map(mapRemoteBriefcaseFile)
-        : null;
-
-    const mappedContacts =
-      contactsRes && Array.isArray(contactsRes.contacts)
-        ? contactsRes.contacts.map(mapRemoteContactRow)
-        : null;
-
-    const mappedTasks =
-      tasksRes && Array.isArray(tasksRes.tasks)
-        ? tasksRes.tasks.map((tk) => ({
-            id: tk.id,
-            title: tk.title,
-            dueDate:
-              tk.due_date ||
-              new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
-            priority: mapIntPriorityToTask(tk.priority),
-            completed: Boolean(tk.completed),
-            category: tk.category || "General",
-          }))
-        : null;
-
-    const mappedNotes =
-      tasksRes && Array.isArray(tasksRes.notes)
-        ? tasksRes.notes.map((nt) => ({
-            id: nt.id,
-            title: nt.title,
-            content: nt.content || "",
-            color: nt.color || "#2563EB",
-            pinned: Boolean(nt.pinned),
-            updatedAt: nt.updated_at || new Date().toISOString(),
-          }))
-        : null;
-
-    const quarantineItems =
-      quarantineRes && Array.isArray(quarantineRes.items)
-        ? quarantineRes.items
-        : [];
-
     return {
       live: true,
       payload: {
@@ -501,14 +509,27 @@ export async function loadRemoteBootstrap(accountEmail?: string): Promise<{
         events: eventsRes.events ?? [],
         briefcaseFiles: briefcaseRes?.files ?? [],
       },
-      mappedMessages,
-      mappedCustomFolders,
-      mappedEvents,
-      mappedBriefcaseFiles,
-      mappedContacts,
-      mappedTasks,
-      mappedNotes,
-      quarantineItems,
+      mappedMessages: mapBootstrapMessages(
+        messagesRes.messages,
+        threadsRes.threads,
+        accountEmail,
+      ),
+      mappedCustomFolders: mapBootstrapCustomFolders(foldersRes.folders),
+      mappedCalendars: mapBootstrapCalendars(eventsRes.calendars),
+      mappedEvents: (eventsRes.events ?? [])
+        .map((ev, idx) => mapRemoteDavEventToCalendarEvent(ev, idx))
+        .filter((ev): ev is CalendarEvent => ev !== null),
+      mappedBriefcaseFiles: Array.isArray(briefcaseRes?.files)
+        ? briefcaseRes.files.map(mapRemoteBriefcaseFile)
+        : null,
+      mappedContacts: Array.isArray(contactsRes?.contacts)
+        ? contactsRes.contacts.map(mapRemoteContactRow)
+        : null,
+      mappedTasks: mapBootstrapTasks(tasksRes?.tasks),
+      mappedNotes: mapBootstrapNotes(tasksRes?.notes),
+      quarantineItems: Array.isArray(quarantineRes?.items)
+        ? quarantineRes.items
+        : [],
     };
   } catch {
     return {
@@ -516,6 +537,7 @@ export async function loadRemoteBootstrap(accountEmail?: string): Promise<{
       payload: EMPTY_BOOTSTRAP_PAYLOAD,
       mappedMessages: [],
       mappedCustomFolders: [],
+      mappedCalendars: null,
       mappedEvents: [],
       mappedBriefcaseFiles: null,
       mappedContacts: null,
@@ -527,9 +549,15 @@ export async function loadRemoteBootstrap(accountEmail?: string): Promise<{
 }
 
 export async function sendMailViaApi(input: {
+  from_email?: string;
   to: string[];
+  cc?: string[];
+  bcc?: string[];
   subject: string;
   body: string;
+  body_html?: string;
+  priority?: "low" | "normal" | "high";
+  read_receipt_requested?: boolean;
 }): Promise<{ queued: boolean; messageId?: string }> {
   if (!isLiveBackendExpected()) {
     return { queued: false };
@@ -607,6 +635,8 @@ function mapSieveFieldToHeader(field: SieveFilterRule["field"]): string {
 
 function mapSieveActionToGo(action: SieveFilterRule["actionType"]): string {
   if (action === "move_folder") return "fileinto";
+  if (action === "star") return "star";
+  if (action === "apply_tag") return "apply_tag";
   return "mark_read";
 }
 
@@ -619,6 +649,7 @@ export async function saveSieveRulesViaApi(
   }
   const astRules = rules.map((r) => ({
     name: r.name,
+    enabled: r.enabled,
     match_all: true,
     conditions: [
       {
@@ -628,7 +659,20 @@ export async function saveSieveRulesViaApi(
       },
     ],
     action: mapSieveActionToGo(r.actionType),
+    action_type: r.actionType,
     action_arg: r.actionValue ?? "INBOX",
+    schedule: r.schedule
+      ? {
+          enabled: r.schedule.enabled,
+          mode: r.schedule.mode,
+          start_time: r.schedule.startTime,
+          end_time: r.schedule.endTime,
+          days_of_week: r.schedule.daysOfWeek,
+          start_date: r.schedule.startDate,
+          end_date: r.schedule.endDate,
+          invert_outside_window: r.schedule.invertOutsideWindow,
+        }
+      : undefined,
     stop: true,
   }));
   const res = await apiFetch<{ compiled_sieve: string }>(MAIL_SIEVE_ENDPOINT, {
@@ -646,23 +690,38 @@ export async function createCalendarEventViaApi(ev: {
   endTime: string;
   location: string;
   recurrence?: string;
-}): Promise<boolean> {
-  if (!isLiveBackendExpected()) return false;
+}): Promise<{ id?: string; calendarId?: string } | null> {
+  if (!isLiveBackendExpected()) return null;
   const dtstart = new Date(`${ev.date}T${ev.startTime}:00`).toISOString();
   const dtend = new Date(`${ev.date}T${ev.endTime}:00`).toISOString();
-  await apiFetch(DAV_EVENTS_ENDPOINT, {
-    method: "POST",
-    body: JSON.stringify({
-      calendar_id: ev.calendarId || "cal-work",
-      summary: ev.title,
-      location: ev.location,
-      dtstart,
-      dtend,
-      rrule:
-        ev.recurrence && ev.recurrence !== "none"
-          ? `FREQ=${ev.recurrence.toUpperCase()}`
-          : "",
-    }),
+  const res = await apiFetch<{ id?: string; calendar_id?: string }>(
+    DAV_EVENTS_ENDPOINT,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        calendar_id: ev.calendarId || "cal-work",
+        summary: ev.title,
+        location: ev.location,
+        dtstart,
+        dtend,
+        rrule:
+          ev.recurrence && ev.recurrence !== "none"
+            ? `FREQ=${ev.recurrence.toUpperCase()}`
+            : "",
+      }),
+    },
+  );
+  return {
+    id: res.id ? `srv-ev-${res.id}` : undefined,
+    calendarId: res.calendar_id,
+  };
+}
+
+export async function deleteCalendarEventViaApi(id: string): Promise<boolean> {
+  if (!isLiveBackendExpected()) return false;
+  const cleanId = id.startsWith("srv-ev-") ? id.slice(7) : id;
+  await apiFetch(`${DAV_EVENTS_ENDPOINT}/${encodeURIComponent(cleanId)}`, {
+    method: "DELETE",
   });
   return true;
 }
@@ -772,9 +831,9 @@ export async function uploadBriefcaseFileViaApi(input: {
   path: string;
   contentType: string;
   content: string;
-}): Promise<boolean> {
-  if (!isLiveBackendExpected()) return false;
-  await apiFetch(DAV_BRIEFCASE_ENDPOINT, {
+}): Promise<{ id: string } | null> {
+  if (!isLiveBackendExpected()) return null;
+  const res = await apiFetch<{ id?: string }>(DAV_BRIEFCASE_ENDPOINT, {
     method: "POST",
     body: JSON.stringify({
       path: input.path,
@@ -782,7 +841,7 @@ export async function uploadBriefcaseFileViaApi(input: {
       content: input.content,
     }),
   });
-  return true;
+  return res.id ? { id: res.id } : null;
 }
 
 export async function deleteBriefcaseFileViaApi(id: string): Promise<boolean> {
@@ -838,13 +897,26 @@ export async function postThreadCommentViaApi(input: {
 export async function generateAppPasswordViaApi(
   name: string,
   scopes: string[],
-): Promise<string | null> {
+): Promise<{ id: string; token: string } | null> {
   if (!isLiveBackendExpected()) return null;
-  const res = await apiFetch<{ token: string }>("/api/v1/auth/app-passwords", {
+  const res = await apiFetch<{ id?: string; token?: string }>(
+    "/api/v1/auth/app-passwords",
+    {
+      method: "POST",
+      body: JSON.stringify({ name, scopes }),
+    },
+  );
+  if (!res.token || !res.id) return null;
+  return { id: res.id, token: res.token };
+}
+
+export async function disableTotpViaApi(): Promise<boolean> {
+  if (!isLiveBackendExpected()) return false;
+  await apiFetch("/api/v1/auth/totp/disable", {
     method: "POST",
-    body: JSON.stringify({ name, scopes }),
+    body: JSON.stringify({}),
   });
-  return res.token ?? null;
+  return true;
 }
 
 export function setupTotpViaApi(): Promise<{
