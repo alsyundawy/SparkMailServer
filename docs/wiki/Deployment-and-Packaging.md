@@ -2,9 +2,9 @@
 
 ## Supported Target Platforms
 
-- **Debian:** `12` (`bookworm`), `13` (`trixie`)
-- **Ubuntu:** `24.04 LTS` (`noble`), `26.04 LTS` (`resolute`)
-- **Enterprise Linux:** RHEL / AlmaLinux / Rocky Linux `9` & `10`
+- **Debian:** `11` (`bullseye`), `12` (`bookworm`), `13` (`trixie`)
+- **Ubuntu:** `22.04 LTS` (`jammy`), `24.04 LTS` (`noble`), `26.04 LTS` (`resolute`)
+- **Enterprise Linux:** RHEL / AlmaLinux / Rocky Linux `8`, `9` & `10`
 
 ## Building Artifacts, SBOM & Installer Staging
 

@@ -5,7 +5,7 @@
 ## 1. Recovery Time Objective (RTO) & Recovery Point Objective (RPO)
 
 - **Target RPO:** <= 15 minutes (continuous WAL archiving + Restic incremental snapshots).
-- **Target RTO:** <= 30 minutes on fresh Debian 12/13, Ubuntu 24.04/26.04, or EL9/EL10 VM.
+- **Target RTO:** <= 30 minutes on fresh Debian 11/12/13, Ubuntu 22.04/24.04/26.04, or EL8/EL9/EL10 VM.
 
 ## 2. Encrypted 3-2-1 Snapshot Targets
 

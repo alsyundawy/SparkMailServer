@@ -14,6 +14,16 @@ func TestDistroProfileMatrix(t *testing.T) {
 		wantThirdparty bool
 	}{
 		{
+			name:           "Debian 11",
+			osRelease:      "ID=debian\nVERSION_ID=\"11\"\n",
+			wantKey:        "debian-11",
+			wantRedis:      "redis-server",
+			wantFirewall:   "nftables",
+			wantMAC:        "apparmor",
+			wantNginxDir:   "/etc/nginx/sites-enabled",
+			wantThirdparty: true,
+		},
+		{
 			name:           "Debian 12",
 			osRelease:      "ID=debian\nVERSION_ID=\"12\"\n",
 			wantKey:        "debian-12",
@@ -34,6 +44,16 @@ func TestDistroProfileMatrix(t *testing.T) {
 			wantThirdparty: false,
 		},
 		{
+			name:           "Ubuntu 22.04",
+			osRelease:      "ID=ubuntu\nVERSION_ID=\"22.04\"\n",
+			wantKey:        "ubuntu-22.04",
+			wantRedis:      "redis-server",
+			wantFirewall:   "nftables",
+			wantMAC:        "apparmor",
+			wantNginxDir:   "/etc/nginx/sites-enabled",
+			wantThirdparty: true,
+		},
+		{
 			name:           "Ubuntu 24.04",
 			osRelease:      "ID=ubuntu\nVERSION_ID=\"24.04\"\n",
 			wantKey:        "ubuntu-24.04",
@@ -52,6 +72,16 @@ func TestDistroProfileMatrix(t *testing.T) {
 			wantMAC:        "apparmor",
 			wantNginxDir:   "/etc/nginx/sites-enabled",
 			wantThirdparty: false,
+		},
+		{
+			name:           "EL8 RHEL",
+			osRelease:      "ID=\"rhel\"\nVERSION_ID=\"8.10\"\n",
+			wantKey:        "el-8",
+			wantRedis:      "redis",
+			wantFirewall:   "firewalld",
+			wantMAC:        "selinux",
+			wantNginxDir:   "/etc/nginx/conf.d",
+			wantThirdparty: true,
 		},
 		{
 			name:           "EL9 AlmaLinux",

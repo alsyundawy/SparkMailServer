@@ -6,9 +6,9 @@ SparkMailServer unifies **Postfix 3.11.8** (`sparkmail-mta` with `postscreen` & 
 
 ## Supported Linux Distributions
 
-- **Debian**: 12 (`Bookworm`), 13 (`Trixie`)
-- **Ubuntu**: 24.04 LTS (`Noble`), 26.04 LTS (`Resolute`)
-- **Enterprise Linux**: RHEL / AlmaLinux / Rocky Linux 9 & 10
+- **Debian**: 11 (`Bullseye`), 12 (`Bookworm`), 13 (`Trixie`)
+- **Ubuntu**: 22.04 LTS (`Jammy`), 24.04 LTS (`Noble`), 26.04 LTS (`Resolute`)
+- **Enterprise Linux**: RHEL / AlmaLinux / Rocky Linux 8, 9 & 10
 
 ## Workspace Verification & Build Commands
 
