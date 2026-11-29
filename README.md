@@ -1,6 +1,6 @@
 # SparkMailServer
 
-**Enterprise Unified Mail, Collaboration & Security Gateway Platform** (`v1.1.2`, `GPL-3.0-or-later`)
+**Enterprise Unified Mail, Collaboration & Security Gateway Platform** (`v1.1.3`, `GPL-3.0-or-later`)
 
 SparkMailServer unifies **Postfix 3.11.8** (`sparkmail-mta` with `postscreen` & `CVE-2023-51764` hardening), **Dovecot 2.4.5** + **Pigeonhole 2.4.5** (`sparkmail-store`), **Rspamd 4.3.1** (`sparkmail-antispam`), **ClamAV 1.5.5** (`sparkmail-antivirus`), **Amavisd-New 2.15.0** (`sparkmail-amavis`), **sparkmail-policyd** (unified 5-in-1 policy daemon + Spamhaus DQS + RPZ scoring), **Unbound 1.26.2** (`sparkmail-dnscache` with `respip` RPZ & `54`-feed threat-intel engine), **Nginx 1.30.8 + Coraza 3.8.1** (`sparkmail-proxy`), **CrowdSec + Country/NICE-IIX Geo-ACL**, **Restic 0.20.0**, **OpenSSL 3.5.9 LTS** (plus source-built `zlib 1.4`, `PCRE2 10.49`, `Expat 2.11.0`, `nghttp2 1.71.0`, `curl 8.23.0` isolated under `/opt/sparkmail/*`), **JMAP (RFC 8620/8621)**, **CalDAV/CardDAV/WebDAV**, **Exchange ActiveSync (`16.1`)** (`sparkmail-eas`), and a built-in **Shared Inbox Collaboration Engine** under a privilege-separated **Go 1.27 + React 19** control plane (`sparkmail-ctl`).
 
@@ -38,7 +38,7 @@ cd .. && make build-all && make sbom
 - [Engineering Wiki Home](docs/wiki/Home.md) — Architecture, mobile UI testing, and deployment overview
 - [Enterprise Firewall & Port Matrix (Zimbra Parity)](docs/security/FIREWALL_PORT_MATRIX.md) — Public (`25` Postscreen, `80/443` Webmail, `19443` Admin), loopback-only (`127.0.0.1` / UNIX socket), NICE-IIX/Country Geo-ACL, outbound egress, and `nftables`/`firewalld`/`UFW` rules
 - [Bilingual Operator & User Guide (EN / ID)](docs/guides/USER_AND_ADMIN_GUIDE_EN_ID.md) — Complete Admin (`:19443`), Webmail (`:80/:443`), RBL/DQS/Postscreen/RPZ, DNS/DKIM Rollover/TLSRPT, `sparkmail-ctl`, CLI & VM runbook
-- [UI/UX Design System & Glossary](docs/design/UI_UX_DESIGN_SYSTEM.md) — OLED Dark & WCAG AAA Light design tokens, `21` viewport breakpoints (`320px–3840px`), EN/ID terminology (`243` matched keys)
+- [UI/UX Design System & Glossary](docs/design/UI_UX_DESIGN_SYSTEM.md) — OLED Dark & WCAG AAA Light design tokens, `21` viewport breakpoints (`320px–3840px`), EN/ID terminology (`278` matched keys)
 - [Security & Architecture Wiki](docs/wiki/Security-and-Architecture.md) — Dual-plane isolation, strict same-hostname/loopback CORS (`CWE-942`), Origin-verified WebSockets (`CWE-346`), `no-store` SPA headers, and `gosec`/`govulncheck` controls
 - [Master Execution Tasklist](TASKLIST.md) — Tracked MVP + Zimbra Parity execution waves & verification gates
 - [Changelog](CHANGELOG.md) · [Engineering Notes (DOCNOTE)](DOCNOTE.md) · [Disaster Recovery Runbook](docs/runbooks/DISASTER_RECOVERY.md)

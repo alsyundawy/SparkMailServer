@@ -4,7 +4,7 @@
 set -euo pipefail
 
 OUT_DIR="dist/sbom"
-VERSION="1.1.2"
+VERSION="1.1.3"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in

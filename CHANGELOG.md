@@ -4,7 +4,7 @@ All notable changes to **SparkMailServer** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.3] - 2026-11-29
 
 ### Added
 
@@ -31,6 +31,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Unified SparkMailServer Webmail Integration & Admin Area Access (`handlers_webmail_sync.go`, `App.tsx`, `Navbar.tsx`, `CommandPalette.tsx`, `WebmailContext.tsx`, `apiAdapter.ts`, `MailWorkspacePage.tsx`):**
   - Exposed explicit `Admin Area` button in Webmail top `Navbar`, `:19443` shortcut in `WebmailProfileMenu` & `CommandPalette` whenever an admin account (`role !== "user"`) authenticates on `:443`, plus dynamic white-label branding propagation across Login, Webmail, and Admin shells.
   - Hydrated real DB messages (`/api/v1/mail/messages`), Sent + local internal INBOX delivery (`recordWebmailSentAndDeliverLocal`), folder creation & message read/flag/move/delete persistence, Personal CardDAV + Corporate GAL directory (`/api/v1/dav/contacts`), VTODO Tasks & Sticky Notes (`/api/v1/dav/tasks`), Briefcase delete & 72h expiring share links (`/api/v1/dav/briefcase/{id}`), live `triggerManualSync()`, and Self-Service Rspamd Quarantine Release/Delete (`/api/v1/mail/quarantine`).
+
+### Changed
+
+- **Release Alignment (`v1.1.3`) & Dependency Maintenance (`package.json`, `frontend/package.json`, `backend/go.mod`, OpenAPI, Packaging, Scripts, Docs):**
+  - Synchronized version metadata across manifests (`package.json`, `frontend/package.json`, lockfiles), `Navbar.tsx` badge, migration manifests (`MigrationBackupPanels.tsx`, `handlers_migration_backup.go`), `sparkmail-cli`, OpenAPI v1 specs, Debian/RPM packaging (`packaging/{deb,rpm}/`), build/deploy scripts, `.github/workflows/build-packages.yml`, `sonar-project.properties`, and documentation (`v1.1.3`).
+  - Upgraded `jsdom` (`^26.1.0` -> `^31.0.1`) and refreshed Go modules (`github.com/jackc/puddle/v2` `v2.2.4`, `modernc.org/libc` `v1.82.14`, `modernc.org/memory` `v1.13.1`, `google.golang.org/genproto/googleapis/rpc`), with all 18 upstream engines in `thirdparty/versions.lock` verified against official releases (`check_upstream_versions.py --check`).
 
 ### Fixed
 

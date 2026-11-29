@@ -1,6 +1,6 @@
 # SparkMailServer Enterprise Firewall & Network Port Matrix (Zimbra-Parity Reference)
 
-> Comprehensive inbound, loopback-only IPC, and outbound firewall architecture reference for **SparkMailServer v1.1.2** across Debian `12/13` (`nftables` / `UFW`), Ubuntu `24.04/26.04`, and RHEL / Rocky / AlmaLinux `9/10` (`firewalld`).
+> Comprehensive inbound, loopback-only IPC, and outbound firewall architecture reference for **SparkMailServer v1.1.3** across Debian `12/13` (`nftables` / `UFW`), Ubuntu `24.04/26.04`, and RHEL / Rocky / AlmaLinux `9/10` (`firewalld`).
 
 ## 1. Security Design: Anti-Mainstream Admin Console Port (`:19443`)
 
