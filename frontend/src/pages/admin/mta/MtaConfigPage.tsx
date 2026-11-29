@@ -20,7 +20,7 @@ import { PageHeader } from "../../../components/ui/PageHeader";
 
 const MTA_SETTINGS_ENDPOINT = "/api/v1/admin/mta/settings";
 const BTN_REMOVE_ITEM_CLS =
-  "rounded border border-border-subtle px-2 py-1 min-h-[26px] inline-flex items-center text-[11px] text-text-secondary hover:text-status-danger cursor-pointer";
+  "rounded border border-border-subtle px-2 py-1 min-h-6.5 inline-flex items-center text-[11px] text-text-secondary hover:text-status-danger cursor-pointer";
 
 interface MtaSettingsState {
   milter_enabled: boolean;

@@ -124,7 +124,7 @@ const WEBMAIL_TOP_TABS: ReadonlyArray<WebmailTopTabDef> = [
 const BTN_ICON_CLS =
   "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary hover:border-accent-primary/50 transition-colors";
 const TAB_BTN_BASE_CLS =
-  "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 xl:px-3 py-1.5 min-h-[34px] text-xs font-semibold whitespace-nowrap transition-all";
+  "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 xl:px-3 py-1.5 min-h-8.5 text-xs font-semibold whitespace-nowrap transition-all";
 const TAB_BTN_ACTIVE_CLS = `${TAB_BTN_BASE_CLS} bg-bg-card text-accent-text shadow-xs ring-1 ring-border-subtle`;
 const TAB_BTN_IDLE_CLS = `${TAB_BTN_BASE_CLS} text-text-secondary hover:text-text-primary hover:bg-bg-card/60`;
 const SWITCH_PILL_BASE =

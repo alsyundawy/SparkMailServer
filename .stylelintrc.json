@@ -1,4 +1,24 @@
 {
+  "ignoreFiles": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "frontend/dist/**",
+    "backend/gen/**",
+    "**/*.md",
+    "**/*.mdx",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.js",
+    "**/*.jsx",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.html",
+    "**/*.xml",
+    "**/*.svg",
+    "**/*.json",
+    "**/*.yml",
+    "**/*.yaml"
+  ],
   "rules": {
     "annotation-no-unknown": true,
     "at-rule-no-unknown": [

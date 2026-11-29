@@ -238,7 +238,7 @@ export const DomainsPage: React.FC<DomainsPageProps> = ({
                 id="dom-tools-selector"
                 value={selectedToolsDomainId || domains[0].id}
                 onChange={(e) => setSelectedToolsDomainId(e.target.value)}
-                className="min-h-[30px] rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-text-primary"
+                className="min-h-7.5 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-text-primary"
               >
                 {domains.map((d) => (
                   <option key={d.id} value={d.id}>

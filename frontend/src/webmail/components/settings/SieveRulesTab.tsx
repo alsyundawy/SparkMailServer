@@ -14,7 +14,7 @@ import {
 import { useWebmail } from "../../WebmailContext";
 
 const INPUT_CLS =
-  "w-full min-h-[40px] px-3 py-1.5 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100";
+  "w-full min-h-10 px-3 py-1.5 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100";
 
 const DAY_LABELS = [
   { id: 1, label: "Mon" },

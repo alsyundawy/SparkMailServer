@@ -298,7 +298,7 @@ export const MailDomainToolsPanels: React.FC<MailDomainToolsPanelsProps> = ({
                   id="dom-mta-sts"
                   value={mtaSTS}
                   onChange={(e) => setMtaSTS(e.target.value as typeof mtaSTS)}
-                  className="w-full min-h-[34px] rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 text-text-primary"
+                  className="w-full min-h-8.5 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 text-text-primary"
                 >
                   <option value="none">None (Disabled)</option>
                   <option value="testing">Testing (Report Only)</option>
@@ -315,7 +315,7 @@ export const MailDomainToolsPanels: React.FC<MailDomainToolsPanelsProps> = ({
                   value={catchall}
                   onChange={(e) => setCatchall(e.target.value)}
                   placeholder={`catchall@${domain.domain_name}`}
-                  className="w-full min-h-[34px] rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono text-text-primary"
+                  className="w-full min-h-8.5 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono text-text-primary"
                 />
               </div>
               <div>
@@ -329,7 +329,7 @@ export const MailDomainToolsPanels: React.FC<MailDomainToolsPanelsProps> = ({
                   max="1000000"
                   value={outboundLimit}
                   onChange={(e) => setOutboundLimit(Number(e.target.value))}
-                  className="w-full min-h-[34px] rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono text-text-primary"
+                  className="w-full min-h-8.5 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1.5 font-mono text-text-primary"
                 />
               </div>
             </div>
@@ -407,7 +407,7 @@ export const MailDomainToolsPanels: React.FC<MailDomainToolsPanelsProps> = ({
               <button
                 type="submit"
                 disabled={busy}
-                className="min-h-[34px] rounded-lg bg-accent-primary px-4 py-1.5 font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                className="min-h-8.5 rounded-lg bg-accent-primary px-4 py-1.5 font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
               >
                 Apply Domain Policy
               </button>
@@ -447,7 +447,7 @@ export const MailDomainToolsPanels: React.FC<MailDomainToolsPanelsProps> = ({
                   value={sslChallenge}
                   onChange={(e) => setSslChallenge(e.target.value as "http-01" | "dns-01")}
                   aria-label="ACME Challenge Type"
-                  className="min-h-[32px] rounded-lg border border-border-subtle bg-bg-card px-2.5 py-1 text-text-primary"
+                  className="min-h-8 rounded-lg border border-border-subtle bg-bg-card px-2.5 py-1 text-text-primary"
                 >
                   <option value="http-01">HTTP-01 (Webroot edge)</option>
                   <option value="dns-01">DNS-01 (Wildcard / Webhook)</option>
@@ -468,7 +468,7 @@ export const MailDomainToolsPanels: React.FC<MailDomainToolsPanelsProps> = ({
                   type="button"
                   disabled={busy}
                   onClick={() => void handleIssueSSL()}
-                  className="ml-auto min-h-[32px] rounded-lg bg-status-success px-3 py-1 font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                  className="ml-auto min-h-8 rounded-lg bg-status-success px-3 py-1 font-semibold text-white hover:opacity-90 disabled:opacity-50"
                 >
                   Issue Mail TLS Cert
                 </button>
@@ -488,13 +488,13 @@ export const MailDomainToolsPanels: React.FC<MailDomainToolsPanelsProps> = ({
                   onChange={(e) => setPrimaryIP(e.target.value)}
                   placeholder="Optional mail IPv4 (auto-detect if blank)"
                   aria-label="Mail Server Public IPv4"
-                  className="flex-1 min-w-[180px] min-h-[32px] rounded-lg border border-border-subtle bg-bg-card px-2.5 py-1 font-mono text-text-primary"
+                  className="flex-1 min-w-45 min-h-8 rounded-lg border border-border-subtle bg-bg-card px-2.5 py-1 font-mono text-text-primary"
                 />
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => void handleAutoProvisionDNS()}
-                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1 font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1 font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
                 >
                   <Server className="h-3.5 w-3.5" aria-hidden="true" />
                   1-Click Auto-DNS
@@ -538,7 +538,7 @@ export const MailDomainToolsPanels: React.FC<MailDomainToolsPanelsProps> = ({
             <button
               type="button"
               onClick={() => void handleSyncSingleZone(activeZone.id)}
-              className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 text-xs font-semibold text-text-primary hover:border-accent-primary"
+              className="inline-flex min-h-7.5 items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 text-xs font-semibold text-text-primary hover:border-accent-primary"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               Sync Zone to Unbound
@@ -556,13 +556,13 @@ export const MailDomainToolsPanels: React.FC<MailDomainToolsPanelsProps> = ({
                   onChange={(e) => setNewRecName(e.target.value)}
                   placeholder="Host (@, mail, _dmarc)"
                   aria-label="DNS Record Hostname"
-                  className="sm:col-span-3 min-h-[32px] rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-text-primary"
+                  className="sm:col-span-3 min-h-8 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-text-primary"
                 />
                 <select
                   value={newRecType}
                   onChange={(e) => setNewRecType(e.target.value)}
                   aria-label="DNS Record Type"
-                  className="sm:col-span-2 min-h-[32px] rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1 font-mono text-text-primary"
+                  className="sm:col-span-2 min-h-8 rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1 font-mono text-text-primary"
                 >
                   {["TXT", "MX", "A", "AAAA", "CNAME", "SRV", "CAA", "TLSA"].map((rt) => (
                     <option key={rt} value={rt}>{rt}</option>
@@ -575,7 +575,7 @@ export const MailDomainToolsPanels: React.FC<MailDomainToolsPanelsProps> = ({
                   onChange={(e) => setNewRecContent(e.target.value)}
                   placeholder="Record value (e.g. 203.0.113.10 or v=SPF1...)"
                   aria-label="DNS Record Content"
-                  className="sm:col-span-4 min-h-[32px] rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-text-primary"
+                  className="sm:col-span-4 min-h-8 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-text-primary"
                 />
                 <input
                   type="number"
@@ -584,7 +584,7 @@ export const MailDomainToolsPanels: React.FC<MailDomainToolsPanelsProps> = ({
                   value={newRecTTL}
                   onChange={(e) => setNewRecTTL(Number(e.target.value))}
                   aria-label="TTL Seconds"
-                  className="sm:col-span-1 min-h-[32px] rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1 font-mono text-text-primary"
+                  className="sm:col-span-1 min-h-8 rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1 font-mono text-text-primary"
                 />
                 <input
                   type="number"
@@ -593,12 +593,12 @@ export const MailDomainToolsPanels: React.FC<MailDomainToolsPanelsProps> = ({
                   value={newRecPrio}
                   onChange={(e) => setNewRecPrio(Number(e.target.value))}
                   aria-label="Priority"
-                  className="sm:col-span-1 min-h-[32px] rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1 font-mono text-text-primary"
+                  className="sm:col-span-1 min-h-8 rounded-lg border border-border-subtle bg-bg-elevated px-2 py-1 font-mono text-text-primary"
                 />
                 <button
                   type="submit"
                   disabled={busy}
-                  className="sm:col-span-1 inline-flex min-h-[32px] items-center justify-center rounded-lg bg-accent-primary px-2.5 py-1 font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                  className="sm:col-span-1 inline-flex min-h-8 items-center justify-center rounded-lg bg-accent-primary px-2.5 py-1 font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
                   aria-label="Add DNS record"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
@@ -634,7 +634,7 @@ export const MailDomainToolsPanels: React.FC<MailDomainToolsPanelsProps> = ({
                             type="button"
                             onClick={() => void handleDeleteDnsRecord(activeZone.id, rec.id)}
                             aria-label={`Delete ${rec.record_type} record`}
-                            className="inline-flex min-h-[26px] items-center rounded border border-border-subtle p-1 text-text-secondary hover:border-status-danger hover:text-status-danger"
+                            className="inline-flex min-h-6.5 items-center rounded border border-border-subtle p-1 text-text-secondary hover:border-status-danger hover:text-status-danger"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
