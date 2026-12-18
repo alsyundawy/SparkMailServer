@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -255,6 +256,9 @@ type TelemetryChartsResponse struct {
 	SecurityActivity ChartGroup `json:"security_activity"`
 	ServerStats      ChartGroup `json:"server_stats"`
 	AdvancedStats    ChartGroup `json:"advanced_stats"`
+	TotalCount       int        `json:"total_count"`
+	Page             int        `json:"page"`
+	PageSize         int        `json:"page_size"`
 }
 
 func (s *Server) handleTelemetryCharts(w http.ResponseWriter, r *http.Request) {
@@ -262,6 +266,20 @@ func (s *Server) handleTelemetryCharts(w http.ResponseWriter, r *http.Request) {
 	rangeParam := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("range")))
 	if rangeParam == "" {
 		rangeParam = "24h"
+	}
+
+	limit := 100
+	if v := r.URL.Query().Get("limit"); v != "" {
+		if n, e := strconv.Atoi(v); e == nil && n > 0 && n <= 1000 {
+			limit = n
+		}
+	}
+
+	offset := 0
+	if v := r.URL.Query().Get("offset"); v != "" {
+		if n, e := strconv.Atoi(v); e == nil && n >= 0 {
+			offset = n
+		}
 	}
 
 	duration := 24 * time.Hour
@@ -279,6 +297,16 @@ func (s *Server) handleTelemetryCharts(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UTC()
 	since := now.Add(-duration)
 
+	var totalCount int
+	err2 := s.DB.QueryRow(ctx, `
+		SELECT COUNT(*)
+		FROM mta_stats_timeseries
+		WHERE bucket_ts >= ?
+	`, since).Scan(&totalCount)
+	if err2 != nil {
+		totalCount = 0
+	}
+
 	rows, err := s.DB.Query(ctx, `
 		SELECT
 			bucket_ts, msg_sent, msg_received, msg_lmtp, msg_bounced, msg_deferred,
@@ -288,7 +316,8 @@ func (s *Server) handleTelemetryCharts(w http.ResponseWriter, r *http.Request) {
 		FROM mta_stats_timeseries
 		WHERE bucket_ts >= ?
 		ORDER BY bucket_ts ASC
-	`, since)
+		LIMIT ? OFFSET ?
+	`, since, limit, offset)
 
 	var labels []string
 	var sentD, recvD, lmtpD, bncD, defD []float64
@@ -394,8 +423,8 @@ func (s *Server) handleTelemetryCharts(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	resp := TelemetryChartsResponse{
-		Range: rangeParam,
+resp := TelemetryChartsResponse{
+		Range:        rangeParam,
 		MessageCount: ChartGroup{
 			Labels: labels,
 			Datasets: []ChartDataset{
@@ -435,13 +464,16 @@ func (s *Server) handleTelemetryCharts(w http.ResponseWriter, r *http.Request) {
 			Labels: labels,
 			Datasets: []ChartDataset{
 				{Label: "Incoming Queue", Data: qIncD, BorderColor: "#3b82f6", BackgroundColor: "rgba(59, 130, 246, 0.78)"},
-				{Label: "Active Queue", Data: qActD, BorderColor: "#10b981", BackgroundColor: "rgba(16, 185, 129, 0.78)"},
+				{Label: "Active Queue", Data: qActD, BorderColor: "#10b981", BackgroundColor: "rgba(16, 185, 246, 0.78)"},
 				{Label: "Deferred Queue", Data: qDefD, BorderColor: "#f59e0b", BackgroundColor: "rgba(245, 158, 11, 0.78)"},
 				{Label: "Outgoing (Maildrop)", Data: qOutD, BorderColor: "#8b5cf6", BackgroundColor: "rgba(139, 92, 246, 0.78)"},
 				{Label: "Held Queue", Data: qHeldD, BorderColor: "#64748b", BackgroundColor: "rgba(100, 116, 139, 0.78)"},
 				{Label: "Corrupt Queue", Data: qCorrD, BorderColor: "#ef4444", BackgroundColor: "rgba(239, 68, 68, 0.78)"},
 			},
 		},
+		TotalCount:   totalCount,
+		Page:         (offset / limit) + 1,
+		PageSize:     limit,
 	}
 
 	respondJSON(w, http.StatusOK, resp)
