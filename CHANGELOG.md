@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - **Coraza WAF upgrade `3.8.1` -> `3.8.2`** (Dec 16 2026 security release) closes `GHSA-3h53-cwpg-pcm8` (`@inspectFile` treated non-zero script exit as no-match) and `GHSA-46hp-fr95-c3w9` (relative `setvar` integer overflow wrapping anomaly counters).
+- **DOMPurify upgrade `3.5.0` -> `3.5.1`** resolves `CVE-2026-144292` (SAFE_FOR_TEMPLATES nested-`<form>` reparse bypass, CVSS 7.6 High); Dependabot alerts #1/#2 to auto-close on next scan.
+- **Release 1.1.4 audit document structure** added under `docs/` (MASTER_PLAN_1.1.4, TASK_LIST_1.1.4, ENGINEERING_AUDIT_1.1.4 [30 pillars/7 tiers/38 dimensions], ZIMBRA_FEATURE_COMPARISON_1.1.4, DEPENDENCY_AUDIT_1.1.4, SECURITY_AUDIT_1.1.4, UI_UX_AUDIT_1.1.4, TELEMETRY_AUDIT_1.1.4, GITHUB_ACTIONS_AUDIT_1.1.4) to supersede/coordinate the long-lived Master Plan v4.0 without conflict.
 - **Version Drift:** Eliminated all `1.1.3` references from source files (except CHANGELOG history) — single source of truth for `1.1.4`.
 - **PowerDNS Attack Surface:** Removed all authoritative DNS code paths, configs, and documentation — recursive-only Unbound with RPZ threat intel is the sole DNS resolver.
 
