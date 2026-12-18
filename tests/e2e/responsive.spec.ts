@@ -218,7 +218,11 @@ test.describe("SparkMailServer Cross-Device & Xiaomi Redmi/POCO Responsive Matri
     const consoleErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
     page.on("console", (msg) => {
-      if (msg.type() === "error") consoleErrors.push(msg.text());
+      if (msg.type() !== "error") return;
+      // E2E runs unauthenticated; expected 401 on auth-probe requests is not a
+      // layout/console defect and must not fail the responsive matrix.
+      if (/401/.test(msg.text()) && /unauthorized/i.test(msg.text())) return;
+      consoleErrors.push(msg.text());
     });
 
     await page.setViewportSize({ width: 1280, height: 800 });
