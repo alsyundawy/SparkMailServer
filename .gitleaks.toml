@@ -1,0 +1,13 @@
+[allowlist]
+  [[allowlist.paths]]
+    path = "backend/internal/gateway/gateway_test.go"
+    description = "Test file with hardcoded test cryptographic secret (test fixture only, not a real secret)"
+  [[allowlist.paths]]
+    path = "backend/internal/agent/drivers/mail_audit_test.go"
+    description = "Test file with hardcoded test password (test fixture only, not a real secret)"
+  [[allowlist.paths]]
+    path = "backend/internal/collab/collab_test.go"
+    description = "Test file with hardcoded test secret note (test fixture only, not a real secret)"
+  [[allowlist.paths]]
+    path = "backend/internal/web/store/store_test.go"
+    description = "Test file with hardcoded test database URL (test fixture only, not a real secret)"
