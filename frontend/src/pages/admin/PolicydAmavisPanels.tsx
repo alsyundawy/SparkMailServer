@@ -717,7 +717,7 @@ export const PolicydAmavisPanels: React.FC<PolicydAmavisPanelsProps> = ({
 
       <PanelCard
         title={t("admin.antispam_analytics")}
-        subtitle="Rspamd 4.3.1 Live Telemetry, Bayes Learning, Indonesian Regional Phishing & ClamAV Unofficial Feeds"
+        subtitle="Rspamd 4.3.3 Live Telemetry, Bayes Learning, Indonesian Regional Phishing & ClamAV Unofficial Feeds"
         icon={<Activity className="h-4 w-4 text-accent-primary" />}
         actions={
           <button

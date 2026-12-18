@@ -137,7 +137,7 @@
     "kpi_spam_24h": "Spam Diblokir (24j)",
     "kpi_waf_bans": "Blokir WAF / CrowdSec",
     "service_health_title": "Matriks Mesin Email & Keamanan Langsung",
-    "service_health_subtitle": "Postfix 3.11.8 · Dovecot 2.4.5 · Rspamd 4.3.1 · ClamAV 1.5.5 · Amavisd-New 2.15.0 · sparkmail-policyd · Unbound 1.26.2 · Coraza >= v3.8.1",
+    "service_health_subtitle": "Postfix 3.11.8 · Dovecot 2.4.5 · Rspamd 4.3.3 · ClamAV 1.5.5 · Amavisd-New 2.15.0 · sparkmail-policyd · Unbound 1.26.3 · Coraza >= v3.8.2",
     "rbl_clean": "Nihil daftar blokir RBL IP publik terdeteksi pada monitor DNSBL aktif.",
     "rbl_listed": "Peringatan: IP Server terdaftar di {{provider}}. Tinjau pembatasan keluar segera.",
     "domain_wizard_title": "Penyediaan Domain, Dual-DKIM & TLS ACME",

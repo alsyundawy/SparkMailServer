@@ -49,6 +49,16 @@ const SERIES_META: ReadonlyArray<{
   { key: "advanced_stats", label: "Advanced", color: "#D97706" },
 ];
 
+const buildSeries = (res: TelemetryChartsResponse): TimeSeriesSeries[] =>
+  SERIES_META.map((meta) => {
+    const group = res[meta.key];
+    const points: TimeSeriesPoint[] = (group?.datasets ?? []).reduce<TimeSeriesPoint[]>(
+      (acc, ds) => acc.concat(ds.data.map((v, i) => ({ label: group.labels[i] ?? `${i}`, value: v }))),
+      [],
+    );
+    return { label: meta.label, color: meta.color, data: points };
+  });
+
 export const TelemetryOverviewSection: React.FC<{
   readonly apiEnabled?: boolean;
 }> = ({ apiEnabled = true }) => {
@@ -57,31 +67,46 @@ export const TelemetryOverviewSection: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    if (!apiEnabled) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await apiFetch<TelemetryChartsResponse>("/api/v1/admin/telemetry/charts?range=24h");
-      const built: TimeSeriesSeries[] = SERIES_META.map((meta) => {
-        const group = res[meta.key];
-        const pts: TimeSeriesPoint[] = (group?.datasets ?? []).flatMap((ds) =>
-          ds.data.map((v, i) => ({ label: group.labels[i] ?? `${i}`, value: v })),
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      if (!apiEnabled) return;
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await apiFetch<TelemetryChartsResponse>(
+          "/api/v1/admin/telemetry/charts?range=24h",
+          { signal: controller.signal },
         );
-        return { label: meta.label, color: meta.color, data: pts };
-      });
-      setSeries(built);
-      setLastUpdated(new Date().toLocaleTimeString("en-US", { hour12: false }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Telemetry fetch failed");
-    } finally {
-      setLoading(false);
-    }
+        setSeries(buildSeries(res));
+        setLastUpdated(new Date().toLocaleTimeString("en-US", { hour12: false }));
+      } catch (e) {
+        if (!controller.signal.aborted) {
+          setError(e instanceof Error ? e.message : "Telemetry fetch failed");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    })();
+    return () => controller.abort();
   }, [apiEnabled]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const refresh = useCallback(() => {
+    void (async () => {
+      if (!apiEnabled) return;
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await apiFetch<TelemetryChartsResponse>("/api/v1/admin/telemetry/charts?range=24h");
+        setSeries(buildSeries(res));
+        setLastUpdated(new Date().toLocaleTimeString("en-US", { hour12: false }));
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Telemetry fetch failed");
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [apiEnabled]);
 
   const handleDrillDown = useCallback(
     (window: { start: string; end: string; points: ReadonlyArray<TimeSeriesPoint> }) => {
@@ -93,6 +118,43 @@ export const TelemetryOverviewSection: React.FC<{
   );
 
   const hasData = series.some((s) => s.data.length > 0);
+
+  const renderBody = () => {
+    if (!apiEnabled) {
+      return <p className="text-sm text-text-muted">Telemetry API not enabled.</p>;
+    }
+    if (loading && !hasData) {
+      return (
+        <div className="flex h-56 items-center justify-center text-sm text-text-muted" role="status">
+          Loading telemetry…
+        </div>
+      );
+    }
+    if (error && !hasData) {
+      return (
+        <div className="flex items-center gap-2 text-sm text-red-600 dark:text-red-400" role="alert">
+          <AlertTriangle className="h-4 w-4" />
+          {error}
+        </div>
+      );
+    }
+    if (hasData) {
+      return (
+        <NmsTimeSeriesChart
+          series={series}
+          sigmaThreshold={3}
+          downsampleFactor={120}
+          onDrillDown={handleDrillDown}
+          height={300}
+        />
+      );
+    }
+    return (
+      <div className="flex h-56 items-center justify-center text-sm text-text-muted">
+        No telemetry data available for the selected range.
+      </div>
+    );
+  };
 
   return (
     <PanelCard
@@ -115,7 +177,7 @@ export const TelemetryOverviewSection: React.FC<{
           </div>
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={refresh}
             disabled={loading}
             className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-[11px] text-text-secondary transition-colors hover:bg-surface-hover disabled:opacity-50"
             aria-label="Refresh telemetry"
@@ -125,30 +187,7 @@ export const TelemetryOverviewSection: React.FC<{
           </button>
         </div>
 
-        {!apiEnabled ? (
-          <p className="text-sm text-text-muted">Telemetry API not enabled.</p>
-        ) : loading && !hasData ? (
-          <div className="flex h-56 items-center justify-center text-sm text-text-muted" role="status">
-            Loading telemetry…
-          </div>
-        ) : error && !hasData ? (
-          <div className="flex items-center gap-2 text-sm text-red-600 dark:text-red-400" role="alert">
-            <AlertTriangle className="h-4 w-4" />
-            {error}
-          </div>
-        ) : hasData ? (
-          <NmsTimeSeriesChart
-            series={series}
-            sigmaThreshold={3}
-            downsampleFactor={120}
-            onDrillDown={handleDrillDown}
-            height={300}
-          />
-        ) : (
-          <div className="flex h-56 items-center justify-center text-sm text-text-muted">
-            No telemetry data available for the selected range.
-          </div>
-        )}
+        {renderBody()}
 
         {hasData && (
           <p className="text-[11px] text-text-muted">
