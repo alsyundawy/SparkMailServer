@@ -883,7 +883,7 @@ export function WebmailProvider({
   useEffect(() => {
     if (initialMessages && initialMessages.length > 0) return;
     try {
-      const { hiddenSidebarTabs, syncSettings, ..._sensitive } = state;
+      const { hiddenSidebarTabs, syncSettings } = state;
       window.localStorage.setItem(
         storageKey,
         JSON.stringify({ hiddenSidebarTabs, syncSettings }),

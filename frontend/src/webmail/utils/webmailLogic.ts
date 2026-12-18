@@ -542,16 +542,6 @@ const ALLOWED_HTML_TAGS = new Set([
   "h4",
 ]);
 
-const SELF_CLOSING_HTML_TAGS = new Set(["br"]);
-
-function escapeHtmlAttr(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
 export function escapeHtmlText(value: string): string {
   return value
     .replace(/&/g, "&amp;")
