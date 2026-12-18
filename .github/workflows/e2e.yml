@@ -37,5 +37,17 @@ jobs:
         run: |
           python3 scripts/check_i18n_parity.py
           npm run build
+      - name: Start Backend for E2E
+        run: |
+          cd backend
+          CGO_ENABLED=0 go build -trimpath -o /tmp/sparkmail-web ./cmd/sparkmail-web
+          head -c 64 /dev/urandom | od -An -tx1 | tr -d ' \n' > /tmp/e2e-master.key
+          printf 'listen_admin_addr: "127.0.0.1:19440"\nlisten_web_addr: "127.0.0.1:12080"\ndatabase_url: "sqlite:////tmp/e2e.db"\nstaging_dir: "/tmp/e2e-staging"\nblob_dir: "/tmp/e2e-blobs"\nvmail_dir: "/tmp/e2e-vmail"\n' > /tmp/e2e-config.yaml
+          mkdir -p /tmp/e2e-staging /tmp/e2e-blobs /tmp/e2e-vmail
+          /tmp/sparkmail-web -config /tmp/e2e-config.yaml -static ../frontend/dist -master-key /tmp/e2e-master.key &
+          for _ in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:12080/ >/dev/null 2>&1; then echo "Backend ready"; break; fi
+            sleep 1
+          done
       - name: Run 20-Viewport Responsive & XSS E2E Tests
         run: npx playwright test --project=chromium --project=firefox --project=webkit
