@@ -25,7 +25,7 @@ Docs: `docs/master_plan.md`, `docs/SparkMailServer_Master_Plan_v4.0.md`, `docs/a
 | :--- | :--- |
 | Branch / commit | `main` @ `db81cc3` (working tree clean) |
 | Go version (`backend/go.mod`) | `1.27.5` |
-| Coraza (nginx) / libcoraza / coraza-nginx mod | `3.8.2` / `1.8.1` / `0.23.0` |
+| Coraza (nginx) / libcoraza / coraza-nginx mod | `3.8.2` / `1.8.2` / `0.23.0` |
 | Unbound / Nginx / OpenSSL | `1.26.3` / `1.30.9` / `3.5.10 LTS` |
 | React / Vite / TS / Chart.js / DOMPurify | `19.3.1` / `8.4.4` / `7.1.2` / `4.6.3` / `3.5.1` |
 | Tailwind | `4.3.5` |
@@ -70,7 +70,7 @@ Evidence basis: prior turns established builds/tests pass on the Debian 13 VM (`
 - Dual-database parity (PostgreSQL `TSVECTOR`+`GIN`, SQLite `FTS5`), paired `.up.sql`/`.down.sql` migrations, `store.RebindQuery`, RLS in zmail-rust reference. No migration executed in this audit.
 
 ### 2.5 Email infrastructure
-- Postfix 3.11.8 / Dovecot 2.4.5 / Rspamd 4.3.1 / ClamAV 1.5.5 / Amavisd 2.15.0 / Unbound 1.26.3 / Nginx 1.30.9 + Coraza 3.8.2. Native, non-container. No authoritative DNS (PowerDNS) modules in SparkMailServer; installer purge commands retain removal. Mail DNS lookups (MX/SPF/DKIM/DMARC/PTR) preserved.
+- Postfix 3.11.8 / Dovecot 2.4.5 / Rspamd 4.3.3 / ClamAV 1.5.5 / Amavisd 2.15.0 / Unbound 1.26.3 / Nginx 1.30.9 + Coraza 3.8.2. Native, non-container. No authoritative DNS (PowerDNS) modules in SparkMailServer; installer purge commands retain removal. Mail DNS lookups (MX/SPF/DKIM/DMARC/PTR) preserved.
 
 ### 2.6 Security
 - Controls per AGENTS.md (Argon2id, TOTP/WebAuthn, app passwords, CSRF/Origin/Fetch-Metadata, strict CORS, bounded rate-limiter, SHA-256 audit chain, SSRF guards, MIME screening, Legal Hold, `#never-sent-via-smtp`).

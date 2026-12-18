@@ -33,7 +33,7 @@
 | **Coraza WAF + OWASP CRS** | `>= v3.8.1` (`CRS >= 4.30`) | Remediates `CVE-2026-107825` path normalization bypass (`<= v3.8.0`) & `CVE-2025-29914`                          |
 | **Dovecot**                | `2.4.5`                     | Mitigates `CVE-2026-24031`, `CVE-2026-27860`, `CVE-2026-73208`, `CVE-2026-33604` + enforces uniform `2.4` config |
 | **Postfix**                | `3.11.8`                    | Mitigates `CVE-2023-51764` & `CVE-2026-43964` SMTP bare-LF smuggling                                             |
-| **Rspamd**                 | `4.3.1`                     | `/checkv3` protocol, dual `RSA-2048 + Ed25519` DKIM, `ARC`, active RBLs (SORBS disabled)                         |
+| **Rspamd**                 | `4.3.3`                     | `/checkv3` protocol, dual `RSA-2048 + Ed25519` DKIM, `ARC`, active RBLs (SORBS disabled)                         |
 | **ClamAV**                 | `1.4.7 LTS / 1.5.5`         | Bounded archive scanning with EICAR/PE/ELF detection                                                             |
 | **Restic**                 | `>= 0.20.0`                 | Mitigates `Sec #22180/#22178`; cache forced to `/var/sparkmail/tmp/restic-cache`                                 |
 
