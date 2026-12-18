@@ -30,7 +30,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install Dependencies & Browsers
         run: |
-          cd frontend && npm install --no-audit --no-fund
+          npm install --no-audit --no-fund
           npm install -D @playwright/test --no-audit --no-fund
           npx playwright install --with-deps chromium firefox webkit
       - name: Verify i18n Parity & Production Build
