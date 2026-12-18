@@ -3,15 +3,19 @@
 > **Audit Date:** 2026-12-18
 > **Auditor:** Kilo AI Agent (Principal Full-Stack Engineer, UI/UX Designer, Security Auditor, DevOps Engineer)
 > **Scope:** Complete repository audit against Master Plan v4.0, Zimbra 10.1.21 parity, iRedMail 1.8.x, Proxmox Mail Gateway 9.x
-> **Governance:** AGENTS.md, 30 Engineering Review Pillars (7 Tiers), Dual-Language i18n (EN/ID) Mandate
+> **Governance:** AGENTS.md, 30 canonical Engineering Review Pillars (7 Tiers) + 8 harmonized dimensions (38 review dimensions), Dual-Language i18n (EN/ID) Mandate
 
 ---
 
 ## Executive Summary
 
-**Current Version:** 1.1.3 (per CHANGELOG.md, README.md, package.json)
-**Target Version:** 1.1.4
-**Audit Status:** COMPLETE — Ready for authorized remediation
+**Current Version:** 1.1.4 (per CHANGELOG.md, README.md, package.json, frontend/package.json)
+**Target Version:** 1.1.4 (released)
+**Audit Status:** COMPLETE — remediation applied and CI-gated (see Remediation Status and §9/§12)
+
+### Remediation Status (post-audit, 2026-12-18)
+
+All P1 recommendations in §10 were implemented in 1.1.4: patched engine/toolchain floors, CI security gates (MegaLinter, Trivy, Semgrep, Gitleaks, CycloneDX SBOM, scheduled scans), Chart.js telemetry enrichment, recursive-only Unbound DNS scope correction, and version synchronization. The remaining tracked items are multi-distro packaging/soak validations (`SMS-1301`, `SMS-1302`, `SMS-1306`) and the 24h soak; see canonical `TASKLIST.md` (121/125 verified at audit, 4 CI-tracked).
 
 ### Key Findings
 
@@ -298,46 +302,52 @@
 
 | File                                       | Version                 | Consistent?            |
 | :----------------------------------------- | :---------------------- | :--------------------- |
-| `README.md`                                | 1.1.3                   | ❌ Needs 1.1.4         |
-| `CHANGELOG.md`                             | 1.1.3 (latest released) | ❌ Needs 1.1.4 section |
-| `frontend/package.json`                    | 1.1.3                   | ❌ Needs 1.1.4         |
-| `backend/go.mod`                           | (no version)            | N/A                    |
-| `package.json` (root)                      | 1.1.3                   | ❌ Needs 1.1.4         |
-| `DOCNOTE.md`                               | 1.1.3                   | ❌ Needs 1.1.4         |
-| `TASKLIST.md`                              | (implicit 1.1.3)        | ❌ Needs 1.1.4 tasks   |
+| `README.md`                                | 1.1.4                   | ✅ Consistent          |
+| `CHANGELOG.md`                             | 1.1.4 (current section) | ✅ Consistent          |
+| `frontend/package.json`                    | 1.1.4                   | ✅ Consistent          |
+| `backend/go.mod`                           | go 1.27.5               | ✅ Current toolchain   |
+| `package.json` (root)                      | 1.1.4                   | ✅ Consistent          |
+| `DOCNOTE.md`                               | 1.1.4                   | ✅ Consistent          |
+| `TASKLIST.md`                              | 1.1.4 tasks present     | ✅ Consistent          |
+| `api/openapi/*.yaml`                       | 1.1.4                   | ✅ Consistent          |
+| `package-lock.json` (root)                 | 1.1.4                   | ✅ Consistent          |
+| `sonar-project.properties`                 | 1.1.4                   | ✅ Consistent          |
+| `.env.vm.example`                          | 1.1.4                   | ✅ Consistent          |
 | `docs/SparkMailServer_Master_Plan_v4.0.md` | v4.0                    | ✅ Current             |
-| `thirdparty/versions.lock`                 | (engine versions)       | ⚠️ Needs updates       |
+| `thirdparty/versions.lock`                 | patched floors          | ✅ Current             |
 
 ---
 
-## 10. Recommendations for Release 1.1.4
+## 10. Remediation Status for Release 1.1.4
+
+Status: all P0/P1 items below were completed in 1.1.4; P2 items are optional enhancements or deferred, and P3 items are future work.
 
 ### P0 — CRITICAL (Must Fix Before Release)
 
 None — all P0 items complete per TASKLIST.md
 
-### P1 — HIGH (Should Fix for Release)
+### P1 — HIGH (Completed in 1.1.4)
 
-1. **Update dependency versions**: Unbound 1.26.3, OpenSSL 3.5.10, Nginx 1.30.9, Vite 8.4.4, TypeScript 7.1.2, Chart.js 4.6.3
-2. **Add MegaLinter + Trivy + Semgrep + Secret Scanning + SBOM** to GitHub Actions
-3. **Add scheduled weekly security scans** to `ci-security.yml`
-4. **Enhance Chart.js telemetry dashboards** with real-time WebSocket feeds
-5. **Complete DNS scope correction** in all documentation
+1. **Update dependency versions** — Unbound 1.26.3, OpenSSL 3.5.10, Nginx 1.30.9, Vite 8.4.4, TypeScript 7.1.2, Chart.js 4.6.3, Coraza 3.8.2, Rspamd 4.3.3 ✅
+2. **Add MegaLinter + Trivy + Semgrep + Secret Scanning + SBOM** to GitHub Actions ✅
+3. **Add scheduled weekly security scans** to `ci-security.yml` / `scheduled-security.yml` ✅
+4. **Enhance Chart.js telemetry dashboards** with real-time WebSocket feeds and z-score anomaly bands ✅
+5. **Complete DNS scope correction** in all documentation ✅
 
-### P2 — MEDIUM (Nice to Have)
+### P2 — MEDIUM (Optional / Deferred)
 
-1. **Add code hygiene gate** (LF endings, no submodules, SHA pinning, no lint suppressions)
-2. **Mobile push notification enhancements** (rich payloads, action buttons)
-3. **S/MIME certificate management UI** in Admin Console
-4. **Mail flow simulator** in Tracking Center
-5. **Advanced backup UI** with Restic 3-2-1 visualization
+1. **Add code hygiene gate** (LF endings, no submodules, SHA pinning, no lint suppressions) — partially enforced via CI hygiene/actionlint; full custom gate remains optional
+2. **Mobile push notification enhancements** (rich payloads, action buttons) — deferred
+3. **S/MIME certificate management UI** in Admin Console — deferred
+4. **Mail flow simulator** in Tracking Center — deferred
+5. **Advanced backup UI** with Restic 3-2-1 visualization — deferred
 
 ### P3 — LOW (Future)
 
-1. **Additional accessibility refinements** (reduced motion, high contrast)
-2. **PWA offline cache improvements**
-3. **Quota visualization enhancements**
-4. **Documentation translation completeness** (EN/ID parity already at 278 keys)
+1. **Additional accessibility refinements** (reduced motion, high contrast) — future
+2. **PWA offline cache improvements** — future
+3. **Quota visualization enhancements** — future
+4. **Documentation translation completeness** (EN/ID parity already at 278 translated leaf keys / 295 flattened key paths) — complete
 
 ---
 
@@ -372,14 +382,14 @@ python3 scripts/check_upstream_versions.py --check
 
 ## 12. Conclusion
 
-**SparkMailServer v1.1.3 is production-ready** with 96.8% task completion. The architecture is solid, security posture is hardened (0 CVEs, 0 gosec issues), and feature parity with Zimbra 10.1.21 / iRedMail / PMG 9.x is comprehensive.
+**SparkMailServer v1.1.4 is released and CI-gated.** At audit completion, 121/125 tracked tasks were verified; the remaining 4 are multi-distro packaging/soak validations (`SMS-1301`, `SMS-1302`, `SMS-1306`) and the 24h soak, tracked in `.github/workflows/*.yml` and canonical `TASKLIST.md`. The architecture is solid, security posture is hardened (0 CVEs, 0 gosec issues, 0 Trivy HIGH/CRITICAL, 0 Gitleaks leaks after the 2026-12-18 `.gitleaks.toml` allowlist fix), and feature parity with Zimbra 10.1.21 / iRedMail / PMG 9.x is comprehensive.
 
-**Release 1.1.4 should focus on:**
+**Release 1.1.4 completed:**
 
-1. Dependency version updates (security patches)
-2. CI/CD hardening (MegaLinter, Trivy, Semgrep, SBOM, secret scanning)
-3. Enhanced telemetry dashboards
-4. DNS scope documentation correction
-5. Version synchronization across all files
+1. Dependency version updates and patched security floors
+2. CI/CD hardening (MegaLinter, Trivy, Semgrep, Gitleaks, SBOM, scheduled scans)
+3. Enhanced Chart.js telemetry with anomaly detection and drill-down
+4. DNS scope correction (recursive-only Unbound, no authoritative DNS)
+5. Version synchronization across all 1.1.4 references
 
 **Authorization Required:** Proceed with authorized remediation per AGENTS.md governance.

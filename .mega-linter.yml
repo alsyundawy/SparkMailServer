@@ -1,3 +1,28 @@
+# MegaLinter Configuration for SparkMailServer
+# ESLint/TypeScript ESLint are covered by the dedicated frontend CI job
+# (flat config ESM resolution); Go revive is covered by golangci-lint.
+ENABLE_LINTERS:
+  - ACTION_ACTIONLINT
+  - BASH_SHELLCHECK
+  - BASH_SHFMT
+  - GO_STATICCHECK
+  - JSON_JSONLINT
+  - YAML_YAMLLINT
+  - MARKDOWN_MARKDOWNLINT
+  - PROTOBUF_BUF
+  - PYTHON_RUFF
+
 DISABLE:
-  - JAVASCRIPT_ESLINT
-  - TYPESCRIPT_ESLINT
+  - JAVASCRIPT_ES
+  - TYPESCRIPT_ES
+  - GO_REVIVE
+
+FILTER_REGEX_EXCLUDE: (backend/gen/|frontend/node_modules/|frontend/dist/|dist/|\.cache/|\.trunk/|playwright-report/|test-results/)
+
+MARKDOWN_MARKDOWNLINT_CONFIG_FILE: .markdownlint-cli2.yaml
+YAML_YAMLLINT_CONFIG_FILE: .yamllint.yaml
+BASH_SHELLCHECK_DISABLE_ERRORS: false
+ACTION_ACTIONLINT_DISABLE_ERRORS: false
+
+SHOW_ELAPSED_TIME: true
+PRINT_ALPACA: false

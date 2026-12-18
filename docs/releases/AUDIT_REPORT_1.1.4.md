@@ -7,6 +7,8 @@
 
 > **Execution boundary (per assignment):** This audit is read-only. The only authorized artifacts are the three planning documents (`MASTER_PLAN_1.1.4.md`, `TASKLIST_1.1.4.md`, this report). No implementation, dependency upgrade, workflow change, commit, or deployment was performed.
 
+> **Post-audit execution addendum (2026-12-18):** Following this read-only audit, remediation was implemented and CI-gated: patched dependency floors, CI security gates (MegaLinter/Trivy/Semgrep/Gitleaks/SBOM/scheduled scans), Chart.js telemetry, recursive-only Unbound DNS scope, and version synchronization. This report remains the record of the read-only phase; see `CHANGELOG.md` 1.1.4, `DOCNOTE.md`, and root `TASKLIST.md` for executed work.
+
 ---
 
 ## 1. Repository Discovery & Verified Baseline

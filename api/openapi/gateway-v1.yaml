@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SparkMailServer PMG Gateway, Quarantine & Tracking API
-  version: 1.1.3
+  version: 1.1.4
   description: >
     Proxmox Mail Gateway 9.x parity API for Who/What/When/Action policy objects,
     dry-run rule simulation, edge relay transport maps, quarantine release (POST-confirmed),
