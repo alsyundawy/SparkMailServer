@@ -49,3 +49,7 @@ playwright-report/
 *.key
 *.crt
 *.ovpn
+
+# IDE / agent-manager local state (not for public repos)
+.kilo/
+.vscode/
