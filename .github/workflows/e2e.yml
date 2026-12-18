@@ -30,8 +30,6 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install Dependencies & Browsers
         run: |
-      - name: Install Dependencies & Browsers
-        run: |
           npm install -D @playwright/test --no-audit --no-fund
           cd frontend && npm install --no-audit --no-fund
           npx playwright install --with-deps chromium firefox webkit
