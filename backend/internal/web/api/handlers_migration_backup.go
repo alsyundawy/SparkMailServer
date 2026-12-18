@@ -247,7 +247,7 @@ func (s *Server) buildMigrationStagingTree(ctx context.Context, stagingDir strin
 
 	hostname, _ := os.Hostname()
 	return &drivers.MigrationManifest{
-		SparkMailVersion: "1.1.3",
+		SparkMailVersion: "1.1.4",
 		SourceHostname:   hostname,
 		DBDialect:        string(s.DB.Dialect),
 		IncludeBlobs:     includeBlobs,

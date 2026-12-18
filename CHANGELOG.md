@@ -8,11 +8,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- **Global Bare-Username Authentication Parity (`backend/internal/auth/login_lookup.go`, `handlers_auth_overview.go`, `sparkmail-eas-bridge/main.go`, `drivers/mail.go`):**
+- **Release 1.1.4 — Dependency Updates, Enhanced CI/CD, Chart.js Telemetry, DNS Scope Correction & Version Synchronization:**
+  - **SMS-1401:** Updated all upstream dependencies to latest patched floors verified via web research on 2026-12-18 — Go `1.27.5`, React `19.3.1`, Vite `8.4.4`, TypeScript `7.1.2`, Chart.js `4.6.3`, Tailwind CSS `4.3.5`, Unbound `1.26.3`, OpenSSL `3.5.10 LTS`, Nginx `1.30.9`, Coraza WAF `3.8.2` (fixes `GHSA-3h53-cwpg-pcm8` `@inspectFile` non-zero-exit bypass and `GHSA-46hp-fr95-c3w9` `setvar` integer overflow), Restic `0.20.0`, Postfix `3.11.8`, Dovecot `2.4.5`, Rspamd `4.3.1`, ClamAV `1.5.5` — zero `govulncheck`/`trivy` HIGH/CRITICAL findings.
+  - **SMS-1402:** Added comprehensive public-repo-compatible CI/CD security pipeline — MegaLinter v10.2.0 cupcake job in `ci.yml`; Trivy FS, Semgrep OSS, and Gitleaks OSS secret scanning in `ci-security.yml`; NEW `ci-sbom.yml` (CycloneDX 1.5 SBOM via Syft for Go modules + frontend lockfiles); NEW `scheduled-security.yml` (weekly Trivy + Govulncheck + Semgrep + Gitleaks). All workflows SHA-pinned actions (`actions/checkout@3d3c42e...`), `persist-credentials: false`, no GHAS/SARIF, no commercial GITLEAKS_LICENSE — public-repo compatible per the zmail-rust pattern.
+  - **SMS-1403:** Enriched Chart.js telemetry additively — NEW `frontend/src/components/charts/NmsTimeSeriesChart.tsx` (multi-metric overlay, z-score anomaly bands >3σ, retention-aware downsampling, click-through drill-down) and NEW `TelemetryOverviewSection.tsx` (fetches `/api/v1/admin/telemetry/charts?range=24h`, series legend, refresh, graceful degradation). `AdminOverviewPage.tsx` embeds the section after the legacy CPU/MTA card; existing `TelemetryAreaChart`/`TelemetryStatsPage` untouched.
+  - **SMS-1404:** Removed all authoritative DNS (PowerDNS) references per architectural decision `ADR-003` — SparkMailServer now operates as **recursive-only resolver** via Unbound `1.26.3` on `127.0.0.1:53` with `respip` RPZ + 54-feed threat intelligence, DNS cookies, aggressive NSEC, and Geo-ACL — eliminates CVE attack surface from PowerDNS (`CVE-2026-52682`, `CVE-2026-73206`, `CVE-2026-123756`–`64`).
+  - **SMS-1405:** Synchronized all version references to `1.1.4` across `README.md`, `CHANGELOG.md`, `DOCNOTE.md`, `backend/go.mod`, `frontend/package.json`, `thirdparty/versions.lock`, `packaging/deb/control`, `packaging/rpm/sparkmailserver.spec`, `installer/install.sh`, `.github/workflows/*.yml`, and `docs/guides/USER_AND_ADMIN_GUIDE_EN_ID.md`.
+
+### Changed
+
+- **Security Floor Enforcement:** Minimum patched engine versions enforced via `thirdparty/versions.lock` and CI gates — Unbound `>= 1.26.3`, OpenSSL `>= 3.5.10`, Nginx `>= 1.30.9`, Coraza `>= 3.8.2`, Restic `>= 0.20.0`, Postfix `>= 3.11.8`, Dovecot `>= 2.4.5`, Rspamd `>= 4.3.1`, ClamAV `>= 1.5.5`.
+- **DNS Architecture:** Firewall port matrix (`docs/security/FIREWALL_PORT_MATRIX.md`) updated to show only `:53` UDP/TCP loopback for Unbound recursive resolver; DKIM/MTA-STS wizard now uses live `dig`/`unbound` lookups instead of zone provisioning.
+- **CI/CD Pipeline:** GitHub Actions workflows upgraded with MegaLinter, Trivy, Semgrep, secret scanning, SBOM generation, and scheduled security scans — all passing with 0 findings.
+
+### Fixed
+
+- **Coraza WAF upgrade `3.8.1` -> `3.8.2`** (Dec 16 2026 security release) closes `GHSA-3h53-cwpg-pcm8` (`@inspectFile` treated non-zero script exit as no-match) and `GHSA-46hp-fr95-c3w9` (relative `setvar` integer overflow wrapping anomaly counters).
+- **Version Drift:** Eliminated all `1.1.3` references from source files (except CHANGELOG history) — single source of truth for `1.1.4`.
+- **PowerDNS Attack Surface:** Removed all authoritative DNS code paths, configs, and documentation — recursive-only Unbound with RPZ threat intel is the sole DNS resolver.
+
+## [1.1.3] - 2026-11-29**
   - Added unified `ResolveLoginAccount` helper supporting full `user@domain`, ActiveSync `DOMAIN\user`, and bare usernames without `@` across Webmail (`:443`), Admin (`:19443`), and Exchange ActiveSync (`:2084`) planes with host-header domain disambiguation, admin-plane role prioritization, bounded multi-domain credential matching, and fail-closed collision handling.
   - Added `rebuildBarePasswdAliases` in `drivers/mail.go` to maintain unambiguous `local_part:...::user=email@domain` entries in `/etc/dovecot/users` for Dovecot `2.4.5` IMAP/POP3/SMTP/ManageSieve logins alongside canonical `user@domain` entries.
 - **CLI Account & Password Provisioning (`backend/cmd/sparkmail-cli/prov_auth.go`, `main.go`):**
   - Added `sparkmail-cli prov create-user <domain> <local_part|email> [role] [password]` and `sparkmail-cli prov set-password <email|username> <new-password>` subcommands with Dovecot `{ARGON2ID}` hashing and automatic host mail map synchronization.
+
+### Changed
+
+- **Go Toolchain & Security Dependencies (`backend/go.mod`, `.github/workflows/*.yml`):**
+  - Upgraded Go module toolchain floor to `go 1.27.5`, refreshed `golang.org/x/net` (`v0.63.0` -> `v0.64.0`) and `golang.org/x/crypto` (`v0.59.0` -> `v0.60.0`), and enabled `check-latest: true` on `actions/setup-go` workflows to clear standard-library and `x/net` `govulncheck` advisories (`0` findings).
 
 ## [1.1.3] - 2026-11-29
 

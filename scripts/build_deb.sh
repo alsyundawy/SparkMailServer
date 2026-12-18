@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${ROOT_DIR}/dist/packages"
 PKG_STAGE="${ROOT_DIR}/dist/deb-stage"
-VERSION="1.1.3"
+VERSION="1.1.4"
 ARCH="amd64"
 
 while [[ $# -gt 0 ]]; do

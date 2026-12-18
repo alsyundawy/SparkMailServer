@@ -18,6 +18,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { PanelCard } from "../../components/ui/PanelCard";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { TelemetryAreaChart } from "../../components/charts/TelemetryAreaChart";
+import { TelemetryOverviewSection } from "../../components/charts/TelemetryOverviewSection";
 
 const DEFAULT_SERVICES: ReadonlyArray<ServiceStatusItem> = [
   {
@@ -316,6 +317,8 @@ export const AdminOverviewPage: React.FC<AdminOverviewPageProps> = ({
             </div>
           </div>
         </PanelCard>
+
+        <TelemetryOverviewSection />
       </div>
     </div>
   );

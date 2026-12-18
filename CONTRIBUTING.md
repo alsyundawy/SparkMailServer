@@ -22,7 +22,7 @@ Thank you for contributing to **SparkMailServer**.
 
 - **Privilege Separation**: `sparkmail-web` runs with zero Linux capabilities (`CapabilityBoundingSet=`); privileged OS mutations execute exclusively via `sparkmail-agent` gRPC over Unix socket (`SO_PEERCRED`).
 - **Zero-Shell Commands**: Never use `sh -c`, `bash -c`, `eval`, or shell string interpolation in backend services. Route binaries through `execsafe.RunDirect` and filesystem ops through `unix.Openat2`.
-- **Pre-Reload Config Validation**: Every mutation to Postfix, Dovecot, Rspamd, PowerDNS, or Nginx MUST execute native syntax checks (`postfix check`, `doveconf -n`, `rspamadm configtest`, `pdnsutil`, `nginx -t`) before reloading units.
+- **Pre-Reload Config Validation**: Every mutation to Postfix, Dovecot, Rspamd, Unbound, or Nginx MUST execute native syntax checks (`postfix check`, `doveconf -n`, `rspamadm configtest`, `unbound-checkconf`, `nginx -t`) before reloading units.
 - **UI/UX & Dual-Language `i18n` (`en` & `id`)**: Never hardcode user-facing English or Indonesian text. Wrap every string in `useTranslation()` and maintain 100% key parity across `en.json` and `id.json`.
 - **HTML & Shared Inbox Safety**: Sanitize inbound email HTML in Go and with `DOMPurify` (default remote image block); never serialize `internal_comments` into outbound SMTP payloads.
 

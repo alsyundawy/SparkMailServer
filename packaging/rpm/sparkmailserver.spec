@@ -2,7 +2,7 @@
 %global debug_package %{nil}
 
 Name:           sparkmailserver
-Version:        1.1.3
+Version:        1.1.4
 Release:        1
 Summary:        Enterprise Unified Mail, Collaboration & Security Gateway Server
 License:        GPL-3.0-or-later

@@ -1,5 +1,5 @@
 Package: sparkmailserver
-Version: 1.1.3
+Version: 1.1.4
 Section: mail
 Priority: optional
 Architecture: amd64
@@ -9,5 +9,5 @@ Homepage: https://github.com/alsyundawy/SparkMailServer
 Description: Enterprise Unified Mail, Collaboration & Security Gateway Server
  SparkMailServer unifies Postfix 3.11.8, Dovecot 2.4.5, Rspamd 4.3.1, ClamAV 1.5.5,
  Amavisd-New 2.15.0, sparkmail-policyd (policyd-weight+cbpolicyd+postgrey+Greyfix+mtpolicyd),
- Unbound >= 1.26.2 (sparkmail-dnscache), CrowdSec, Restic >= 0.20.0,
+ Unbound >= 1.26.3 (sparkmail-dnscache), CrowdSec, Restic >= 0.20.0,
  JMAP/CalDAV/CardDAV/WebDAV/EAS, and Shared Inbox collaboration under a privilege-separated Go control plane.

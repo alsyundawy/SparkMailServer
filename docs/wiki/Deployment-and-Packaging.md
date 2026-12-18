@@ -16,10 +16,10 @@ make build-all
 make sbom
 
 # Stage .deb root (builds .deb cleanly when dpkg-deb is present on Linux)
-./scripts/build_deb.sh --version 1.1.3 --output dist/packages
+./scripts/build_deb.sh --version 1.1.4 --output dist/packages
 
 # Build x86_64 .rpm package cleanly via rpmbuild
-./scripts/build_rpm.sh --version 1.1.3 --output dist/packages
+./scripts/build_rpm.sh --version 1.1.4 --output dist/packages
 ```
 
 ## Production Installation

@@ -31,7 +31,7 @@ All implementations and PRs MUST enforce these non-negotiable baselines:
    - `Postfix >= 3.11.8` (`smtpd_forbid_bare_newline = normalize` against SMTP smuggling)
    - `Dovecot >= 2.4.5` (explicit `dovecot_config_version` headers & strict `auth_username_chars`)
    - `Rspamd >= 4.3.0` & `ClamAV >= 1.4.7 LTS / 1.5.5`
-   - `PowerDNS Authoritative >= 5.1.7` (mitigates `2026-11`, `2026-13` `CVE-2026-73206`, `2026-14` `CVE-2026-123756`–`123764`)
+   - `Unbound >= 1.26.3` (recursive-only DNS resolver, eliminates PowerDNS CVE attack surface)
    - `Coraza WAF >= v3.8.1` (mitigates `CVE-2026-107825` & `CVE-2025-29914`)
    - `Restic >= 0.20.0` (enforces `Sec #22180/#22178` floor)
 6. **Zero Credential Exposure (`CWE-214` / `CWE-598` / `CWE-312`)**: Pass SQL/provisioning secrets via stdin/fds rather than CLI arguments, keep SSO tokens out of GET query strings, verify TLS peer certificates strictly (`CWE-295`), and validate `X-Forwarded-For`/`X-Forwarded-Proto` strictly against trusted proxy CIDRs (`CWE-348`).

@@ -103,6 +103,12 @@ func matchCandidateDomain(reqHost, domainName string) bool {
 	return false
 }
 
+const loginAccountBaseSelect = `
+	SELECT a.id, a.org_id, a.domain_id, COALESCE(d.domain_name, ''), a.email, a.password_hash, a.status,
+	       COALESCE(a.locale, 'en'), COALESCE(a.theme, 'dark'), a.role, COALESCE(a.display_name, ''), a.must_change_password
+	FROM accounts a
+	LEFT JOIN domains d ON d.id = a.domain_id`
+
 // ResolveLoginAccount resolves either a full email or a bare username globally across domains.
 // For bare usernames matching multiple domains, resolution prefers the request Host domain and then
 // falls back to bounded credential verification via verifyFn so global bare login works across domains
@@ -120,44 +126,45 @@ func (m *Manager) ResolveLoginAccount(
 		return empty, false, sql.ErrNoRows
 	}
 
-	const baseSelect = `
-		SELECT a.id, a.org_id, a.domain_id, COALESCE(d.domain_name, ''), a.email, a.password_hash, a.status,
-		       COALESCE(a.locale, 'en'), COALESCE(a.theme, 'dark'), a.role, COALESCE(a.display_name, ''), a.must_change_password
-		FROM accounts a
-		LEFT JOIN domains d ON d.id = a.domain_id`
-
 	if hasDomain {
 		var rec LoginAccountRecord
 		err := m.DB.QueryRow(ctx,
-			baseSelect+` WHERE LOWER(a.email) = ? AND a.deleted_at IS NULL`,
+			loginAccountBaseSelect+` WHERE LOWER(a.email) = ? AND a.deleted_at IS NULL`,
 			ident,
 		).Scan(&rec.ID, &rec.OrgID, &rec.DomainID, &rec.DomainName, &rec.Email, &rec.Hash, &rec.Status, &rec.Locale, &rec.Theme, &rec.Role, &rec.DisplayName, &rec.MustChangePassword)
 		return rec, false, err
 	}
 
-	rows, err := m.DB.Query(ctx,
-		baseSelect+` WHERE LOWER(a.local_part) = ? AND a.deleted_at IS NULL ORDER BY a.created_at ASC, d.domain_name ASC LIMIT ?`,
-		ident, maxGlobalBareLoginQueryRows,
-	)
+	candidates, err := m.queryBareLoginCandidates(ctx, ident)
 	if err != nil {
 		return empty, false, err
 	}
+
+	return disambiguateBareCandidates(candidates, requestHost, plane, verifyFn)
+}
+
+func (m *Manager) queryBareLoginCandidates(ctx context.Context, localPart string) ([]LoginAccountRecord, error) {
+	rows, err := m.DB.Query(ctx,
+		loginAccountBaseSelect+` WHERE LOWER(a.local_part) = ? AND a.deleted_at IS NULL ORDER BY a.created_at ASC, d.domain_name ASC LIMIT ?`,
+		localPart, maxGlobalBareLoginQueryRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
 	candidates := make([]LoginAccountRecord, 0, 4)
 	for rows.Next() {
 		var rec LoginAccountRecord
 		if sErr := rows.Scan(&rec.ID, &rec.OrgID, &rec.DomainID, &rec.DomainName, &rec.Email, &rec.Hash, &rec.Status, &rec.Locale, &rec.Theme, &rec.Role, &rec.DisplayName, &rec.MustChangePassword); sErr != nil {
-			_ = rows.Close()
-			return empty, false, sErr
+			return nil, sErr
 		}
 		candidates = append(candidates, rec)
 	}
-	rErr := rows.Err()
-	_ = rows.Close() // Release SQLite MaxOpenConns=1 connection before password or scoped-token checks.
-	if rErr != nil {
-		return empty, false, rErr
+	if rErr := rows.Err(); rErr != nil {
+		return nil, rErr
 	}
-
-	return disambiguateBareCandidates(candidates, requestHost, plane, verifyFn)
+	return candidates, nil
 }
 
 func disambiguateBareCandidates(

@@ -82,7 +82,7 @@ func TestMigrationBundleRoundTripAndTamperDetection(t *testing.T) {
 
 	archivePath := filepath.Join(tmp, "bundle.tar.gz")
 	man := &MigrationManifest{
-		SparkMailVersion: "1.1.3",
+		SparkMailVersion: "1.1.4",
 		SourceHostname:   "mail.example.test",
 		DBDialect:        "sqlite",
 		DomainsCount:     2,

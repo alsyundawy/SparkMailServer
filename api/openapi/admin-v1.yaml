@@ -4,7 +4,7 @@ info:
   version: 1.1.3
   description: >
     Administrative API for multi-domain provisioning, COS inheritance, RBAC delegation,
-    Postfix/Dovecot/Rspamd/PowerDNS orchestration, Restic DR, 30-pillar security posture,
+    Postfix/Dovecot/Rspamd/Unbound orchestration, Restic DR, 30-pillar security posture,
     and hash-chained audit verification. Zero-value numeric fields are serialized explicitly
     (never omitted via omitempty). Errors carry localized error_code values for en/id UI resolution.
 servers:
@@ -134,7 +134,7 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
   /domains/{id}/dns-sync:
     post:
-      summary: Synchronize MX, SPF, RSA+Ed25519 DKIM, DMARC, MTA-STS, and TLSRPT to PowerDNS
+      summary: Synchronize MX, SPF, RSA+Ed25519 DKIM, DMARC, MTA-STS, and TLSRPT via Unbound recursive lookup
       parameters:
         - name: id
           in: path

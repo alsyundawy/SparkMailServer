@@ -1,0 +1,80 @@
+# CycloneDX SBOM Generation (Public-Repo Compatible, SHA-Pinned)
+# Generates CycloneDX 1.5 SBOMs for Go modules and frontend package-lock,
+# uploads as artifacts and Step Summary. No GHAS/SARIF, no commercial licenses.
+
+name: CI SBOM Generation (CycloneDX)
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sbom:
+    name: Generate CycloneDX SBOM (Go + NPM)
+    runs-on: ubuntu-24.04
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: "1.27"
+          check-latest: true
+          cache-dependency-path: backend/go.sum
+
+      - name: Install Syft
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh \
+            | sh -s -- -b "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Generate Go module SBOM (CycloneDX 1.5)
+        working-directory: backend
+        run: |
+          go list -m all | syft scan - -o cyclonedx-json=../../dist/sbom/sparkmail-go.cdx.json
+
+      - name: Generate frontend lockfile SBOM (CycloneDX 1.5)
+        working-directory: frontend
+        run: |
+          syft scan package-lock.json -o cyclonedx-json=../dist/sbom/sparkmail-frontend.cdx.json || true
+
+      - name: Upload SBOM artifacts
+        if: always() && github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx
+          path: dist/sbom/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: SBOM Summary
+        if: always()
+        run: |
+          {
+            echo "## CycloneDX SBOM"
+            echo ""
+            echo "- Go modules: dist/sbom/sparkmail-go.cdx.json"
+            echo "- Frontend: dist/sbom/sparkmail-frontend.cdx.json"
+            if ls dist/sbom/*.cdx.json >/dev/null 2>&1; then
+              echo ""
+              echo "Generated artifacts are attached when triggered via workflow_dispatch."
+            else
+              echo ""
+              echo "No SBOM files produced (empty scan)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

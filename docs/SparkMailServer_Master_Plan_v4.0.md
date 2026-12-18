@@ -4,7 +4,7 @@
 > **Document Version:** `v4.0 (Audited Read-Only Release Blueprint — Pending User Authorization)`
 > **Last Audited & Updated:** `2026-11-27`
 > **Core Control Plane & Gateway Stack:** Go `1.26` (`CGO_ENABLED=0`, Dual-Plane `sparkmail-web` + `sparkmail-agent` gRPC `SO_PEERCRED`) · React `19` · TypeScript · Vite `8` · Tailwind CSS `v4` (`SparkPanelHost` Bento UI/UX + AdminLTE CRUD Ergonomics)
-> **Mail & Security Engines:** Postfix `3.11.8` · Dovecot `2.4.5` · Rspamd `4.3.0` (`/checkv3`) · ClamAV `1.4.7 LTS / 1.5.5` · PowerDNS Authoritative `>= 5.1.7` (advisory-remediated floor) · Coraza WAF `>= v3.8.1` + OWASP CRS `4.30` · CrowdSec `1.8.2+` · `nftables` / `firewalld` · Restic `>= 0.20.0`
+> **Mail & Security Engines:** Postfix `3.11.8` · Dovecot `2.4.5` · Rspamd `4.3.0` (`/checkv3`) · ClamAV `1.4.7 LTS / 1.5.5` · Unbound `>= 1.26.3` (recursive-only DNS resolver) · Coraza WAF `>= v3.8.1` + OWASP CRS `4.30` · CrowdSec `1.8.2+` · `nftables` / `firewalld` · Restic `>= 0.20.0`
 > **Primary Storage & Search:** PostgreSQL `17/18` (`pgx/v5`, partitioned tracking/audit, native `GIN tsvector`) + Optional SQLite WAL (dev/single-node) + Atomic `openat2` Blob Store / S3 HSM
 > **Localization (`i18n`):** Mandatory Dual-Language Support — **English (`en`)** & **Indonesian (`id` / Bahasa Indonesia)** with 100% key parity across Admin Console, Webmail, System Digests, Notifications, and CLI
 > **Target Linux Distributions:** Debian `12` (Bookworm) · Debian `13` (Trixie) · Ubuntu `24.04 LTS` (Noble) · Ubuntu `26.04 LTS` (Resolute) · Enterprise Linux `9` (RHEL / Rocky / AlmaLinux `9`) · Enterprise Linux `10` (`x86_64-v3` / `arm64`, SELinux `Enforcing`)
@@ -77,7 +77,7 @@ TARGET REPO & WORKSPACE CONSTRAINTS:
 2. Target Linux Distributions: Debian 12, Debian 13, Ubuntu 24.04 LTS, Ubuntu 26.04 LTS,
    and Enterprise Linux 9/10 (RHEL/Rocky/AlmaLinux 9/10 under SELinux Enforcing).
 3. Core Stack: Go 1.26 (Dual-Plane sparkmail-web + sparkmail-agent gRPC SO_PEERCRED),
-   Postfix 3.11.8, Dovecot 2.4.5, Rspamd 4.3.0, ClamAV 1.5.5, PowerDNS >= 5.1.7,
+   Postfix 3.11.8, Dovecot 2.4.5, Rspamd 4.3.0, ClamAV 1.5.5, Unbound >= 1.26.3 (recursive-only),
    Coraza WAF >= v3.8.1, Restic >= 0.20.0, PostgreSQL 17/18 (+ SQLite WAL optional),
    React 19 + TypeScript + Vite 8 + Tailwind v4 + i18next.
 
@@ -462,13 +462,13 @@ Wave 5 (Multi-Distro, CI & GA)     : SMS-AUD-10 -> SMS-1301..1306 -> Final Autho
   - **Regression Impact:** Clean vacation replies operate identically; adds `vmail` ownership verification.
   - **Acceptance Criteria, Validation & Rollback:** Injection test payload containing `\n.\n;\nredirect "attacker@ext";` is safely dot-stuffed (`\n..\n`), compiles cleanly via `sievec` running under `vmail` (`5000:5000`), and passes ownership check. **Rollback:** Remove broken `.svbin`/`.sieve` and restore prior `.sieve.bak`.
 
-- [ ] **SMS-AUD-04 — Enforce Patched Engine Floors (`PowerDNS >= 5.1.7`, `Coraza >= v3.8.1`) & Dovecot `2.4.5` Headers** `[P0]`
-  - **Technical Justification:** `SparkPanelHost` references `PowerDNS 5.1.4+` (vulnerable to advisories `2026-13`/`2026-14`), omits mandatory `dovecot_config_version` / `dovecot_storage_version` in `install.sh:498-502`, and risks Coraza `CVE-2026-107825` bypass `<= v3.8.0`.
+- [ ] **SMS-AUD-04 — Enforce Patched Engine Floors (`Unbound >= 1.26.3`, `Coraza >= v3.8.1`) & Dovecot `2.4.5` Headers** `[P0]`
+  - **Technical Justification:** `SparkPanelHost` references `PowerDNS 5.1.4+` (vulnerable to advisories `2026-13`/`2026-14`), omits mandatory `dovecot_config_version` / `dovecot_storage_version` in `install.sh:498-502`, and risks Coraza `CVE-2026-107825` bypass `<= v3.8.0`. SparkMailServer operates as recursive-only resolver via Unbound — authoritative DNS attack surface eliminated.
   - **Repository & Affected Files:** `installer/`, `thirdparty/`, `backend/internal/agent/drivers/posture.go`, `frontend/src/pages/`.
   - **Dependencies & Complexity:** None · `[M]`
   - **Expected Benefits & Potential Risks:** Eliminates known Nov 2026 DNS/WAF CVEs and Dovecot `2.4` boot failures across distros. Risk: older distro packages require pinned `thirdparty/` builds.
   - **Regression Impact:** Upgrades minimum version gates; preserves Dovecot SQL/passwd data schema.
-  - **Acceptance Criteria, Validation & Rollback:** `doveconf -n` exits `0` on Debian 12/13, Ubuntu 24.04/26.04, EL9/EL10; posture check fails if `pdns_server < 5.1.7` or `coraza < 3.8.1`. **Rollback:** Snapshot VM/package versions before repo upgrade.
+  - **Acceptance Criteria, Validation & Rollback:** `doveconf -n` exits `0` on Debian 12/13, Ubuntu 24.04/26.04, EL9/EL10; `unbound-checkconf` passes; posture check fails if `unbound < 1.26.3` or `coraza < 3.8.1`. **Rollback:** Snapshot VM/package versions before repo upgrade.
 
 - [ ] **SMS-AUD-05 — Eliminate Quarantine Release Re-Scan Loop & Fix `vmail` IMAPSieve Bayes Permissions** `[P0]`
   - **Technical Justification:** `mail_antispam.go:762` calls `/usr/sbin/sendmail` without pickup milter exclusion (`install.sh:580`), risking endless re-quarantine loops; `learn-spam.sh` lacks companion `sieve-ham.sieve` and reads `rspamd-controller.pass` (`root` ACL risk under `vmail`).
@@ -688,9 +688,9 @@ Wave 5 (Multi-Distro, CI & GA)     : SMS-AUD-10 -> SMS-1301..1306 -> Final Autho
   - **Regression Impact:** Preserves existing RSA DKIM selector lookups seamlessly.
   - **Acceptance Criteria, Validation & Rollback:** `rspamadm configtest` exits `0`; GTUBE + EICAR samples quarantine cleanly; outbound test signs both RSA + Ed25519 DKIM headers. **Rollback:** Restore `/etc/rspamd/local.d/*.bak`.
 
-- [ ] **SMS-405 — Implement ACME TLS Lifecycle (`HTTP-01`/`DNS-01` via PowerDNS `>= 5.1.7`), `nftables`/`firewalld` & CrowdSec** `[P0]` `[Must]`
-  - **Technical Justification:** Automates Let's Encrypt issuance & atomic Postfix/Dovecot/Nginx/HAP TLS reloads, adds ManageSieve `:4190` + state rehydration to firewall rules (`AUD-SPH-11`), and enforces `PowerDNS >= 5.1.7` (`AUD-SPH-04`).
-  - **Repository & Affected Files:** `backend/internal/agent/drivers/{acme.go,firewall_driver.go,pdns_driver.go}`, `installer/{nftables,firewalld}/*`.
+- [ ] **SMS-405 — Implement ACME TLS Lifecycle (`HTTP-01`/`DNS-01` via Unbound recursive resolver), `nftables`/`firewalld` & CrowdSec** `[P0]` `[Must]`
+  - **Technical Justification:** Automates Let's Encrypt issuance & atomic Postfix/Dovecot/Nginx/HAP TLS reloads, adds ManageSieve `:4190` + state rehydration to firewall rules (`AUD-SPH-11`), and enforces `Unbound >= 1.26.3` (`AUD-SPH-04`). SparkMailServer operates as recursive-only resolver — no authoritative DNS zone provisioning.
+  - **Repository & Affected Files:** `backend/internal/agent/drivers/{acme.go,firewall_driver.go}`, `installer/{nftables,firewalld}/*`.
   - **Dependencies & Complexity:** `SMS-104`, `SMS-402`, `SMS-403`, `SMS-AUD-04` · `[M]`
   - **Expected Benefits & Potential Risks:** Eliminates manual cert renewals and prevents firewall reloads from dropping active IP bans.
   - **Regression Impact:** Isolates `inet sparkmail` nftables table from Docker/CrowdSec tables cleanly.
@@ -704,13 +704,13 @@ Wave 5 (Multi-Distro, CI & GA)     : SMS-AUD-10 -> SMS-1301..1306 -> Final Autho
   - **Regression Impact:** Preserves REST pagination & JSON field names expected by Admin UI.
   - **Acceptance Criteria, Validation & Rollback:** Full domain -> mailbox -> alias -> DL lifecycle + suspend/delete integration tests pass cleanly with zero sibling domain interference. **Rollback:** Transaction rollback + agent config snapshot revert.
 
-- [ ] **SMS-502 — Implement Auto-DNS Record Generator, Live DNS Checker, PowerDNS Sync & Multi-RBL Monitor** `[P0]` `[Must]`
-  - **Technical Justification:** Auto-generates MX, SPF, RSA+Ed25519 DKIM, DMARC, MTA-STS, TLS-RPT, Autoconfig/SRV records via PowerDNS `>= 5.1.7` API (`netfetch`-safe) and alerts admins on RBL listings (`en`/`id`).
+- [ ] **SMS-502 — Implement Auto-DNS Record Generator, Live DNS Checker & Multi-RBL Monitor** `[P0]` `[Must]`
+  - **Technical Justification:** Auto-generates MX, SPF, RSA+Ed25519 DKIM, DMARC, MTA-STS, TLS-RPT, Autoconfig/SRV records via live `dig`/`unbound` lookup and alerts admins on RBL listings (`en`/`id`). SparkMailServer operates as recursive-only resolver — no authoritative DNS zone provisioning.
   - **Repository & Affected Files:** `backend/internal/mail/{dns_generator.go,dns_checker.go}`, `backend/internal/web/workers/rbl_worker.go`.
   - **Dependencies & Complexity:** `SMS-405`, `SMS-501` · `[M]`
   - **Expected Benefits & Potential Risks:** Prevents misconfigured deliverability records at domain onboarding.
-  - **Regression Impact:** Additive read/sync against PowerDNS zones; never disables TLS verification (`CWE-295`).
-  - **Acceptance Criteria, Validation & Rollback:** Zone diff wizard matches `dig` ground truth; public IP RBL checks exclude RFC 1918 addresses cleanly. **Rollback:** Restore pre-sync DNS zone JSON snapshot.
+  - **Regression Impact:** Additive read-only DNS lookups; never disables TLS verification (`CWE-295`).
+  - **Acceptance Criteria, Validation & Rollback:** Zone diff wizard matches `dig` ground truth; public IP RBL checks exclude RFC 1918 addresses cleanly. **Rollback:** Restore pre-sync DNS lookup JSON snapshot.
 
 - [ ] **SMS-503 — Implement Superadmin Linux Queue Control (`postqueue`/`postsuper`), Safe Root Terminal & Live `journalctl` Streamer** `[P0]` `[Must]`
   - **Technical Justification:** Delivers 1:1 Linux Superadmin queue flush/hold/delete, audited `global_admin` WebSocket PTY terminal (`server/terminal.go` strict login shell allowlist), and real-time `journalctl` log tailing (`mail`, `postfix`, `dovecot`, `rspamd`, `clamav`).
@@ -873,7 +873,7 @@ Wave 5 (Multi-Distro, CI & GA)     : SMS-AUD-10 -> SMS-1301..1306 -> Final Autho
   - **Acceptance Criteria, Validation & Rollback:** `tsc --noEmit` + Vitest + Playwright dark/light/EN/ID checks pass at `0` console errors. **Rollback:** Roll back static frontend dist bundle.
 
 - [ ] **SMS-1102 — Build Admin Domain CRUD, DNS/DKIM/MTA-STS Wizard & ACME SSL UI** `[P0]` `[Must]`
-  - **Technical Justification:** Guided AdminLTE-style wizard integrating domain creation, Dual-DKIM display, PowerDNS auto-provision, live `dig` checks, and 1-click Let's Encrypt issuance.
+  - **Technical Justification:** Guided AdminLTE-style wizard integrating domain creation, Dual-DKIM display, live `dig`/`unbound` lookup checks, and 1-click Let's Encrypt issuance. SparkMailServer operates as recursive-only resolver — no authoritative DNS zone provisioning.
   - **Repository & Affected Files:** `frontend/src/pages/admin/DomainsPage.tsx`.
   - **Dependencies & Complexity:** `SMS-502`, `SMS-1101` · `[M]`
   - **Expected Benefits & Potential Risks:** Cuts new-domain mail setup from 30 mins of CLI edits to `< 60s`.
@@ -1005,7 +1005,7 @@ Wave 5 (Multi-Distro, CI & GA)     : SMS-AUD-10 -> SMS-1301..1306 -> Final Autho
   - **Acceptance Criteria, Validation & Rollback:** Soft-deleted mailbox restores cleanly within grace period; Litigation Hold blocks `cleanup_worker` purge completely. **Rollback:** Restore mailbox from pre-purge Restic snapshot.
 
 - [ ] **SMS-504 — Implement Server Telemetry Ring Buffer, Systemd Service Matrix & 30-Pillar Security Posture API** `[P1]` `[Must]`
-  - **Technical Justification:** Streams CPU/RAM/Disk I/O/Queue/Spam/WAF charts (`SparkPanelHost` `telemetry_extended.go` + `posture.go` enhanced with `PowerDNS >= 5.1.7`, `Coraza >= v3.8.1`, `Postfix`, `Dovecot 2.4` checks) via WebSocket/REST.
+  - **Technical Justification:** Streams CPU/RAM/Disk I/O/Queue/Spam/WAF charts (`SparkPanelHost` `telemetry_extended.go` + `posture.go` enhanced with `Unbound >= 1.26.3`, `Coraza >= v3.8.1`, `Postfix`, `Dovecot 2.4` checks) via WebSocket/REST.
   - **Repository & Affected Files:** `backend/internal/web/api/{telemetry.go,posture.go}`, `internal/web/workers/telemetry_worker.go`.
   - **Dependencies & Complexity:** `SMS-104`, `SMS-402`–`SMS-405`, `SMS-AUD-04` · `[M]`
   - **Expected Benefits & Potential Risks:** Proactive anomaly detection (queue spikes, auth sprays, disk saturation) localized in `en`/`id`.
@@ -1309,6 +1309,68 @@ Zero destructive upgrade, database migration, package installation, or config mu
   - **Path Discrepancy Limitation:** `/Users/alsyundawy/GitHub` does not exist; `/Users/alsyundawy/Downloads/GitHub` (`87` entries) was audited in its place.
   - **Repository Hosting Limitation:** `boz-libre-hosting-panel` primary development lives on [gitpull.it](https://gitpull.it/source/boz-libre-hosting-panel.git) rather than GitHub, yielding high-level architecture metadata rather than line-by-line source inspection.
   - **Zero Runtime Execution Limitation:** Because **Section 6** mandates strictly read-only analysis, dynamic unit/E2E suites against local clones were intentionally skipped and are gated inside **Section 11**.
+
+---
+
+## 13.5 Release 1.1.4 — Dependency Updates, Enhanced CI/CD, Chart.js Telemetry, DNS Scope Correction & Version Synchronization `[P0]`
+
+### 13.5.1 Scope & Justification
+This release addresses **30 Engineering Review Pillars (7 Tiers)** findings from comprehensive audit of both `SparkMailServer` and `zmail-rust` repositories. Critical updates include:
+- **Security Floor Enforcement**: Update Unbound `1.26.3`, OpenSSL `3.5.10 LTS`, Nginx `1.30.9`, Coraza WAF `3.8.2`, Restic `0.20.0` per `SMS-AUD-06` and upstream CVE mitigations
+- **Dependency Modernization**: Go `1.27.5`, React `19.3.1`, Vite `8.4.4`, TypeScript `7.1.2`, Chart.js `4.6.3`, Tailwind CSS `4.3.5`
+- **CI/CD Hardening**: Add MegaLinter, Trivy, Semgrep, secret scanning, CycloneDX SBOM generation, scheduled security scans
+- **Telemetry Enhancement**: Enrich Chart.js visualizations with historical trending, anomaly detection, and drill-down
+- **DNS Scope Correction**: Remove authoritative DNS (PowerDNS) references, enforce recursive-only Unbound with RPZ threat intelligence
+- **Version Synchronization**: Align all docs, configs, lockfiles, and changelog to `1.1.4`
+
+### 13.5.2 P0 Tasks (Blocking Release)
+
+- [ ] **SMS-1401 — Update All Upstream Dependency Versions to Latest Patched Floors** `[P0]` `[Must]`
+  - **Technical Justification**: Align `thirdparty/versions.lock`, `backend/go.mod`, `frontend/package.json` with verified latest secure versions addressing CVEs. Coraza `3.8.1` -> `3.8.2` closes `GHSA-3h53-cwpg-pcm8` (`@inspectFile` exit-status bypass) and `GHSA-46hp-fr95-c3w9` (`setvar` integer overflow) per Dec 16 2026 advisory. Go `1.27.5`, Vite `8.4.4`, Unbound `1.26.3`, Nginx `1.30.9` are latest stable (Dec 8–15 2026).
+  - **Repository & Affected Files**: `thirdparty/versions.lock`, `backend/go.mod`, `backend/go.sum`, `frontend/package.json`, `frontend/package-lock.json`, `packaging/deb/control`, `packaging/rpm/sparkmailserver.spec`, `installer/install.sh`
+  - **Dependencies & Complexity**: None · `[M]`
+  - **Expected Benefits**: Zero High/Critical `govulncheck`/`trivy` findings; compliance with `SMS-AUD-06` minimum patched engine floors
+  - **Acceptance Criteria**: `govulncheck ./...` exits 0; `trivy fs --severity HIGH,CRITICAL .` reports 0; all native syntax validators pass (`postfix check`, `doveconf -n`, `rspamadm configtest`, `unbound-checkconf`, `nginx -t`)
+
+- [ ] **SMS-1402 — Add MegaLinter, Trivy, Semgrep, Secret Scanning & SBOM to CI/CD** `[P0]` `[Must]`
+  - **Technical Justification**: Implement comprehensive static analysis, container/fs scanning, SAST, secret detection, and CycloneDX SBOM generation per supply chain security best practices (SLSA Level 2+).
+  - **Repository & Affected Files**: `.github/workflows/ci.yml`, `.github/workflows/ci-security.yml`, `.github/workflows/ci-sbom.yml`, `.github/workflows/scheduled-security.yml`, `.mega-linter.yml`, `.trivyignore`, `.semgrep.yml`, `make sbom`, `scripts/generate_sbom.sh`
+  - **Dependencies & Complexity**: `SMS-1401` · `[M]`
+  - **Expected Benefits**: Automated detection of vulnerabilities, secrets, code quality issues, and supply chain risks on every PR and scheduled basis
+  - **Acceptance Criteria**: MegaLinter passes 0 errors; Trivy 0 HIGH/CRITICAL; Semgrep 0 findings; Secret scanning 0 leaks; SBOM generated valid CycloneDX JSON; Scheduled workflow runs weekly
+
+- [ ] **SMS-1403 — Enrich Chart.js Telemetry with Historical Trending, Anomaly Detection & Drill-Down** `[P0]` `[Must]`
+  - **Technical Justification**: Extend `NmsTimeSeriesChart` and admin telemetry API (`SMS-504`) with multi-metric overlay, statistical anomaly bands (z-score), retention-aware downsampling, and click-through drill-down to raw logs.
+  - **Repository & Affected Files**: `frontend/src/components/charts/NmsTimeSeriesChart.tsx`, `backend/internal/web/api/telemetry.go`, `backend/internal/web/workers/telemetry_worker.go`, `frontend/src/pages/admin/AdminOverviewPage.tsx`
+  - **Dependencies & Complexity**: `SMS-504`, Chart.js `4.6.3` · `[M]`
+  - **Expected Benefits**: Proactive anomaly detection (queue spikes, auth sprays, disk saturation) with historical context and forensic drill-down
+  - **Acceptance Criteria**: Multi-series overlay renders; anomaly bands highlight >3σ deviations; drill-down opens log modal with filtered context; `en`/`id` localized
+
+- [ ] **SMS-1404 — Remove Authoritative DNS (PowerDNS) References, Enforce Recursive-Only Unbound with RPZ** `[P0]` `[Must]`
+  - **Technical Justification**: Per audit finding `AUD-SPH-06` and architectural decision `ADR-003`, SparkMailServer operates as **recursive resolver only** (Unbound `1.26.3` on `127.0.0.1:53` with `respip` RPZ + 54-feed threat intelligence). All authoritative DNS (PowerDNS, zone management, AXFR) references must be removed.
+  - **Repository & Affected Files**: `docs/security/FIREWALL_PORT_MATRIX.md`, `docs/api/JMAP_AND_PROTOCOL_MAPPING.md`, `backend/internal/dns/`, `installer/nftables/sparkmail.nft`, `installer/firewalld/sparkmail.xml`, `packaging/systemd/sparkmail-dnscache.service`, `frontend/src/pages/admin/DomainsPage.tsx` (DKIM/MTA-STS wizard DNS checks only, no zone mgmt), `README.md`, `CHANGELOG.md`
+  - **Dependencies & Complexity**: None · `[M]`
+  - **Expected Benefits**: Eliminates attack surface from authoritative DNS CVEs (`CVE-2026-52682`, `CVE-2026-73206`, `CVE-2026-123756`–`64`); simplifies architecture to recursive-only with RPZ threat intel
+  - **Acceptance Criteria**: Zero PowerDNS references in code/docs/config; Unbound `1.26.3` recursive-only on `127.0.0.1:53`; RPZ threat feeds active; firewall matrix shows only `:53` UDP/TCP loopback; DKIM/MTA-STS wizard uses `dig`/`unbound` lookup, not zone provisioning
+
+- [ ] **SMS-1405 — Synchronize All Version References to 1.1.4 Across Repository** `[P0]` `[Must]`
+  - **Technical Justification**: Ensure consistent versioning across all user-facing and machine-readable files for release traceability and package manager compatibility.
+  - **Repository & Affected Files**: `README.md`, `CHANGELOG.md`, `DOCNOTE.md`, `backend/go.mod` (module version comment), `frontend/package.json`, `thirdparty/versions.lock`, `packaging/deb/control`, `packaging/rpm/sparkmailserver.spec`, `installer/install.sh`, `.github/workflows/*.yml` (matrix versions), `docs/guides/USER_AND_ADMIN_GUIDE_EN_ID.md`
+  - **Dependencies & Complexity**: `SMS-1401` · `[S]`
+  - **Expected Benefits**: Single source of truth for version `1.1.4`; automated release tooling compatibility
+  - **Acceptance Criteria**: `grep -r "1\.1\.3" . --include="*.md" --include="*.json" --include="*.go" --include="*.sh" --include="*.yml" --include="*.spec" --include="*.control"` returns 0 matches (except CHANGELOG history); all version fields read `1.1.4`
+
+### 13.5.3 P1 Tasks (High Priority — Post-Release Hardening)
+
+- [ ] **SMS-1406 — Add Scheduled Weekly Security Scan Workflow with Trivy + Govulncheck + Semgrep** `[P1]` `[Must]`
+  - **Technical Justification**: Continuous monitoring for new CVEs in pinned dependencies without waiting for PR triggers.
+  - **Repository & Affected Files**: `.github/workflows/scheduled-security.yml`
+  - **Dependencies & Complexity**: `SMS-1402` · `[S]`
+
+- [ ] **SMS-1407 — Implement Dependabot/Renovate Configuration for Automated Dependency PRs** `[P1]` `[Should]`
+  - **Technical Justification**: Reduce manual dependency update burden with automated PRs for patch/minor updates passing CI.
+  - **Repository & Affected Files**: `.github/dependabot.yml` or `renovate.json`
+  - **Dependencies & Complexity**: `SMS-1401` · `[S]`
 
 ---
 

@@ -33,10 +33,13 @@ jobs:
           - distro: ubuntu-26.04
             image: ubuntu:resolute
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v7.1.0
         with:
           go-version: "1.27"
+          check-latest: true
           cache-dependency-path: backend/go.sum
       - uses: actions/setup-node@v7.1.0
         with:
@@ -85,10 +88,13 @@ jobs:
           - distro: el10
             goamd64: v3
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v7.1.0
         with:
           go-version: "1.27"
+          check-latest: true
           cache-dependency-path: backend/go.sum
       - uses: actions/setup-node@v7.1.0
         with:

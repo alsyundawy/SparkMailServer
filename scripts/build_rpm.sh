@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${ROOT_DIR}/dist/packages"
 RPM_STAGE="${ROOT_DIR}/dist/rpm-stage"
-VERSION="1.1.3"
+VERSION="1.1.4"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in

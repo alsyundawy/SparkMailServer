@@ -21,10 +21,13 @@ jobs:
     env:
       GOTOOLCHAIN: auto
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v7.1.0
         with:
           go-version: "1.27"
+          check-latest: true
           cache-dependency-path: backend/go.sum
       - name: Install gosec & govulncheck
         run: |
@@ -39,3 +42,62 @@ jobs:
       - name: Run Security & Audit Regression Tests
         working-directory: backend
         run: go test -race ./internal/agent/... ./internal/auth/... ./internal/core/... ./internal/mail/sieve/... ./internal/gateway/...
+
+  trivy-fs-gate:
+    name: Trivy Filesystem Scan (HIGH/CRITICAL)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run Trivy FS
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+
+  semgrep-sast-gate:
+    name: Semgrep SAST (OSS)
+    runs-on: ubuntu-24.04
+    container:
+      image: semgrep/semgrep:latest
+      options: --user 1000
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run Semgrep (OSS rules)
+        run: |
+          semgrep scan \
+            --config=p/default \
+            --error \
+            --severity=ERROR \
+            --metrics=off
+
+  secrets-gate:
+    name: Secret Scanning (Gitleaks OSS)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Gitleaks
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            | tar -xz -C /tmp gitleaks
+          sudo install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks
+      - name: Run Gitleaks
+        run: |
+          gitleaks detect \
+            --source . \
+            --no-banner \
+            --redact \
+            --exit-code 1

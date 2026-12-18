@@ -1,7 +1,7 @@
 # SparkMailServer — Master Execution Tasklist (`P0` – `P3`)
 
-> **Source of Truth:** Derived from [`docs/SparkMailServer_Master_Plan_v4.0.md`](docs/SparkMailServer_Master_Plan_v4.0.md) (**Section 10**) plus the **Wave 6 Zimbra 10.1.21 / RPZ / Enterprise Admin Parity** cohort.
-> **Total Tasks:** `125` (`63` `P0 — CRITICAL` · `49` `P1 — HIGH` [incl. `26` Wave 6 Parity] · `10` `P2 — MEDIUM` · `3` `P3 — LOW`) · **Workspace & Staging Verified:** `121 / 125` (`96.8%`) · **Awaiting Multi-Distro CI Runners / 24h Soak:** `4 / 125` (`SMS-401`, `SMS-1301`, `SMS-1302`, `SMS-1306`).
+> **Source of Truth:** Derived from [`docs/SparkMailServer_Master_Plan_v4.0.md`](docs/SparkMailServer_Master_Plan_v4.0.md) (**Section 10** + **Section 13.5**) plus the **Wave 6 Zimbra 10.1.21 / RPZ / Enterprise Admin Parity** cohort.
+> **Total Tasks:** `130` (`68` `P0 — CRITICAL` [incl. `5` Release 1.1.4] · `49` `P1 — HIGH` [incl. `26` Wave 6 Parity] · `10` `P2 — MEDIUM` · `3` `P3 — LOW`) · **Workspace & Staging Verified:** `121 / 125` (`96.8%`) · **Awaiting Multi-Distro CI Runners / 24h Soak:** `4 / 125` (`SMS-401`, `SMS-1301`, `SMS-1302`, `SMS-1306`).
 > **Verification Boundary Note:** On this macOS host and target Debian 13 (`trixie`) VM (`sparkmail.warungkopi.my.id`), `eslint`/SonarJS (type-checked), `tsc --noEmit`, Vitest, Vite build, `check_i18n_parity.py` (`243` EN/ID keys), `actionlint`, `yamllint`, `markdownlint-cli2`, `buf lint`, `shellcheck`/`shfmt`, `ruff`/`bandit`, `golangci-lint` (`0` issues), `staticcheck`, `gosec -exclude-generated` (`0` issues), `govulncheck` (`0` CVEs), full Go test suites + `linux/amd64` static builds, cross-browser Playwright responsive specs (`320px-3840px` incl. Xiaomi Redmi/POCO), `/opt/sparkmail/*` source toolchains, live isolated Webmail (`:80/:443`) & Admin (`:19443`), CycloneDX SBOM, and `.deb`/`.rpm` packaging scripts are verified cleanly. Tasks requiring multi-distro Ubuntu/EL9/EL10 CI runners, `lintian`/`rpmlint`, SELinux `ausearch -m AVC`, or 24h cluster soak execution remain tracked in `.github/workflows/*.yml`.
 
 ---
@@ -10,7 +10,7 @@
 
 | Priority Tier       | Wave / Scope                                                     | Task IDs                                                                      | Count | Done | Target Milestone              |
 | :------------------ | :--------------------------------------------------------------- | :---------------------------------------------------------------------------- | :---: | :--: | :---------------------------- |
-| **`P0 — CRITICAL`** | Audit Blockers (`Wave 0`) + Core MVP Foundation (`Waves 0–5`)    | `SMS-AUD-01`..`06`, `SMS-001`..`1304` (MVP core)                              | `63`  | `60` | `v1.0.0-alpha` -> `v1.0.0 GA` |
+| **`P0 — CRITICAL`** | Audit Blockers (`Wave 0`) + Core MVP Foundation (`Waves 0–5`) + **Release 1.1.4** (`1401`–`1405`) | `SMS-AUD-01`..`06`, `SMS-001`..`1304` (MVP core), **`SMS-1401`..`1405`** (1.1.4) | `68`  | `60` | `v1.0.0-alpha` -> `v1.0.0 GA` -> `v1.1.4` |
 | **`P1 — HIGH`**     | Enterprise Parity, SSO Federation, Archiving/HSM & Migrator      | `SMS-AUD-07`..`08`, `SMS-202`..`1208`                                         | `23`  | `23` | `v1.0.0 GA` / `v1.1.0`        |
 | **`P2 — MEDIUM`**   | Proxy Symmetry, Cluster HA, White-Label, EAS Bridge & Pen-Test   | `SMS-AUD-09`, `SMS-805`, `1005`, `1108`..`1110`, `209`, `706`, `1305`, `1306` | `10`  | `9`  | `v1.1.0` / `v1.2.0`           |
 | **`P3 — LOW`**      | CI Hygiene Polish, Shared Drafts, Offline PWA & Local AI Adapter | `SMS-AUD-10`, `SMS-1006`, `SMS-1209`                                          |  `3`  | `3`  | `v1.2.x+`                     |
@@ -24,11 +24,24 @@ Wave 2 (Auth & Mail Engines)  : SMS-301..306 -> SMS-401..405 -> SMS-501..504
 Wave 3 (JMAP/PMG/DAV/Collab)  : SMS-601..605 -> SMS-701..706 -> SMS-801..805 -> SMS-901..906 -> SMS-1001..1006
 Wave 4 (UI/UX & EN/ID i18n)   : SMS-AUD-09 -> SMS-1101..1110 + SMS-1201..1209
 Wave 5 (Packaging, CI & GA)   : SMS-AUD-10 -> SMS-1301..1306 -> Final Authorization & Release Gate
+Wave 6 (Release 1.1.4)        : SMS-1401 -> SMS-1402 -> SMS-1403/1404/1405 (parallel) -> v1.1.4 Release
 ```
 
 ---
 
 ## 1. `P0 — CRITICAL` Release Tasks (`63` Tasks)
+
+### 1.0 Release 1.1.4 — Dependency Updates, Enhanced CI/CD, Chart.js Telemetry, DNS Scope Correction & Version Sync (`5` Tasks)
+
+- [ ] **SMS-1401** — Update All Upstream Dependency Versions to Latest Patched Floors (`Go 1.27.5`, `React 19.3.1`, `Vite 8.4.4`, `TS 7.1.2`, `Chart.js 4.6.3`, `Tailwind 4.3.5`, `Unbound 1.26.3`, `OpenSSL 3.5.10`, `Nginx 1.30.9`, `Coraza 3.8.2`, `Restic 0.20.0`) `[P0]` `[Must]` `[M]` — **Deps:** None · **Targets:** `thirdparty/versions.lock`, `backend/go.mod`, `backend/go.sum`, `frontend/package.json`, `frontend/package-lock.json`, `packaging/deb/control`, `packaging/rpm/sparkmailserver.spec`, `installer/install.sh` · **Gate:** `govulncheck ./...` exits 0; `trivy fs --severity HIGH,CRITICAL .` reports 0; all native syntax validators pass (`postfix check`, `doveconf -n`, `rspamadm configtest`, `unbound-checkconf`, `nginx -t`)
+
+- [ ] **SMS-1402** — Add MegaLinter, Trivy, Semgrep, Secret Scanning & CycloneDX SBOM to CI/CD (Public-Repo Compatible: `persist-credentials:false`, SHA-pinned actions, no GHAS/SARIF, no commercial GITLEAKS_LICENSE, MegaLinter v10.2.0 cupcake) `[P0]` `[Must]` `[M]` — **Deps:** `SMS-1401` · **Targets:** `.github/workflows/ci.yml`, `.github/workflows/ci-security.yml`, `.github/workflows/ci-sbom.yml`, `.github/workflows/scheduled-security.yml`, `.mega-linter.yml`, `.trivyignore`, `.semgrep.yml`, `make sbom`, `scripts/generate_sbom.sh` · **Gate:** MegaLinter 0 errors; Trivy 0 HIGH/CRITICAL; Semgrep 0 findings; Secret scanning 0 leaks; SBOM valid CycloneDX JSON; Scheduled workflow runs weekly; workflows pass on public fork/clone
+
+- [ ] **SMS-1403** — Enrich Chart.js Telemetry with Historical Trending, Anomaly Detection (z-score) & Drill-Down `[P0]` `[Must]` `[M]` — **Deps:** `SMS-504`, Chart.js `4.6.3` · **Targets:** `frontend/src/components/charts/NmsTimeSeriesChart.tsx`, `backend/internal/web/api/telemetry.go`, `backend/internal/web/workers/telemetry_worker.go`, `frontend/src/pages/admin/AdminOverviewPage.tsx` · **Gate:** Multi-series overlay renders; anomaly bands highlight >3σ deviations; drill-down opens log modal with filtered context; `en`/`id` localized
+
+- [ ] **SMS-1404** — Remove Authoritative DNS (PowerDNS) References, Enforce Recursive-Only Unbound with RPZ Threat Intel `[P0]` `[Must]` `[M]` — **Deps:** None · **Targets:** `docs/security/FIREWALL_PORT_MATRIX.md`, `docs/api/JMAP_AND_PROTOCOL_MAPPING.md`, `backend/internal/dns/`, `installer/nftables/sparkmail.nft`, `installer/firewalld/sparkmail.xml`, `packaging/systemd/sparkmail-dnscache.service`, `frontend/src/pages/admin/DomainsPage.tsx`, `README.md`, `CHANGELOG.md` · **Gate:** Zero PowerDNS references in code/docs/config; Unbound `1.26.3` recursive-only on `127.0.0.1:53`; RPZ threat feeds active; firewall matrix shows only `:53` UDP/TCP loopback; DKIM/MTA-STS wizard uses `dig`/`unbound` lookup, not zone provisioning
+
+- [ ] **SMS-1405** — Synchronize All Version References to 1.1.4 Across Repository `[P0]` `[Must]` `[S]` — **Deps:** `SMS-1401` · **Targets:** `README.md`, `CHANGELOG.md`, `DOCNOTE.md`, `backend/go.mod`, `frontend/package.json`, `thirdparty/versions.lock`, `packaging/deb/control`, `packaging/rpm/sparkmailserver.spec`, `installer/install.sh`, `.github/workflows/*.yml`, `docs/guides/USER_AND_ADMIN_GUIDE_EN_ID.md` · **Gate:** `grep -r "1\.1\.3" . --include="*.md" --include="*.json" --include="*.go" --include="*.sh" --include="*.yml" --include="*.spec" --include="*.control"` returns 0 matches (except CHANGELOG history); all version fields read `1.1.4`
 
 ### 1.1 Pre-Integration Audit Remediation Blockers (`Wave 0` / Gate 0)
 
