@@ -193,7 +193,7 @@ func runCommand(ctx context.Context, timeout time.Duration, uid, gid uint32, dro
 	execCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(execCtx, canonicalBin, cleanArgs...) // #nosec G204 -- strictly resolved against allowedBinaries map # semgrep-ignore
+	cmd := exec.CommandContext(execCtx, canonicalBin, cleanArgs...) // #nosec G204 -- strictly resolved against allowedBinaries map # nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command
 	cmd.Env = env
 	if len(stdin) > 0 {
 		cmd.Stdin = bytes.NewReader(stdin)

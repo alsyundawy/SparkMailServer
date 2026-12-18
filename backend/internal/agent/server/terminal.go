@@ -57,7 +57,7 @@ func buildRootShellCommand(ctx context.Context, shell string) *exec.Cmd {
 		selected = defaultBashShell
 	}
 	homeDir := resolveRootHome()
-	cmd := exec.CommandContext(ctx, selected, "-l") // #nosec G204 -- allowlisted host login shell for superadmin root PTY # semgrep-ignore
+	cmd := exec.CommandContext(ctx, selected, "-l") // #nosec G204 -- allowlisted host login shell for superadmin root PTY # nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command
 	cmd.Dir = homeDir
 	cmd.Env = []string{
 		"TERM=xterm-256color",
