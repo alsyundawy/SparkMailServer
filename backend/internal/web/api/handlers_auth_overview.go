@@ -14,7 +14,6 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -38,45 +37,39 @@ type loginAccountRecord struct {
 	MustChangePassword bool
 }
 
-func (s *Server) lookupLoginAccount(ctx context.Context, rawIdent string) (loginAccountRecord, error) {
-	ident := strings.ToLower(strings.TrimSpace(rawIdent))
-	var rec loginAccountRecord
-	if ident == "" {
-		return rec, sql.ErrNoRows
+func (s *Server) lookupLoginAccountForRequest(ctx context.Context, r *http.Request, plane, rawIdent, plaintextPassword string) (loginAccountRecord, bool, error) {
+	mgr := s.Auth
+	if mgr == nil {
+		mgr = auth.NewManager(s.DB, s.Repo)
 	}
-	if strings.Contains(ident, "@") {
-		err := s.DB.QueryRow(ctx,
-			`SELECT id, org_id, domain_id, email, password_hash, status, locale, theme, role, display_name, must_change_password
-			 FROM accounts WHERE LOWER(email) = ? AND deleted_at IS NULL`,
-			ident,
-		).Scan(&rec.ID, &rec.OrgID, &rec.DomainID, &rec.Email, &rec.Hash, &rec.Status, &rec.Locale, &rec.Theme, &rec.Role, &rec.DisplayName, &rec.MustChangePassword)
-		return rec, err
+	var hostHeader string
+	if r != nil {
+		hostHeader = r.Host
 	}
-
-	// Single-tenant convenience: allow bare username when unambiguous across active accounts.
-	rows, err := s.DB.Query(ctx,
-		`SELECT id, org_id, domain_id, email, password_hash, status, locale, theme, role, display_name, must_change_password
-		 FROM accounts WHERE LOWER(local_part) = ? AND deleted_at IS NULL LIMIT 2`,
-		ident,
-	)
+	verifyPassword := func(cand auth.LoginAccountRecord) bool {
+		if cand.Status != "active" {
+			return false
+		}
+		ok, err := auth.VerifyPassword(plaintextPassword, cand.Hash)
+		return err == nil && ok
+	}
+	res, alreadyVerified, err := mgr.ResolveLoginAccount(ctx, hostHeader, plane, rawIdent, verifyPassword)
 	if err != nil {
-		return rec, err
+		return loginAccountRecord{}, false, err
 	}
-	defer func() { _ = rows.Close() }()
-	count := 0
-	for rows.Next() {
-		count++
-		if count > 1 {
-			return loginAccountRecord{}, sql.ErrNoRows
-		}
-		if err := rows.Scan(&rec.ID, &rec.OrgID, &rec.DomainID, &rec.Email, &rec.Hash, &rec.Status, &rec.Locale, &rec.Theme, &rec.Role, &rec.DisplayName, &rec.MustChangePassword); err != nil {
-			return loginAccountRecord{}, err
-		}
-	}
-	if count != 1 {
-		return loginAccountRecord{}, sql.ErrNoRows
-	}
-	return rec, rows.Err()
+	return loginAccountRecord{
+		ID:                 res.ID,
+		OrgID:              res.OrgID,
+		DomainID:           res.DomainID,
+		Email:              res.Email,
+		Hash:               res.Hash,
+		Status:             res.Status,
+		Locale:             res.Locale,
+		Theme:              res.Theme,
+		Role:               res.Role,
+		DisplayName:        res.DisplayName,
+		MustChangePassword: res.MustChangePassword,
+	}, alreadyVerified, nil
 }
 
 func issueCSRFToken() string {
@@ -96,15 +89,17 @@ func (s *Server) handleLoginForPlane(plane string) http.HandlerFunc {
 			respondError(w, http.StatusBadRequest, "invalid JSON payload")
 			return
 		}
-		acc, err := s.lookupLoginAccount(r.Context(), req.Email)
+		acc, verified, err := s.lookupLoginAccountForRequest(r.Context(), r, plane, req.Email, req.Password)
 		if err != nil || acc.Status != "active" {
 			respondError(w, http.StatusUnauthorized, "invalid credentials")
 			return
 		}
-		ok, err := auth.VerifyPassword(req.Password, acc.Hash)
-		if err != nil || !ok {
-			respondError(w, http.StatusUnauthorized, "invalid credentials")
-			return
+		if !verified {
+			ok, err := auth.VerifyPassword(req.Password, acc.Hash)
+			if err != nil || !ok {
+				respondError(w, http.StatusUnauthorized, "invalid credentials")
+				return
+			}
 		}
 		if plane == "admin" && acc.Role == core.RoleUser {
 			respondError(w, http.StatusForbidden, "admin console requires an administrator role; use webmail (:443)")

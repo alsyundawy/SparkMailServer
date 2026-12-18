@@ -4,6 +4,16 @@ All notable changes to **SparkMailServer** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Global Bare-Username Authentication Parity (`backend/internal/auth/login_lookup.go`, `handlers_auth_overview.go`, `sparkmail-eas-bridge/main.go`, `drivers/mail.go`):**
+  - Added unified `ResolveLoginAccount` helper supporting full `user@domain`, ActiveSync `DOMAIN\user`, and bare usernames without `@` across Webmail (`:443`), Admin (`:19443`), and Exchange ActiveSync (`:2084`) planes with host-header domain disambiguation, admin-plane role prioritization, bounded multi-domain credential matching, and fail-closed collision handling.
+  - Added `rebuildBarePasswdAliases` in `drivers/mail.go` to maintain unambiguous `local_part:...::user=email@domain` entries in `/etc/dovecot/users` for Dovecot `2.4.5` IMAP/POP3/SMTP/ManageSieve logins alongside canonical `user@domain` entries.
+- **CLI Account & Password Provisioning (`backend/cmd/sparkmail-cli/prov_auth.go`, `main.go`):**
+  - Added `sparkmail-cli prov create-user <domain> <local_part|email> [role] [password]` and `sparkmail-cli prov set-password <email|username> <new-password>` subcommands with Dovecot `{ARGON2ID}` hashing and automatic host mail map synchronization.
+
 ## [1.1.3] - 2026-11-29
 
 ### Added

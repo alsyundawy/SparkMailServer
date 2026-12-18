@@ -304,7 +304,73 @@ func reconcilePasswdFileLines(existing, email, passwordHash string, maildir stri
 	if !found {
 		newLines = append(newLines, entry)
 	}
-	return strings.Join(newLines, "\n") + "\n"
+	return rebuildBarePasswdAliases(strings.Join(newLines, "\n") + "\n")
+}
+
+// rebuildBarePasswdAliases adds unambiguous `local_part:...::user=email` lines so
+// IMAP/SMTP/POP3 clients can log in with bare usernames without breaking multi-domain uniqueness.
+func rebuildBarePasswdAliases(content string) string {
+	type canonicalEntry struct {
+		localPart   string
+		email       string
+		hash        string
+		uidGidHome  string
+		extraFields string
+		line        string
+	}
+	var canonical []canonicalEntry
+	localCounts := make(map[string]int)
+
+	for raw := range strings.SplitSeq(content, "\n") {
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" {
+			continue
+		}
+		fields := strings.SplitN(trimmed, ":", 8)
+		userKey := strings.ToLower(strings.TrimSpace(fields[0]))
+		atIdx := strings.Index(userKey, "@")
+		if atIdx <= 0 {
+			// Bare alias lines are regenerated below strictly from surviving canonical entries.
+			continue
+		}
+		if len(fields) < 8 {
+			canonical = append(canonical, canonicalEntry{line: trimmed})
+			continue
+		}
+		lp := userKey[:atIdx]
+		canonical = append(canonical, canonicalEntry{
+			localPart:   lp,
+			email:       userKey,
+			hash:        fields[1],
+			uidGidHome:  strings.Join(fields[2:7], ":"),
+			extraFields: fields[7],
+			line:        trimmed,
+		})
+		if fields[1] != "{LOCKED}" && !strings.Contains(fields[7], "nologin") {
+			localCounts[lp]++
+		}
+	}
+
+	out := make([]string, 0, len(canonical)*2)
+	for _, c := range canonical {
+		out = append(out, c.line)
+	}
+	for _, c := range canonical {
+		if c.email == "" || c.hash == "{LOCKED}" || strings.Contains(c.extraFields, "nologin") {
+			continue
+		}
+		if localCounts[c.localPart] == 1 {
+			extra := "user=" + c.email
+			if trimmedExtra := strings.TrimSpace(c.extraFields); trimmedExtra != "" {
+				extra += " " + trimmedExtra
+			}
+			out = append(out, fmt.Sprintf("%s:%s:%s:%s", c.localPart, c.hash, c.uidGidHome, extra))
+		}
+	}
+	if len(out) == 0 {
+		return ""
+	}
+	return strings.Join(out, "\n") + "\n"
 }
 
 func reconcileVirtualMailboxMapLines(existing, email, domainName, localPart string, _ bool) string {
@@ -492,7 +558,7 @@ func DeleteMailDomainResourcesWithPaths(ctx context.Context, paths MailMapPaths,
 		if raw == "" {
 			return nil
 		}
-		if wErr := WriteAtomic(paths.DovecotUsersFile, removeDomainEntriesFromPasswd(raw, dom), 0640); wErr != nil {
+		if wErr := WriteAtomic(paths.DovecotUsersFile, rebuildBarePasswdAliases(removeDomainEntriesFromPasswd(raw, dom)), 0640); wErr != nil {
 			return wErr
 		}
 		ensureDovecotReadablePerm(paths.DovecotUsersFile)

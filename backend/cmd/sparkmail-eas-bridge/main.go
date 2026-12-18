@@ -50,19 +50,26 @@ func main() {
 	bridge := eas.NewBridge(db)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/Microsoft-Server-ActiveSync", bridge.ServeActiveSync(func(r *http.Request) (string, bool) {
-		email, secret, ok := r.BasicAuth()
+		ident, secret, ok := r.BasicAuth()
 		if !ok {
 			return "", false
 		}
-		var accID, hash string
-		if qErr := db.QueryRow(r.Context(), `SELECT id, password_hash FROM accounts WHERE email = ? AND status = 'active' AND deleted_at IS NULL`, email).Scan(&accID, &hash); qErr != nil {
+		verifyEAS := func(cand auth.LoginAccountRecord) bool {
+			if cand.Status != "active" {
+				return false
+			}
+			if valid, _ := authMgr.VerifyScopedAppPassword(r.Context(), cand.ID, secret, "eas"); valid {
+				return true
+			}
+			valid, _ := auth.VerifyPassword(secret, cand.Hash)
+			return valid
+		}
+		acc, verified, qErr := authMgr.ResolveLoginAccount(r.Context(), r.Host, "webmail", ident, verifyEAS)
+		if qErr != nil || acc.Status != "active" {
 			return "", false
 		}
-		if valid, _ := authMgr.VerifyScopedAppPassword(r.Context(), accID, secret, "eas"); valid {
-			return accID, true
-		}
-		if valid, _ := auth.VerifyPassword(secret, hash); valid {
-			return accID, true
+		if verified || verifyEAS(acc) {
+			return acc.ID, true
 		}
 		return "", false
 	}))

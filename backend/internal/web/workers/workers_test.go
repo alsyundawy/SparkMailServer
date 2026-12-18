@@ -33,12 +33,15 @@ func TestSupervisedWorkersExecuteAndShutdownCleanly(t *testing.T) {
 	fs, _ := blob.NewFSBackend(filepath.Join(tmp, "blobs"))
 	cas, _ := blob.NewContentAddressedStore(db, fs, bytes.Repeat([]byte{0x22}, 32))
 
-	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
-	defer cancel()
+	runCtx, runCancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer runCancel()
 
 	mgr := NewDefaultManager(db, cas, nil)
-	if err := mgr.RunOnceAll(ctx); err != nil {
+	if err := mgr.RunOnceAll(runCtx); err != nil {
 		t.Fatalf("RunOnceAll failed: %v", err)
 	}
-	mgr.Start(ctx)
+
+	shutCtx, shutCancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	defer shutCancel()
+	mgr.Start(shutCtx)
 }

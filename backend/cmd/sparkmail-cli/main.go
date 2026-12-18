@@ -184,11 +184,15 @@ func syncRepoMapsToHost(ctx context.Context, repo *core.Repo, paths drivers.Mail
 
 func runProvCLI(ctx context.Context, repo *core.Repo, args []string, stdout io.Writer) error {
 	if len(args) < 1 {
-		return errors.New("usage: prov <bootstrap-admin|domain|sync-mail-maps>")
+		return errors.New("usage: prov <bootstrap-admin|create-user|set-password|domain|sync-mail-maps>")
 	}
 	switch args[0] {
 	case "bootstrap-admin":
 		return runBootstrapAdminCLI(ctx, repo, args[1:], stdout)
+	case "create-user":
+		return runProvCreateUserCLI(ctx, repo, args[1:], stdout)
+	case "set-password":
+		return runProvSetPasswordCLI(ctx, repo, args[1:], stdout)
 	case "domain":
 		if len(args) < 3 {
 			return errors.New("usage: prov domain <org_id> <domain_name>")

@@ -266,3 +266,51 @@ func TestRenderNginxAndTransportMaps(t *testing.T) {
 		t.Fatalf("BuildUnboundLocalData unexpected result: lines=%+v err=%v", localLines, err)
 	}
 }
+
+func TestBareUsernamePasswdAliasLifecycle(t *testing.T) {
+	paths := testMailMapPaths(t)
+	ctx := context.Background()
+
+	sync := func(dom, lp string) {
+		if err := SyncMailboxWithPaths(ctx, paths, MailboxSyncConfig{
+			DomainName:   dom,
+			LocalPart:    lp,
+			PasswordHash: "{ARGON2ID}$argon2id$v=19$m=65536,t=3,p=1$salt$" + dom + lp,
+			QuotaMB:      1024,
+			Active:       true,
+		}); err != nil {
+			t.Fatalf("SyncMailbox(%s@%s) failed: %v", lp, dom, err)
+		}
+	}
+
+	sync("a.example.com", "alice")
+	sync("a.example.com", "bob")
+	sync("b.example.com", "bob")
+
+	raw, err := os.ReadFile(paths.DovecotUsersFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(raw)
+	if !strings.Contains(s, "alice:{ARGON2ID}") || !strings.Contains(s, "user=alice@a.example.com") {
+		t.Fatalf("expected unique bare alias for alice, got:\n%s", s)
+	}
+	if strings.Contains(s, "\nbob:{ARGON2ID}") {
+		t.Fatalf("expected ambiguous bare alias for bob to be suppressed, got:\n%s", s)
+	}
+
+	if err := DeleteMailDomainResourcesWithPaths(ctx, paths, "a.example.com"); err != nil {
+		t.Fatal(err)
+	}
+	afterRaw, err := os.ReadFile(paths.DovecotUsersFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	after := string(afterRaw)
+	if strings.Contains(after, "alice@a.example.com") || strings.Contains(after, "alice:") || strings.Contains(after, "bob@a.example.com") {
+		t.Fatalf("expected deleted domain canonical and alias entries removed, got:\n%s", after)
+	}
+	if !strings.Contains(after, "bob@b.example.com:{ARGON2ID}") || !strings.Contains(after, "bob:{ARGON2ID}") || !strings.Contains(after, "user=bob@b.example.com") {
+		t.Fatalf("expected bob@b.example.com to promote bare bob alias cleanly after a.example.com deletion, got:\n%s", after)
+	}
+}

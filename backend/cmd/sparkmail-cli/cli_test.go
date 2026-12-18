@@ -91,4 +91,24 @@ func TestCLIBootstrapAndAuditVerify(t *testing.T) {
 	if !strings.Contains(out.String(), Version) {
 		t.Fatalf("expected version %q, got: %s", Version, out.String())
 	}
+
+	// Verify create-user and bare set-password sync DB + Dovecot users cleanly
+	out.Reset()
+	if err := createUserWithMapPaths(ctx, repo, []string{"acme.example.com", "alice", "user", "InitialUser#2026"}, paths, &out); err != nil {
+		t.Fatalf("createUserWithMapPaths failed: %v", err)
+	}
+	if !strings.Contains(out.String(), "alice@acme.example.com") {
+		t.Fatalf("expected alice@acme.example.com output, got: %s", out.String())
+	}
+	out.Reset()
+	if err := setPasswordWithMapPaths(ctx, repo, []string{"alice", "RotatedPass#2026"}, paths, &out); err != nil {
+		t.Fatalf("setPasswordWithMapPaths failed: %v", err)
+	}
+	if !strings.Contains(out.String(), `"password_updated":true`) {
+		t.Fatalf("expected password_updated=true, got: %s", out.String())
+	}
+	updatedUsers, uErr := os.ReadFile(paths.DovecotUsersFile)
+	if uErr != nil || !strings.Contains(string(updatedUsers), "alice:{ARGON2ID}") || !strings.Contains(string(updatedUsers), "user=alice@acme.example.com") {
+		t.Fatalf("expected bare alice alias synced in dovecot_users, err=%v raw=%s", uErr, string(updatedUsers))
+	}
 }
