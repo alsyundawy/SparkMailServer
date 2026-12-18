@@ -22,6 +22,7 @@ import {
   parseAdvancedSearchQuery,
 } from "./advancedSearch";
 import { isSieveRuleActiveAt } from "./sieveSchedule";
+import DOMPurify from "dompurify";
 
 export interface FilterMessagesOptions {
   folder: MailFolderId;
@@ -562,59 +563,23 @@ export function escapeHtmlText(value: string): string {
 
 export function sanitizeEmailHtml(rawHtml: string): string {
   if (!rawHtml) return "";
-
-  let cleaned = rawHtml
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(
-      /<(script|style|iframe|object|embed|svg|math|form|noscript|template)\b[^>]*>[\s\S]*?<\/\1>/gi,
-      "",
-    )
-    .replace(
-      /<\/?(script|style|iframe|object|embed|svg|math|form|input|button|textarea|select|meta|link|base)\b[^>]*>/gi,
-      "",
-    );
-
-  cleaned = cleaned.replace(
-    /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g,
-    (_match, slash: string, rawTag: string, rawAttrs: string) => {
-      const tag = rawTag.toLowerCase();
-      if (!ALLOWED_HTML_TAGS.has(tag)) return "";
-      if (slash === "/") {
-        return SELF_CLOSING_HTML_TAGS.has(tag) ? "" : `</${tag}>`;
-      }
-      if (tag === "br") return "<br />";
-      if (tag === "a") {
-        const hrefMatch =
-          /\bhref\s*=\s*"([^"]*)"/i.exec(rawAttrs) ??
-          /\bhref\s*=\s*'([^']*)'/i.exec(rawAttrs) ??
-          /\bhref\s*=\s*([^\s>]+)/i.exec(rawAttrs);
-        const candidateHref = hrefMatch?.[1]?.trim() ?? "";
-        if (candidateHref && isSafeEmailUrl(candidateHref)) {
-          return `<a href="${escapeHtmlAttr(candidateHref)}" target="_blank" rel="noopener noreferrer">`;
-        }
-        return "<span>";
-      }
-      return `<${tag}>`;
-    },
-  );
-
-  return cleaned.trim();
+  return DOMPurify.sanitize(rawHtml, {
+    ALLOWED_TAGS: Array.from(ALLOWED_HTML_TAGS),
+    ALLOWED_ATTR: ["href", "target", "rel"],
+    FORCE_BODY: false,
+  });
 }
 
 export function stripHtmlToPlainText(input: string): string {
   if (!input) return "";
-  return input
+  const sanitized = DOMPurify.sanitize(input, { FORCE_BODY: false });
+  return sanitized
     .replace(/<(script|style|iframe|object|embed)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|li|blockquote|h3|h4|pre)>/gi, "\n")
     .replace(/<li\b[^>]*>/gi, "- ")
     .replace(/<[^<>]+>/g, "")
     .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }

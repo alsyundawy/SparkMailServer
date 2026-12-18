@@ -68,7 +68,10 @@ func VerifyPassword(plaintext, stored string) (bool, error) {
 		case "t":
 			t = uint32(n)
 		case "p":
-			p = uint8(min(n, 255))
+			if n > 255 {
+				return false, fmt.Errorf("argon2 parallelism %d exceeds 255", n)
+			}
+			p = uint8(n)
 		}
 	}
 	salt, err := base64.RawStdEncoding.DecodeString(parts[4])

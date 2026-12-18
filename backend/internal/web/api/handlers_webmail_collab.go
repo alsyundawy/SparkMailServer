@@ -175,6 +175,10 @@ func stripHeaderCRLF(v string) string {
 	return strings.NewReplacer("\r", "", "\n", "", "\x00", "").Replace(v)
 }
 
+func stripBodyCRLF(v string) string {
+	return strings.NewReplacer("\r\n", "\n", "\r", "", "\x00", "").Replace(v)
+}
+
 func buildOutboundRFC5322(fromAddr string, to, cc []string, subject, bodyText, bodyHTML, priority, msgID string, requestMDN bool) []byte {
 	var b strings.Builder
 	fmt.Fprintf(&b, "From: %s\r\n", stripHeaderCRLF(fromAddr))
@@ -199,13 +203,15 @@ func buildOutboundRFC5322(fromAddr string, to, cc []string, subject, bodyText, b
 	}
 	if strings.TrimSpace(bodyHTML) != "" {
 		boundary := "spkm-" + msgID[:8]
+		safeBodyText := stripBodyCRLF(bodyText)
+		safeBodyHTML := stripBodyCRLF(bodyHTML)
 		fmt.Fprintf(&b, "Content-Type: multipart/alternative; boundary=%q\r\n\r\n", boundary)
-		fmt.Fprintf(&b, "--%s\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n%s\r\n", boundary, bodyText)
-		fmt.Fprintf(&b, "--%s\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n%s\r\n--%s--\r\n", boundary, bodyHTML, boundary)
+		fmt.Fprintf(&b, "--%s\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n%s\r\n", boundary, safeBodyText)
+		fmt.Fprintf(&b, "--%s\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n%s\r\n--%s--\r\n", boundary, safeBodyHTML, boundary)
 		return []byte(b.String())
 	}
 	b.WriteString("Content-Type: text/plain; charset=UTF-8\r\n\r\n")
-	b.WriteString(bodyText)
+	b.WriteString(stripBodyCRLF(bodyText))
 	b.WriteString("\r\n")
 	return []byte(b.String())
 }

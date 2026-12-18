@@ -883,7 +883,11 @@ export function WebmailProvider({
   useEffect(() => {
     if (initialMessages && initialMessages.length > 0) return;
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify(state));
+      const { hiddenSidebarTabs, syncSettings, ..._sensitive } = state;
+      window.localStorage.setItem(
+        storageKey,
+        JSON.stringify({ hiddenSidebarTabs, syncSettings }),
+      );
     } catch {
       // Ignore quota errors
     }

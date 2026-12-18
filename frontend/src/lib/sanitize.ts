@@ -137,6 +137,16 @@ export function sanitizeEmailHtml(
     if (src.toLowerCase().startsWith("javascript:")) {
       img.remove();
     }
+    const dangerousSchemes = [
+      "javascript:",
+      "vbscript:",
+      "data:",
+      "file:",
+      "ftp:",
+    ];
+    if (dangerousSchemes.some((s) => src.toLowerCase().startsWith(s))) {
+      img.remove();
+    }
   }
 
   return {

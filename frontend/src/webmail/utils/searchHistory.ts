@@ -63,7 +63,7 @@ export function recordSearchHistoryEntry(
     (entry) => entry.query.trim().toLowerCase() !== normalized.toLowerCase(),
   );
   const nextEntry: SearchHistoryEntry = {
-    id: `sh-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+    id: `sh-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`,
     query: normalized,
     resultCount: Math.max(0, Math.floor(resultCount)),
     usedAt: nowIso,

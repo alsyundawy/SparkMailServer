@@ -130,7 +130,7 @@ export function parseEmlContent(
 
   const cleanBody = bodyBlock || "(Isi pesan kosong)";
   return {
-    id: `msg-import-${Date.now()}-${indexSeed}-${Math.floor(Math.random() * 10000)}`,
+    id: `msg-import-${Date.now()}-${indexSeed}-${crypto.randomUUID().slice(0, 8)}`,
     folder: targetFolder,
     senderName: sender.name,
     senderEmail: sender.email,

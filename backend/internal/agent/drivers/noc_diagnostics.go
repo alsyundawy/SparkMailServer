@@ -497,7 +497,14 @@ func diagnoseNOCDNS(ctx context.Context, target, recordType string) (map[string]
 }
 
 func fetchMTASTSPolicy(ctx context.Context, domain string) (string, error) {
-	u := "https://mta-sts." + domain + "/.well-known/mta-sts.txt"
+	cleanDomain := strings.ToLower(strings.TrimSpace(domain))
+	if cleanDomain == "" || len(cleanDomain) > 253 || strings.ContainsAny(cleanDomain, " \t\r\n\x00/\\@:") {
+		return "", errors.New("invalid MTA-STS domain target")
+	}
+	if err := ValidateDomain(cleanDomain); err != nil {
+		return "", err
+	}
+	u := "https://mta-sts." + cleanDomain + "/.well-known/mta-sts.txt"
 	if _, err := netfetch.ValidatePublicURL(ctx, u); err != nil {
 		return "", err
 	}
@@ -506,7 +513,7 @@ func fetchMTASTSPolicy(ctx context.Context, domain string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	resp, err := client.Do(req) // #nosec G704 -- SSRF checked via netfetch.ValidatePublicURL + NewSSRFSafeClient
+	resp, err := client.Do(req) // #nosec G704 -- SSRF checked via ValidateDomain + netfetch.ValidatePublicURL + NewSSRFSafeClient
 	if err != nil {
 		return "", err
 	}
