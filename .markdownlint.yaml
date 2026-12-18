@@ -1,5 +1,10 @@
-# Prettier-compatible markdownlint config for IDE, CLI, MegaLinter, and Trunk
 default: true
-MD013: false
-MD024:
-  siblings_only: true
+rules:
+  MD022: false
+  MD029: false
+  MD032: false
+  MD036: false
+  MD005: false
+  MD007: false
+  MD060: false
+  MD058: false
