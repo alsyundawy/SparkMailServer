@@ -423,8 +423,8 @@ func (s *Server) handleTelemetryCharts(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-resp := TelemetryChartsResponse{
-		Range:        rangeParam,
+	resp := TelemetryChartsResponse{
+		Range: rangeParam,
 		MessageCount: ChartGroup{
 			Labels: labels,
 			Datasets: []ChartDataset{
@@ -471,9 +471,9 @@ resp := TelemetryChartsResponse{
 				{Label: "Corrupt Queue", Data: qCorrD, BorderColor: "#ef4444", BackgroundColor: "rgba(239, 68, 68, 0.78)"},
 			},
 		},
-		TotalCount:   totalCount,
-		Page:         (offset / limit) + 1,
-		PageSize:     limit,
+		TotalCount: totalCount,
+		Page:       (offset / limit) + 1,
+		PageSize:   limit,
 	}
 
 	respondJSON(w, http.StatusOK, resp)
