@@ -39,9 +39,9 @@ for bin in sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas-bridge s
 done
 install -m 0755 "${ROOT_DIR}/scripts/sparkmail-ctl" "${RPM_STAGE}/SOURCES/sparkmail-ctl"
 if [[ -d "${ROOT_DIR}/frontend/dist" ]]; then
-  cp -r "${ROOT_DIR}/frontend/dist" "${RPM_STAGE}/SOURCES/dist"
+  cp -R "${ROOT_DIR}/frontend/dist" "${RPM_STAGE}/SOURCES/dist"
 elif [[ -d "${ROOT_DIR}/dist/web" ]]; then
-  cp -r "${ROOT_DIR}/dist/web" "${RPM_STAGE}/SOURCES/dist"
+  cp -R "${ROOT_DIR}/dist/web" "${RPM_STAGE}/SOURCES/dist"
 fi
 cp "${ROOT_DIR}"/packaging/systemd/*.service "${RPM_STAGE}/SOURCES/"
 

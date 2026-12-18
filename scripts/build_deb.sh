@@ -40,9 +40,9 @@ for bin in sparkmail-agent sparkmail-web sparkmail-worker sparkmail-eas-bridge s
 done
 install -m 0755 "${ROOT_DIR}/scripts/sparkmail-ctl" "${PKG_STAGE}/usr/local/bin/sparkmail-ctl"
 if [[ -d "${ROOT_DIR}/frontend/dist" ]]; then
-  cp -r "${ROOT_DIR}/frontend/dist" "${PKG_STAGE}/usr/share/sparkmail/frontend/dist"
+  cp -R "${ROOT_DIR}/frontend/dist" "${PKG_STAGE}/usr/share/sparkmail/frontend/dist"
 elif [[ -d "${ROOT_DIR}/dist/web" ]]; then
-  cp -r "${ROOT_DIR}/dist/web" "${PKG_STAGE}/usr/share/sparkmail/frontend/dist"
+  cp -R "${ROOT_DIR}/dist/web" "${PKG_STAGE}/usr/share/sparkmail/frontend/dist"
 fi
 cp "${ROOT_DIR}"/packaging/systemd/*.service "${PKG_STAGE}/etc/systemd/system/"
 

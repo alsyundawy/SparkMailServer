@@ -14,7 +14,9 @@ if [[ -z ${GOVULN_BIN} && -x "${GOPATH_BIN}/govulncheck" ]]; then
 fi
 
 echo "[1/4] Verifying static security invariants (no global gosec excludes, no /tmp staging)..."
-if grep -rn "G104\|G204\|G304" "${ROOT_DIR}/.github/workflows" | grep -v "#" | grep -q "exclude="; then
+# SC2337-free: single grep -l over a filtered stream via process substitution,
+# so pipefail's exit status is not decided by a downstream `grep -q`.
+if grep -l "exclude=" <(grep -rh "G104\|G204\|G304" "${ROOT_DIR}/.github/workflows" 2>/dev/null | grep -v "^#"); then
   echo "ERROR: Prohibited global gosec exclusion found in workflow!" >&2
   exit 1
 fi
