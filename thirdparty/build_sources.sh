@@ -5,9 +5,18 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd -P)"
 LOCK_FILE="${SCRIPT_DIR}/versions.lock"
+SHA256_FILE="${SCRIPT_DIR}/SHA256SUMS"
 
 # shellcheck source=/dev/null
 source "${LOCK_FILE}"
+
+# shellcheck source=/dev/null
+if [[ -f "${SHA256_FILE}" ]]; then
+  source "${SHA256_FILE}"
+else
+  echo "ERROR: missing ${SHA256_FILE}; refusing to build without pinned checksums" >&2
+  exit 1
+fi
 
 BUILD_ROOT="${BUILD_ROOT:-/var/sparkmail/tmp/src-builds}"
 OPT_ROOT="${OPT_ROOT:-/opt/sparkmail}"
@@ -78,13 +87,42 @@ EOF
   install -m 0644 "${OPT_ROOT}/bin/sparkmail-env" /etc/profile.d/sparkmail.sh
 }
 
+# SHA-256 of each upstream archive, keyed by the versioned archive basename.
+declare -A ARCHIVE_SHA256=(
+  ["zlib-${ZLIB_VERSION}.tar.gz"]="${ZLIB_SHA256:-}"
+  ["openssl-${OPENSSL_VERSION}.tar.gz"]="${OPENSSL_SHA256:-}"
+  ["pcre2-${PCRE2_VERSION}.tar.gz"]="${PCRE2_SHA256:-}"
+  ["expat-${EXPAT_VERSION}.tar.gz"]="${EXPAT_SHA256:-}"
+  ["nghttp2-${NGHTTP2_VERSION}.tar.gz"]="${NGHTTP2_SHA256:-}"
+  ["curl-${CURL_VERSION}.tar.gz"]="${CURL_SHA256:-}"
+)
+
 download_extract() {
   local name="$1"
   local url="$2"
+  local archive
+  archive="$(basename "${url}")"
   local work="${BUILD_ROOT}/${name}"
+  local expected="${ARCHIVE_SHA256[${archive}]:-}"
+
+  if [[ -z "${expected}" ]]; then
+    echo "ERROR: no SHA-256 pinned for ${archive}; refusing to download unverified" >&2
+    return 1
+  fi
+
   rm -rf "${work}"
   mkdir -p "${work}"
   curl -fsSL --retry 3 "${url}" -o "${work}/src.tar.gz"
+
+  local actual
+  actual="$(sha256sum "${work}/src.tar.gz" | awk '{print $1}')"
+  if [[ "${actual}" != "${expected}" ]]; then
+    echo "ERROR: SHA-256 mismatch for ${archive}" >&2
+    echo "  expected: ${expected}" >&2
+    echo "  actual:   ${actual}" >&2
+    return 1
+  fi
+
   tar -xzf "${work}/src.tar.gz" -C "${work}"
   find "${work}" -mindepth 1 -maxdepth 1 -type d | head -n1
 }

@@ -156,6 +156,66 @@ def probe_github_release(repo: str) -> str:
     return match.group(1)
 
 
+def download_sha256(url: str, timeout: int = 60) -> str | None:
+    """Download ``url`` and return its SHA-256, or None on network failure."""
+    import hashlib
+    import urllib.request
+
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "SparkMailServer-ReleaseChecker/1.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            digest = hashlib.sha256()
+            while chunk := resp.read(1 << 20):
+                digest.update(chunk)
+        return digest.hexdigest()
+    except (OSError, http.client.HTTPException, TimeoutError, ValueError):
+        return None
+
+
+def pinned_verify(
+    locked: dict[str, str],
+    pinned: dict[str, str],
+) -> list[str]:
+    """Check that versions.lock declares every version with a SHA-256 pin.
+
+    ``SHA256SUMS`` keys are ``<LOCK_KEY>_SHA256`` while ``versions.lock`` keys
+    are ``<LOCK_KEY>``. Returns problems for pinned keys with no lock entry.
+    """
+    problems: list[str] = []
+    for pin_key in pinned:
+        if not pin_key.endswith("_SHA256"):
+            continue
+        version_key = pin_key[: -len("_SHA256")]
+        if version_key not in locked:
+            problems.append(f"{version_key}: missing from versions.lock (pinned)")
+    return problems
+
+
+def archive_url_for(version_key: str, version: str) -> str | None:
+    """Return the download URL for a locked upstream version, if known."""
+    known: dict[str, tuple[str, str]] = {
+        "ZLIB_VERSION": ("madler/zlib", f"v{version}"),
+        "PCRE2_VERSION": ("PCRE2Project/pcre2", f"pcre2-{version}"),
+        "EXPAT_VERSION": ("libexpat/libexpat", f"R_{version.replace('.', '_')}"),
+        "NGHTTP2_VERSION": ("nghttp2/nghttp2", f"v{version}"),
+        "CURL_VERSION": ("curl/curl", f"curl-{version.replace('.', '_')}"),
+        "OPENSSL_VERSION": ("openssl/openssl", f"openssl-{version}"),
+    }
+    entry = known.get(version_key)
+    if entry is None:
+        return None
+    repo, tag = entry
+    filename = {
+        "ZLIB_VERSION": f"zlib-{version}.tar.gz",
+        "PCRE2_VERSION": f"pcre2-{version}.tar.gz",
+        "EXPAT_VERSION": f"expat-{version}.tar.gz",
+        "NGHTTP2_VERSION": f"nghttp2-{version}.tar.gz",
+        "CURL_VERSION": f"curl-{version}.tar.gz",
+        "OPENSSL_VERSION": f"openssl-{version}.tar.gz",
+    }[version_key]
+    return f"https://github.com/{repo}/releases/download/{tag}/{filename}"
+
+
 def read_lock(path: Path) -> dict[str, str]:
     values: dict[str, str] = {}
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -180,6 +240,15 @@ def main() -> int:
         help="Rewrite updated versions into thirdparty/versions.lock",
     )
     parser.add_argument("--json", action="store_true", help="Print JSON summary")
+    parser.add_argument(
+        "--pinned-check",
+        action="store_true",
+        help=(
+            "Verify versions.lock against the SHA-256 pins in thirdparty/SHA256SUMS "
+            "without contacting the GitHub API. Used as a fallback when the API is "
+            "rate-limited so a network blip cannot masquerade as a pass."
+        ),
+    )
     args = parser.parse_args()
 
     probes = {
@@ -206,8 +275,59 @@ def main() -> int:
     }
 
     locked = read_lock(LOCK_PATH)
+
+    if args.pinned_check:
+        sha_path = ROOT_DIR / "thirdparty" / "SHA256SUMS"
+        if not sha_path.exists():
+            print(f"ERROR: missing {sha_path}", file=sys.stderr)
+            return 1
+        pins = read_lock(sha_path)
+        problems = pinned_verify(locked, pins)
+        if problems:
+            print(
+                "ERROR: versions.lock does not declare pinned versions:\n  "
+                + "\n  ".join(problems),
+                file=sys.stderr,
+            )
+            return 1
+
+        # Where possible, prove the pinned digest matches the real archive.
+        # If the network is unavailable this is a verification error, not a pass.
+        verified = 0
+        unverified: list[str] = []
+        for pin_key, digest in pins.items():
+            if not pin_key.endswith("_SHA256"):
+                continue
+            version_key = pin_key[: -len("_SHA256")]
+            url = archive_url_for(version_key, locked.get(version_key, ""))
+            if url is None:
+                continue
+            actual = download_sha256(url)
+            if actual is None:
+                unverified.append(f"{version_key}: could not reach {url}")
+            elif actual != digest:
+                problems.append(f"{version_key}: digest mismatch ({actual} != {digest})")
+            else:
+                verified += 1
+        if problems:
+            print(
+                "ERROR: pinned verification failed:\n  " + "\n  ".join(problems),
+                file=sys.stderr,
+            )
+            return 1
+        if unverified:
+            print(
+                "ERROR: could not verify pinned digests (network unavailable):\n  "
+                + "\n  ".join(unverified),
+                file=sys.stderr,
+            )
+            return 1
+        print(f"pinned verification passed: {verified} SHA-256 digests match upstream archives")
+        return 0
+
     report: dict[str, dict[str, object]] = {}
     outdated: list[str] = []
+    failed: list[str] = []
 
     for key, fn in probes.items():
         current = locked.get(key, "")
@@ -226,12 +346,23 @@ def main() -> int:
                 "up_to_date": up_to_date,
             }
         except (http.client.HTTPException, OSError, ValueError, TimeoutError) as exc:
+            # Fail closed: a probe that could not reach upstream must not be
+            # reported as "no outdated components found" (exit 0).
+            failed.append(f"{key}: {exc}")
             report[key] = {
                 "locked": current,
                 "official": None,
                 "error": str(exc),
                 "up_to_date": None,
             }
+
+    if failed and not args.update:
+        print(
+            "ERROR: could not verify the following components against upstream:\n  "
+            + "\n  ".join(failed),
+            file=sys.stderr,
+        )
+        return 1
 
     if args.update:
         lines = LOCK_PATH.read_text(encoding="utf-8").splitlines()

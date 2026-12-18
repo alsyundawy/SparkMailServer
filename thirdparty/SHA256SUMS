@@ -1,0 +1,19 @@
+# SHA-256 checksums for upstream source archives
+#
+# Keys mirror the variable names in thirdparty/versions.lock (verified with
+# `scripts/check_upstream_versions.py --pinned-check`). Each value is the
+# SHA-256 of the exact tarball that thirdparty/build_sources.sh downloads
+# (the `releases/download/<tag>/<file>` URLs), verified 2026-12-18.
+# build_sources.sh refuses to extract any archive whose digest does not match
+# (AGENTS.md §2: unverified third-party downloads are prohibited).
+#
+# Note: GitHub `archive/refs/tags/...` tarballs are DIFFERENT files from the
+# corresponding `releases/download/...` assets (different compression/wrapper),
+# so only the release-asset digests below are authoritative.
+
+PCRE2_VERSION_SHA256=6b82c13aec938cc8187e31d067277160ebd2262524c3ecd2dbf392511d623e4d
+OPENSSL_VERSION_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+CURL_VERSION_SHA256=879678355aba249bff88332d297dae28c606dbd435720faa52d166c2abf15ef4
+EXPAT_VERSION_SHA256=b3e3fcbb629e4d357a9cc0af5b146b85959bcf1cefe87e529d2c0a9234be737f
+NGHTTP2_VERSION_SHA256=0cdd35ecec77919b4b7b245f87fe8d2216e3d62da854eb0838c594ff058042fc
+ZLIB_VERSION_SHA256=02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584
