@@ -18,22 +18,22 @@
 
 Legend: ✅ full · ⚠️ partial/parity-target · ❌ absent (NE-gated in Zimbra) · — n/a
 
-| Capability | Zimbra FOSS | Zimbra NE | SparkMailServer 1.1.4 | zmail-rust 0.1.0 |
-| :--- | :---: | :---: | :--- | :--- |
-| Mail (SMTP/IMAP/JMAP/CalDAV/CardDAV/EAS) | ✅ | ✅ | ✅ | ✅ |
-| Shared Inbox / Collaboration | ✅ | ✅ | ✅ (core) | ✅ |
-| HSM (Hot→Warm→Cold tiering, AES-GCM) | ❌ | ✅ | ✅ (S3/OpenDAL tiering via agent/backup) | ✅ (`zmail-hsm`, OpenDAL) |
-| eDiscovery / Litigation Hold / DLP | ❌ | ✅ | ✅ (`zmail-audit`/EDiscovery panels) | ✅ (`zmail-audit`, Litigation Hold anti-purge) |
-| White-label / branding | ⚠️ | ✅ | ✅ (`branding.json`, `/api/v1/branding`) | ✅ (`branding.json` SVG sanitize) |
-| Live metrics / NOC / SLA | ⚠️ | ✅ | ✅ (`noc_*`, `mta_stats_timeseries`, telemetry) | ✅ (`zmail-connect`, telemetry) |
-| Enterprise SSO (OIDC/SAML), WebAuthn, TOTP | ⚠️ | ✅ | ✅ (`zmail-identity`-parity in Go) | ✅ |
-| App Passwords / scoped creds | ✅ | ✅ | ✅ | ✅ |
-| Backup / DR (PITR, per-item restore) | ⚠️ | ✅ | ✅ (`backup_schedules`, bundles, DR verify) | ✅ (`zmail-backup`, zstd/AES-GCM/blake3) |
-| Migration (IMAP/.eml/.mbox/.ics/.vcf/LDIF) | ✅ | ✅ | ✅ (`zmail-migrator`-parity, bundles) | ✅ (`zmail-migrator`) |
-| Groupware resources / booking (EXCLUDE) | ✅ | ✅ | ✅ (`resource_bookings` equivalent) | ✅ (PostgreSQL `EXCLUDE` gist) |
-| Per-tenant search (Tantivy/FTS) | ✅ | ✅ | ✅ (FTS5/TSVECTOR) | ✅ (Tantivy per-tenant) |
-| Real-time chat/WebRTC | ⚠️ | ✅ | ⚠️ (EAS/portal scope) | ✅ (`zmail-connect` + LiveKit) |
-| WOPI / document preview | ⚠️ | ✅ | ⚠️ (`zmail-docs` parity target) | ✅ (`zmail-docs` Collabora) |
+| Capability                                 | Zimbra FOSS | Zimbra NE | SparkMailServer 1.1.4                           | zmail-rust 0.1.0                               |
+| :----------------------------------------- | :---------: | :-------: | :---------------------------------------------- | :--------------------------------------------- |
+| Mail (SMTP/IMAP/JMAP/CalDAV/CardDAV/EAS)   |     ✅      |    ✅     | ✅                                              | ✅                                             |
+| Shared Inbox / Collaboration               |     ✅      |    ✅     | ✅ (core)                                       | ✅                                             |
+| HSM (Hot→Warm→Cold tiering, AES-GCM)       |     ❌      |    ✅     | ✅ (S3/OpenDAL tiering via agent/backup)        | ✅ (`zmail-hsm`, OpenDAL)                      |
+| eDiscovery / Litigation Hold / DLP         |     ❌      |    ✅     | ✅ (`zmail-audit`/EDiscovery panels)            | ✅ (`zmail-audit`, Litigation Hold anti-purge) |
+| White-label / branding                     |     ⚠️      |    ✅     | ✅ (`branding.json`, `/api/v1/branding`)        | ✅ (`branding.json` SVG sanitize)              |
+| Live metrics / NOC / SLA                   |     ⚠️      |    ✅     | ✅ (`noc_*`, `mta_stats_timeseries`, telemetry) | ✅ (`zmail-connect`, telemetry)                |
+| Enterprise SSO (OIDC/SAML), WebAuthn, TOTP |     ⚠️      |    ✅     | ✅ (`zmail-identity`-parity in Go)              | ✅                                             |
+| App Passwords / scoped creds               |     ✅      |    ✅     | ✅                                              | ✅                                             |
+| Backup / DR (PITR, per-item restore)       |     ⚠️      |    ✅     | ✅ (`backup_schedules`, bundles, DR verify)     | ✅ (`zmail-backup`, zstd/AES-GCM/blake3)       |
+| Migration (IMAP/.eml/.mbox/.ics/.vcf/LDIF) |     ✅      |    ✅     | ✅ (`zmail-migrator`-parity, bundles)           | ✅ (`zmail-migrator`)                          |
+| Groupware resources / booking (EXCLUDE)    |     ✅      |    ✅     | ✅ (`resource_bookings` equivalent)             | ✅ (PostgreSQL `EXCLUDE` gist)                 |
+| Per-tenant search (Tantivy/FTS)            |     ✅      |    ✅     | ✅ (FTS5/TSVECTOR)                              | ✅ (Tantivy per-tenant)                        |
+| Real-time chat/WebRTC                      |     ⚠️      |    ✅     | ⚠️ (EAS/portal scope)                           | ✅ (`zmail-connect` + LiveKit)                 |
+| WOPI / document preview                    |     ⚠️      |    ✅     | ⚠️ (`zmail-docs` parity target)                 | ✅ (`zmail-docs` Collabora)                    |
 
 ---
 

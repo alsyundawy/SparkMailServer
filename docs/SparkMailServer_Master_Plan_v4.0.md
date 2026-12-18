@@ -1315,7 +1315,9 @@ Zero destructive upgrade, database migration, package installation, or config mu
 ## 13.5 Release 1.1.4 — Dependency Updates, Enhanced CI/CD, Chart.js Telemetry, DNS Scope Correction & Version Synchronization `[P0]`
 
 ### 13.5.1 Scope & Justification
+
 This release addresses **30 Engineering Review Pillars (7 Tiers)** findings from comprehensive audit of both `SparkMailServer` and `zmail-rust` repositories. Critical updates include:
+
 - **Security Floor Enforcement**: Update Unbound `1.26.3`, OpenSSL `3.5.10 LTS`, Nginx `1.30.9`, Coraza WAF `3.8.2`, Restic `0.20.0` per `SMS-AUD-06` and upstream CVE mitigations
 - **Dependency Modernization**: Go `1.27.5`, React `19.3.1`, Vite `8.4.4`, TypeScript `7.1.2`, Chart.js `4.6.3`, Tailwind CSS `4.3.5`
 - **CI/CD Hardening**: Add MegaLinter, Trivy, Semgrep, secret scanning, CycloneDX SBOM generation, scheduled security scans

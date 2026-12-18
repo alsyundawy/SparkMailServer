@@ -8,12 +8,12 @@
 
 ## Execution Waves & Progress Overview
 
-| Priority Tier       | Wave / Scope                                                     | Task IDs                                                                      | Count | Done | Target Milestone              |
-| :------------------ | :--------------------------------------------------------------- | :---------------------------------------------------------------------------- | :---: | :--: | :---------------------------- |
+| Priority Tier       | Wave / Scope                                                                                      | Task IDs                                                                         | Count | Done | Target Milestone                          |
+| :------------------ | :------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------- | :---: | :--: | :---------------------------------------- |
 | **`P0 — CRITICAL`** | Audit Blockers (`Wave 0`) + Core MVP Foundation (`Waves 0–5`) + **Release 1.1.4** (`1401`–`1405`) | `SMS-AUD-01`..`06`, `SMS-001`..`1304` (MVP core), **`SMS-1401`..`1405`** (1.1.4) | `68`  | `60` | `v1.0.0-alpha` -> `v1.0.0 GA` -> `v1.1.4` |
-| **`P1 — HIGH`**     | Enterprise Parity, SSO Federation, Archiving/HSM & Migrator      | `SMS-AUD-07`..`08`, `SMS-202`..`1208`                                         | `23`  | `23` | `v1.0.0 GA` / `v1.1.0`        |
-| **`P2 — MEDIUM`**   | Proxy Symmetry, Cluster HA, White-Label, EAS Bridge & Pen-Test   | `SMS-AUD-09`, `SMS-805`, `1005`, `1108`..`1110`, `209`, `706`, `1305`, `1306` | `10`  | `9`  | `v1.1.0` / `v1.2.0`           |
-| **`P3 — LOW`**      | CI Hygiene Polish, Shared Drafts, Offline PWA & Local AI Adapter | `SMS-AUD-10`, `SMS-1006`, `SMS-1209`                                          |  `3`  | `3`  | `v1.2.x+`                     |
+| **`P1 — HIGH`**     | Enterprise Parity, SSO Federation, Archiving/HSM & Migrator                                       | `SMS-AUD-07`..`08`, `SMS-202`..`1208`                                            | `23`  | `23` | `v1.0.0 GA` / `v1.1.0`                    |
+| **`P2 — MEDIUM`**   | Proxy Symmetry, Cluster HA, White-Label, EAS Bridge & Pen-Test                                    | `SMS-AUD-09`, `SMS-805`, `1005`, `1108`..`1110`, `209`, `706`, `1305`, `1306`    | `10`  | `9`  | `v1.1.0` / `v1.2.0`                       |
+| **`P3 — LOW`**      | CI Hygiene Polish, Shared Drafts, Offline PWA & Local AI Adapter                                  | `SMS-AUD-10`, `SMS-1006`, `SMS-1209`                                             |  `3`  | `3`  | `v1.2.x+`                                 |
 
 ### Topological Dependency Flow
 

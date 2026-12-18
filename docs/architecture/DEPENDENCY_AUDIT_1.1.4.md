@@ -8,29 +8,29 @@
 
 ## Version Matrix (latest verified)
 
-| Component | Version | Notes |
-| :--- | :--- | :--- |
-| Coraza WAF (nginx module) | **3.8.2** | Dec 16 2026; closes GHSA-3h53-cwpg-pcm8, GHSA-46hp-fr95-c3w9 |
-| libcoraza | 1.8.2 | pinned in lock (Dec 18 2026) |
-| PCRE2 / curl | 10.50 / 8.24.0 | pinned in lock; SHA-256 in `thirdparty/SHA256SUMS` (Dec 18 2026) |
-| coraza-nginx (module mod) | 0.23.0 | pinned in lock |
-| Go | 1.27.5 | latest stable (Dec 8 2026) |
-| Unbound | 1.26.3 | latest (11 CVEs incl. DoQ RCE) |
-| Nginx | 1.30.9 | latest (6 CVEs) |
-| OpenSSL | 3.5.10 LTS | latest LTS |
-| Postfix | 3.11.8 | patched floor |
-| Dovecot/Pigeonhole | 2.4.5 | patched floor |
-| Rspamd / ClamAV / Amavisd | 4.3.3 / 1.5.5 / 2.15.0 | patched floors (Rspamd 4.3.3 closes the DMARC address-parsing bypass fixed in 4.3.3) |
-| Restic | 0.20.0 | patched floor |
-| React / React-DOM | 19.3.1 | latest |
-| Vite | 8.4.4 | latest (Dec 15 2026) |
-| TypeScript | 7.1.2 | per lock |
-| Chart.js / react-chartjs-2 | 4.6.3 / 5.3.1 | latest |
-| Tailwind CSS | 4.3.5 | latest |
-| DOMPurify | **3.5.1** | CVE-2026-144292 fix (was 3.5.0) |
-| lucide-react | 1.83.0 | per lock |
-| i18next / react-i18next | 27.2.9 / 18.0.3 | per lock |
-| golang.org/x/crypto / x/net | 0.60.0 / 0.64.0 | per go.sum |
+| Component                   | Version                | Notes                                                                                |
+| :-------------------------- | :--------------------- | :----------------------------------------------------------------------------------- |
+| Coraza WAF (nginx module)   | **3.8.2**              | Dec 16 2026; closes GHSA-3h53-cwpg-pcm8, GHSA-46hp-fr95-c3w9                         |
+| libcoraza                   | 1.8.2                  | pinned in lock (Dec 18 2026)                                                         |
+| PCRE2 / curl                | 10.50 / 8.24.0         | pinned in lock; SHA-256 in `thirdparty/SHA256SUMS` (Dec 18 2026)                     |
+| coraza-nginx (module mod)   | 0.23.0                 | pinned in lock                                                                       |
+| Go                          | 1.27.5                 | latest stable (Dec 8 2026)                                                           |
+| Unbound                     | 1.26.3                 | latest (11 CVEs incl. DoQ RCE)                                                       |
+| Nginx                       | 1.30.9                 | latest (6 CVEs)                                                                      |
+| OpenSSL                     | 3.5.10 LTS             | latest LTS                                                                           |
+| Postfix                     | 3.11.8                 | patched floor                                                                        |
+| Dovecot/Pigeonhole          | 2.4.5                  | patched floor                                                                        |
+| Rspamd / ClamAV / Amavisd   | 4.3.3 / 1.5.5 / 2.15.0 | patched floors (Rspamd 4.3.3 closes the DMARC address-parsing bypass fixed in 4.3.3) |
+| Restic                      | 0.20.0                 | patched floor                                                                        |
+| React / React-DOM           | 19.3.1                 | latest                                                                               |
+| Vite                        | 8.4.4                  | latest (Dec 15 2026)                                                                 |
+| TypeScript                  | 7.1.2                  | per lock                                                                             |
+| Chart.js / react-chartjs-2  | 4.6.3 / 5.3.1          | latest                                                                               |
+| Tailwind CSS                | 4.3.5                  | latest                                                                               |
+| DOMPurify                   | **3.5.1**              | CVE-2026-144292 fix (was 3.5.0)                                                      |
+| lucide-react                | 1.83.0                 | per lock                                                                             |
+| i18next / react-i18next     | 27.2.9 / 18.0.3        | per lock                                                                             |
+| golang.org/x/crypto / x/net | 0.60.0 / 0.64.0        | per go.sum                                                                           |
 
 ---
 

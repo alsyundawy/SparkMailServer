@@ -13,16 +13,16 @@
 
 ## Workflows
 
-| File | Purpose | Status |
-| :--- | :--- | :--- |
-| `ci.yml` | Lint/Proto/Shell/Workflows/i18n + Go build/vet/lint/race + frontend lint/typecheck/test/build + **MegaLinter job** | Updated (MegaLinter added; SHA-pinned checkout) |
-| `ci-security.yml` | gosec/govulncheck/race + **Trivy FS + Semgrep OSS + Gitleaks OSS** | Updated (added 3 jobs; SHA-pinned checkout) |
-| `ci-sbom.yml` (NEW) | CycloneDX 1.5 SBOM via Syft (Go modules + frontend lockfile) + artifact/summary | New |
-| `scheduled-security.yml` (NEW) | Weekly (Mon 03:00 UTC) + dispatch: Trivy FS + Govulncheck + Semgrep + Gitleaks | New |
-| `build-packages.yml` | .deb/.rpm matrix (Debian/Ubuntu/EL) | Updated (SHA-pinned checkout) |
-| `codeql.yml` | CodeQL analysis | unchanged |
-| `docs-lint.yml` | Markdown/docs lint | unchanged |
-| `e2e.yml` | Playwright E2E | unchanged |
+| File                           | Purpose                                                                                                            | Status                                          |
+| :----------------------------- | :----------------------------------------------------------------------------------------------------------------- | :---------------------------------------------- |
+| `ci.yml`                       | Lint/Proto/Shell/Workflows/i18n + Go build/vet/lint/race + frontend lint/typecheck/test/build + **MegaLinter job** | Updated (MegaLinter added; SHA-pinned checkout) |
+| `ci-security.yml`              | gosec/govulncheck/race + **Trivy FS + Semgrep OSS + Gitleaks OSS**                                                 | Updated (added 3 jobs; SHA-pinned checkout)     |
+| `ci-sbom.yml` (NEW)            | CycloneDX 1.5 SBOM via Syft (Go modules + frontend lockfile) + artifact/summary                                    | New                                             |
+| `scheduled-security.yml` (NEW) | Weekly (Mon 03:00 UTC) + dispatch: Trivy FS + Govulncheck + Semgrep + Gitleaks                                     | New                                             |
+| `build-packages.yml`           | .deb/.rpm matrix (Debian/Ubuntu/EL)                                                                                | Updated (SHA-pinned checkout)                   |
+| `codeql.yml`                   | CodeQL analysis                                                                                                    | unchanged                                       |
+| `docs-lint.yml`                | Markdown/docs lint                                                                                                 | unchanged                                       |
+| `e2e.yml`                      | Playwright E2E                                                                                                     | unchanged                                       |
 
 ## Validated
 

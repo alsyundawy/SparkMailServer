@@ -11,15 +11,15 @@
 
 ## 7 Tiers → 38 Review Dimensions (Assessment)
 
-| Tier | Dimensions | 1.1.4 Status |
-| :--- | :--- | :--- |
-| **Bug** | Bug, Syntax, Runtime, Logic, Memory | ✅ No errors; build+tests clean on VM |
-| **Resource Leak / Concurrency** | Resource Leak, Concurrency, Thread Safety, Dead Code, Duplicate Code, Circular Dependency | ✅ `go test -race` CI gate; no dead code in new chart components (removed unused vars/`pointRadius` duplicate/hover prop during build fix) |
-| **Performance** | Performance Bottleneck | ✅ Chart.js downsampling + z-score computed O(n); telemetry additive |
-| **Security** | Security CVE/CWE/CVSS, Input Validation, Error & Exception Handling | ✅ Coraza 3.8.2 + DOMPurify 3.5.1 (CVE-2026-144292); Trivy/Semgrep/Gitleaks gates; DNS scope (no PowerDNS) |
-| **Architecture** | Architecture, Module, Interface, Integration, Cross-Module | ✅ Dual-plane/dual-DB preserved; new chart components follow existing patterns (`PanelCard`, `apiFetch`) |
-| **Dependency / Compatibility** | Dependency, API/Backward/Forward Compatibility, Scalability | ✅ All deps latest; legacy telemetry charts untouched (backward compatible); 9-distro matrix |
-| **Tooling / Docs** | Linter, Coding Standard, Maintainability, Readability, Unit/Integration/Regression Test, Test Coverage, Documentation | ✅ MegaLinter/actionlint/shellcheck; Vitest/Playwright; DOCNOTE/CHANGELOG/README rebuilt; 278 i18n keys |
+| Tier                            | Dimensions                                                                                                            | 1.1.4 Status                                                                                                                               |
+| :------------------------------ | :-------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bug**                         | Bug, Syntax, Runtime, Logic, Memory                                                                                   | ✅ No errors; build+tests clean on VM                                                                                                      |
+| **Resource Leak / Concurrency** | Resource Leak, Concurrency, Thread Safety, Dead Code, Duplicate Code, Circular Dependency                             | ✅ `go test -race` CI gate; no dead code in new chart components (removed unused vars/`pointRadius` duplicate/hover prop during build fix) |
+| **Performance**                 | Performance Bottleneck                                                                                                | ✅ Chart.js downsampling + z-score computed O(n); telemetry additive                                                                       |
+| **Security**                    | Security CVE/CWE/CVSS, Input Validation, Error & Exception Handling                                                   | ✅ Coraza 3.8.2 + DOMPurify 3.5.1 (CVE-2026-144292); Trivy/Semgrep/Gitleaks gates; DNS scope (no PowerDNS)                                 |
+| **Architecture**                | Architecture, Module, Interface, Integration, Cross-Module                                                            | ✅ Dual-plane/dual-DB preserved; new chart components follow existing patterns (`PanelCard`, `apiFetch`)                                   |
+| **Dependency / Compatibility**  | Dependency, API/Backward/Forward Compatibility, Scalability                                                           | ✅ All deps latest; legacy telemetry charts untouched (backward compatible); 9-distro matrix                                               |
+| **Tooling / Docs**              | Linter, Coding Standard, Maintainability, Readability, Unit/Integration/Regression Test, Test Coverage, Documentation | ✅ MegaLinter/actionlint/shellcheck; Vitest/Playwright; DOCNOTE/CHANGELOG/README rebuilt; 278 i18n keys                                    |
 
 ---
 

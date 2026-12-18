@@ -30,15 +30,15 @@ Release 1.1.4 addresses findings from a full audit of both `SparkMailServer` and
 
 ## 2. Audit Index (Evidence)
 
-| Audit | Location | Scope |
-| :--- | :--- | :--- |
-| Engineering Audit (30 pillars / 38 dimensions) | [`ENGINEERING_AUDIT_1.1.4.md`](architecture/ENGINEERING_AUDIT_1.1.4.md) | Code, architecture, testing, performance, maintainability |
-| Zimbra FOSS/NE Feature Comparison | [`ZIMBRA_FEATURE_COMPARISON_1.1.4.md`](architecture/ZIMBRA_FEATURE_COMPARISON_1.1.4.md) | Parity & "richer" feature gaps vs zmail-rust/Zimbra |
-| Dependency Audit | [`DEPENDENCY_AUDIT_1.1.4.md`](architecture/DEPENDENCY_AUDIT_1.1.4.md) | Versions, CVEs, Dependabot, lockfiles, Trivy/SBOM |
-| Security Audit | [`../security/SECURITY_AUDIT_1.1.4.md`](../security/SECURITY_AUDIT_1.1.4.md) | CVE/CWE/CVSS, auth, crypto, secrets, DNS scope |
-| UI/UX Audit | [`../ui-ux/UI_UX_AUDIT_1.1.4.md`](../ui-ux/UI_UX_AUDIT_1.1.4.md) | WCAG 2.2 AA/AAA, i18n en/id, responsive, design system |
-| Telemetry/Observability Audit | [`../observability/TELEMETRY_AUDIT_1.1.4.md`](../observability/TELEMETRY_AUDIT_1.1.4.md) | Chart.js enrichment, anomaly detection, dashboards |
-| GitHub Actions Audit | [`../ci-cd/GITHUB_ACTIONS_AUDIT_1.1.4.md`](../ci-cd/GITHUB_ACTIONS_AUDIT_1.1.4.md) | Public-repo workflows, MegaLinter, SHA pinning, credentials |
+| Audit                                          | Location                                                                                 | Scope                                                       |
+| :--------------------------------------------- | :--------------------------------------------------------------------------------------- | :---------------------------------------------------------- |
+| Engineering Audit (30 pillars / 38 dimensions) | [`ENGINEERING_AUDIT_1.1.4.md`](architecture/ENGINEERING_AUDIT_1.1.4.md)                  | Code, architecture, testing, performance, maintainability   |
+| Zimbra FOSS/NE Feature Comparison              | [`ZIMBRA_FEATURE_COMPARISON_1.1.4.md`](architecture/ZIMBRA_FEATURE_COMPARISON_1.1.4.md)  | Parity & "richer" feature gaps vs zmail-rust/Zimbra         |
+| Dependency Audit                               | [`DEPENDENCY_AUDIT_1.1.4.md`](architecture/DEPENDENCY_AUDIT_1.1.4.md)                    | Versions, CVEs, Dependabot, lockfiles, Trivy/SBOM           |
+| Security Audit                                 | [`../security/SECURITY_AUDIT_1.1.4.md`](../security/SECURITY_AUDIT_1.1.4.md)             | CVE/CWE/CVSS, auth, crypto, secrets, DNS scope              |
+| UI/UX Audit                                    | [`../ui-ux/UI_UX_AUDIT_1.1.4.md`](../ui-ux/UI_UX_AUDIT_1.1.4.md)                         | WCAG 2.2 AA/AAA, i18n en/id, responsive, design system      |
+| Telemetry/Observability Audit                  | [`../observability/TELEMETRY_AUDIT_1.1.4.md`](../observability/TELEMETRY_AUDIT_1.1.4.md) | Chart.js enrichment, anomaly detection, dashboards          |
+| GitHub Actions Audit                           | [`../ci-cd/GITHUB_ACTIONS_AUDIT_1.1.4.md`](../ci-cd/GITHUB_ACTIONS_AUDIT_1.1.4.md)       | Public-repo workflows, MegaLinter, SHA pinning, credentials |
 
 **Historical/context documents (not superseded):** [`SparkMailServer_Master_Plan_v4.0.md`](../SparkMailServer_Master_Plan_v4.0.md), [`master_plan.md`](master_plan.md), [`TASKLIST.md`](../../TASKLIST.md).
 
@@ -58,14 +58,14 @@ See [`ZIMBRA_FEATURE_COMPARISON_1.1.4.md`](architecture/ZIMBRA_FEATURE_COMPARISO
 
 See [`DEPENDENCY_AUDIT_1.1.4.md`](architecture/DEPENDENCY_AUDIT_1.1.4.md) for the full matrix. Applied:
 
-| Package | From | To | Rationale |
-| :--- | :--- | :--- | :--- |
-| Coraza WAF | 3.8.1 | **3.8.2** | Dec 16 2026 security fixes (GHSA-3h53-cwpg-pcm8, GHSA-46hp-fr95-c3w9) |
-| DOMPurify | 3.5.0 | **3.5.1** | CVE-2026-144292 fix (nested `<form>` SAFE_FOR_TEMPLATES bypass) |
-| Go | 1.27.5 | 1.27.5 | latest stable (Dec 8 2026) |
-| Unbound | 1.26.3 | 1.26.3 | latest (11 CVEs incl. DoQ code execution) |
-| Nginx | 1.30.9 | 1.30.9 | latest (6 CVEs) |
-| Vite / TS / React / Chart.js / Tailwind | — | 8.4.4 / 7.1.2 / 19.3.1 / 4.6.3 / 4.3.5 | latest stable |
+| Package                                 | From   | To                                     | Rationale                                                             |
+| :-------------------------------------- | :----- | :------------------------------------- | :-------------------------------------------------------------------- |
+| Coraza WAF                              | 3.8.1  | **3.8.2**                              | Dec 16 2026 security fixes (GHSA-3h53-cwpg-pcm8, GHSA-46hp-fr95-c3w9) |
+| DOMPurify                               | 3.5.0  | **3.5.1**                              | CVE-2026-144292 fix (nested `<form>` SAFE_FOR_TEMPLATES bypass)       |
+| Go                                      | 1.27.5 | 1.27.5                                 | latest stable (Dec 8 2026)                                            |
+| Unbound                                 | 1.26.3 | 1.26.3                                 | latest (11 CVEs incl. DoQ code execution)                             |
+| Nginx                                   | 1.30.9 | 1.30.9                                 | latest (6 CVEs)                                                       |
+| Vite / TS / React / Chart.js / Tailwind | —      | 8.4.4 / 7.1.2 / 19.3.1 / 4.6.3 / 4.3.5 | latest stable                                                         |
 
 ---
 
