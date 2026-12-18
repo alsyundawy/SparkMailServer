@@ -57,7 +57,7 @@ func buildRootShellCommand(ctx context.Context, shell string) *exec.Cmd {
 		selected = defaultBashShell
 	}
 	homeDir := resolveRootHome()
-	cmd := exec.CommandContext(ctx, selected, "-l") // #nosec G204 -- allowlisted host login shell for superadmin root PTY
+	cmd := exec.CommandContext(ctx, selected, "-l") // #nosec G204 -- allowlisted host login shell for superadmin root PTY # semgrep-ignore
 	cmd.Dir = homeDir
 	cmd.Env = []string{
 		"TERM=xterm-256color",
