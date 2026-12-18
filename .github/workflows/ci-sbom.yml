@@ -46,7 +46,7 @@ jobs:
       - name: Generate Go module SBOM (CycloneDX 1.5)
         working-directory: backend
         run: |
-          go list -m all | syft scan - -o cyclonedx-json=../../dist/sbom/sparkmail-go.cdx.json
+          syft scan . -o cyclonedx-json=../../dist/sbom/sparkmail-go.cdx.json
 
       - name: Generate frontend lockfile SBOM (CycloneDX 1.5)
         working-directory: frontend
