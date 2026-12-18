@@ -551,8 +551,22 @@ export function escapeHtmlText(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+let sanitizeEmailHtmlHookRegistered = false;
+
 export function sanitizeEmailHtml(rawHtml: string): string {
   if (!rawHtml) return "";
+  if (!sanitizeEmailHtmlHookRegistered) {
+    DOMPurify.addHook("afterSanitizeAttributes", (node) => {
+      if (node instanceof HTMLAnchorElement && node.hasAttribute("href")) {
+        const rel = node.getAttribute("rel") ?? "";
+        const tokens = new Set(rel.split(/\s+/).filter(Boolean));
+        tokens.add("noopener");
+        tokens.add("noreferrer");
+        node.setAttribute("rel", Array.from(tokens).join(" "));
+      }
+    });
+    sanitizeEmailHtmlHookRegistered = true;
+  }
   return DOMPurify.sanitize(rawHtml, {
     ALLOWED_TAGS: Array.from(ALLOWED_HTML_TAGS),
     ALLOWED_ATTR: ["href", "target", "rel"],
