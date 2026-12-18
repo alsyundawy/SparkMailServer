@@ -43,14 +43,16 @@
 - **Cross-plane isolation**: WebHandler rejects Admin APIs (403), AdminHandler rejects Webmail APIs (403)
 
 ### 1.2 Database Parity — VERIFIED ✅
+
 - **PostgreSQL 17/18**: `pgx/v5`, `GIN` FTS, monthly range partitioning (`mta_stats_timeseries`)
 - **SQLite WAL**: `modernc.org/sqlite` + `FTS5`, `MaxOpenConns=1` cursor safety
 - **Migrations 001–006**: Paired `.up.sql`/`.down.sql` with `store.RebindQuery` parameter rebinding
 - **Schema drift detection**: SHA-256 `schema_migrations` checksums
 
 ### 1.3 Native Mail Stack — VERIFIED ✅
+
 | Component | Version | Status | Location |
-|-----------|---------|--------|----------|
+| :----------- | :----------- | :----------- | :----------- |
 | Postfix | 3.11.8 | ✅ Current | `thirdparty/versions.lock` |
 | Dovecot + Pigeonhole | 2.4.5 | ✅ Current | `thirdparty/versions.lock` |
 | Rspamd | 4.3.1 | ✅ Current | `thirdparty/versions.lock` |
@@ -67,14 +69,16 @@
 ## 2. Backend Audit (Tier 1-4: Correctness, Resource, Security)
 
 ### 2.1 Go Module Analysis (`backend/go.mod`)
+
 - **Go Version**: 1.27.5 ✅ (Latest stable)
 - **Dependencies**: 17 direct, 16 indirect — all current per `govulncheck` (0 findings)
 - **Security**: `gosec -exclude-generated ./...` — 0 issues across 159 files
 - **Static Analysis**: `golangci-lint`, `staticcheck` — 0 issues
 
 ### 2.2 Critical Remediation Status (from SMS-AUD-01..06)
+
 | Task | Status | Evidence |
-|------|--------|----------|
+| :----------- | :----------- | :----------- |
 | SMS-AUD-01: Harden mail map reads, add flock | ✅ DONE | `backend/internal/agent/drivers/mail.go` |
 | SMS-AUD-02: Fix sibling-domain clobber | ✅ DONE | Exact domain/LHS matching implemented |
 | SMS-AUD-03: Sieve injection + vmail ownership | ✅ DONE | RFC 5228 dot-stuffing, `chown 5000:5000` |
@@ -83,6 +87,7 @@
 | SMS-AUD-06: Config validation + filepath.Rel guard | ✅ DONE | `postfix check`, `doveconf -n`, `rspamadm configtest` |
 
 ### 2.3 Identified Gaps (P2/P3)
+
 1. **P2**: `Unbound` version bump to 1.26.3 (security patches)
 2. **P2**: `OpenSSL` version bump to 3.5.10 (LTS security)
 3. **P2**: `Nginx` version bump to 1.30.9 (stable)
@@ -94,8 +99,9 @@
 ## 3. Frontend Audit (Tier 1, 3, 7: Correctness, Hygiene, Quality)
 
 ### 3.1 Technology Stack (`frontend/package.json`)
+
 | Package | Current | Latest | Status |
-|---------|---------|--------|--------|
+| :----------- | :----------- | :----------- | :----------- |
 | React | 19.3.1 | 19.3.1 | ✅ Current |
 | Vite | 8.4.0 | 8.4.4 | ⚠️ Update available |
 | TypeScript | 7.0.2 | 7.1.2 | ⚠️ Update available |
@@ -105,6 +111,7 @@
 | Vitest | 5.1.2 | Latest | ✅ Current |
 
 ### 3.2 Lint/Typecheck Status
+
 - **ESLint + SonarJS (type-checked)**: 0 issues across 92 files
 - **TypeScript `tsc --noEmit`**: 0 errors
 - **Stylelint (Tailwind v4)**: 0 diagnostics (`suggestCanonicalClasses` resolved)
@@ -112,6 +119,7 @@
 - **Prettier**: All files formatted
 
 ### 3.3 UI/UX Compliance (per `docs/design/UI_UX_DESIGN_SYSTEM.md`)
+
 - **OLED Dark Mode**: `#09090b` default ✅
 - **WCAG AAA Light**: `#f8fafc` ✅
 - **21 Viewports tested**: 320px–3840px including Xiaomi Redmi/POCO ✅
@@ -120,6 +128,7 @@
 - **Chart.js Telemetry**: 5 suites with explicit bar fills ✅
 
 ### 3.4 Identified Gaps (P2/P3)
+
 1. **P2**: Dependency updates (Vite 8.4.4, TS 7.1.2, Chart.js 4.6.3)
 2. **P2**: Enhanced Chart.js dashboard telemetry (real-time WebSocket feeds, additional metrics)
 3. **P2**: Mobile PWA offline caches enhancement (logout-safe cleanup)
@@ -130,8 +139,9 @@
 ## 4. Security Audit (Tier 4: Security CVE/CWE/CVSS, Input Validation, Error Handling)
 
 ### 4.1 Implemented Controls — VERIFIED ✅
+
 | Control | Implementation | Status |
-|---------|----------------|--------|
+| :----------- | :----------- | :----------- |
 | Argon2id Password Hashing | Dovecot `{ARGON2ID}` parity | ✅ |
 | TOTP 2FA + WebAuthn Passkeys | `backend/internal/auth/{totp,webauthn}.go` | ✅ |
 | Scoped App Passwords | IMAP/SMTP/CalDAV/CardDAV/EAS isolation | ✅ |
@@ -145,8 +155,9 @@
 | Quarantine HMAC | 256-bit CSPRNG `quarantine_digest_hmac_key` | ✅ |
 
 ### 4.2 Engine Security Floors (SMS-AUD-04)
+
 | Component | Minimum | Current | Status |
-|-----------|---------|---------|--------|
+| :----------- | :----------- | :----------- | :----------- |
 | Unbound | ≥1.26.2 | 1.26.2 | ⚠️ 1.26.3 available |
 | Coraza WAF | ≥3.8.1 | 3.8.1 | ✅ Current |
 | Dovecot | 2.4.5 | 2.4.5 | ✅ Current |
@@ -156,6 +167,7 @@
 | Restic | ≥0.20.0 | 0.20.0 | ✅ Current |
 
 ### 4.3 Identified Gaps (P1/P2)
+
 1. **P1**: Update Unbound to 1.26.3 (DNSSEC validation fixes)
 2. **P1**: Update OpenSSL to 3.5.10 (LTS security patches)
 3. **P2**: Update Nginx to 1.30.9 (stable bug fixes)
@@ -167,8 +179,9 @@
 ## 5. CI/CD & GitHub Actions Audit (Tier 7: Linter, Test Coverage)
 
 ### 5.1 Current Workflows
+
 | Workfile | Purpose | Status |
-|----------|---------|--------|
+| :----------- | :----------- | :----------- |
 | `ci.yml` | Lint, proto, shell, i18n, Go test, frontend build | ✅ Functional |
 | `ci-security.yml` | gosec, govulncheck, race security tests | ✅ Functional |
 | `build-packages.yml` | Multi-distro .deb/.rpm (6 DEB + 3 RPM) | ⚠️ CI only on tags |
@@ -177,15 +190,16 @@
 | `e2e.yml` | Playwright E2E | ✅ Functional |
 
 ### 5.2 Gaps vs zmail-rust Best Practices
+
 | Missing Feature | zmail-rust Reference | Priority |
-|-----------------|---------------------|----------|
+| :----------- | :----------- | :----------- |
 | MegaLinter (cupcake v10) | `code-quality.yml` | **P1** |
 | Trivy filesystem scan | `security.yml` | **P1** |
 | Semgrep OSS SAST | `security.yml` | **P1** |
 | Secret scanning (TruffleHog/Gitleaks) | `security.yml` | **P1** |
 | SBOM generation (Syft) + Grype scan | `security.yml` | **P1** |
 | Scheduled security scans (weekly) | `security.yml` cron | **P2** |
-| Code hygiene gate (no submodules, LF endings, no lint suppressions) | `code-quality.yml` | **P2** |
+| Code hygiene gate (no submodules, LF endings, SHA pinning, no lint suppressions) | `code-quality.yml` | **P2** |
 | Commit SHA pinning enforcement | `code-quality.yml` | **P2** |
 | Zero-Java/Zero-Docker enforcement | `code-quality.yml` | **P2** |
 
@@ -194,11 +208,13 @@
 ## 6. DNS Scope Correction Audit (Mandatory per master_plan.md Section 4)
 
 ### 6.1 Current State
+
 - **PowerDNS Authoritative**: Referenced in `thirdparty/versions.lock` historically, but **replaced by Unbound `sparkmail-dnscache`** in v1.0.0
 - **DNS Zone Management**: Present in `handlers_domain_tools.go` (Mail DNS Zone & Record Manager)
 - **Auto-DNS/BIND Export**: Implemented for mail domains (MX/SPF/DKIM/DMARC/MTA-STS/TLSA)
 
 ### 6.2 Required Actions
+
 1. **Remove** any remaining standalone DNS administration UI/API claims from documentation
 2. **Preserve** mail-related DNS diagnostics: MX lookup, SPF/DKIM/DMARC verification, MTA-STS, TLS-RPT, DANE, DNSBL/RBL, FCrDNS
 3. **Retain** Unbound `sparkmail-dnscache` as loopback resolver (127.0.0.1:53) with RPZ threat-intel
@@ -209,6 +225,7 @@
 ## 7. Feature Parity Assessment (vs Zimbra 10.1.21 / iRedMail / PMG 9.x)
 
 ### 7.1 Implemented (✅)
+
 - Multi-domain, multi-user, domain aliases, COS inheritance
 - Distribution Lists (static + dynamic with SQL filters)
 - JMAP (RFC 8620/8621) + SSE EventSource + Web Push (VAPID)
@@ -227,8 +244,9 @@
 - 54-feed RPZ threat intel + NICE-IIX/Country Geo-ACL
 
 ### 7.2 Gaps for 1.1.4 (P1/P2)
+
 | Feature | Zimbra/iRedMail/PMG Reference | Priority |
-|---------|-------------------------------|----------|
+| :----------- | :----------- | :----------- |
 | Enhanced Chart.js telemetry (real-time, custom dashboards) | Zimbra Admin Console graphs | **P1** |
 | Advanced backup UI (Restic 3-2-1, S3/SFTP, scheduling) | iRedMail backup + PMG | **P1** |
 | Mobile push notification richness (rich payloads, actions) | Zimbra Mobile + Push | **P2** |
@@ -242,7 +260,7 @@
 ## 8. 30 Engineering Review Pillars Assessment
 
 | Tier | Pillar | Status | Evidence |
-|------|--------|--------|----------|
+| :----------- | :----------- | :----------- | :----------- |
 | **1. Correctness** | 1. Bug | ✅ PASS | 0 known bugs in production code |
 | | 2. Syntax | ✅ PASS | `go vet`, `tsc --noEmit`, `eslint` all clean |
 | | 3. Runtime | ✅ PASS | `go test -race`, Vitest, Playwright all pass |
@@ -279,7 +297,7 @@
 ## 9. Version Synchronization Matrix
 
 | File | Version | Consistent? |
-|------|---------|-------------|
+| :----------- | :----------- | :----------- |
 | `README.md` | 1.1.3 | ❌ Needs 1.1.4 |
 | `CHANGELOG.md` | 1.1.3 (latest released) | ❌ Needs 1.1.4 section |
 | `frontend/package.json` | 1.1.3 | ❌ Needs 1.1.4 |
@@ -295,9 +313,11 @@
 ## 10. Recommendations for Release 1.1.4
 
 ### P0 — CRITICAL (Must Fix Before Release)
+
 None — all P0 items complete per TASKLIST.md
 
 ### P1 — HIGH (Should Fix for Release)
+
 1. **Update dependency versions**: Unbound 1.26.3, OpenSSL 3.5.10, Nginx 1.30.9, Vite 8.4.4, TypeScript 7.1.2, Chart.js 4.6.3
 2. **Add MegaLinter + Trivy + Semgrep + Secret Scanning + SBOM** to GitHub Actions
 3. **Add scheduled weekly security scans** to `ci-security.yml`
@@ -305,6 +325,7 @@ None — all P0 items complete per TASKLIST.md
 5. **Complete DNS scope correction** in all documentation
 
 ### P2 — MEDIUM (Nice to Have)
+
 1. **Add code hygiene gate** (LF endings, no submodules, SHA pinning, no lint suppressions)
 2. **Mobile push notification enhancements** (rich payloads, action buttons)
 3. **S/MIME certificate management UI** in Admin Console
@@ -312,10 +333,11 @@ None — all P0 items complete per TASKLIST.md
 5. **Advanced backup UI** with Restic 3-2-1 visualization
 
 ### P3 — LOW (Future)
+
 1. **Additional accessibility refinements** (reduced motion, high contrast)
 2. **PWA offline cache improvements**
 3. **Quota visualization enhancements**
-3. **Documentation translation completeness** (EN/ID parity already at 278 keys)
+4. **Documentation translation completeness** (EN/ID parity already at 278 keys)
 
 ---
 
