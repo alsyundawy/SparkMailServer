@@ -1,0 +1,6 @@
+# Generated / vendored code produces noisy timeouts and false positives.
+backend/gen/
+frontend/node_modules/
+**/node_modules/
+**/*.pb.go
+**/*.generated.*
