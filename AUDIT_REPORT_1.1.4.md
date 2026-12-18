@@ -16,7 +16,7 @@
 ### Key Findings
 
 | Category | Status | Critical Issues | High Issues | Medium Issues | Low Issues |
-|----------|--------|-----------------|-------------|---------------|------------|
+| :----------- | :------- | :---------------- | :------------ | :--------------- | :------------ |
 | Architecture & Dual-Plane | ✅ IMPLEMENTED_VERIFIED | 0 | 0 | 0 | 0 |
 | Backend (Go 1.27) | ✅ IMPLEMENTED_VERIFIED | 0 | 0 | 2 | 1 |
 | Frontend (React 19 + TS) | ✅ IMPLEMENTED_VERIFIED | 0 | 0 | 3 | 2 |
@@ -36,6 +36,7 @@
 ## 1. Architecture Audit (Tier 5: Architecture, Module, Interface, Integration, Dependency)
 
 ### 1.1 Dual-Plane Privilege Separation — VERIFIED ✅
+
 - **sparkmail-web** (unprivileged): Binds `127.0.0.1:12080` (WebHandler) + `127.0.0.1:19440` (AdminHandler)
 - **sparkmail-agent** (root): UNIX socket `/run/sparkmail/agent.sock` with `SO_PEERCRED`/`LOCAL_PEERCRED` kernel verification
 - **Zero-shell invariant**: `execsafe.RunDirect` + `unix.Openat2(RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS)` enforced
